@@ -3,7 +3,37 @@
   "extends": [
     "local>t-seki/renovate-config"
   ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "mise.toml の node を、Docker Hub の node の <major>.<minor>.<patch>-alpine のタグがある版までに上げる(Dockerfile の node と同じ版で揃えるため。mise の manager は Node の公式の版から上げてしまう)",
+      "managerFilePatterns": ["/(^|/)mise\\.toml$/"],
+      "matchStrings": ["(^|\\n)node = \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "docker",
+      "packageNameTemplate": "node",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-alpine$",
+      "versioningTemplate": "semver"
+    }
+  ],
   "packageRules": [
+    {
+      "description": "mise.toml の node は、上の customManager で上げる。mise の manager からは外す(pnpm は mise の manager のまま)",
+      "matchManagers": ["mise"],
+      "matchPackageNames": ["node"],
+      "enabled": false
+    },
+    {
+      "description": "mise.toml の node(customManager)には digest を付けない(Dockerfile は digest 付きのまま)",
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["node"],
+      "pinDigests": false
+    },
+    {
+      "description": "mise.toml と Dockerfile の node を、同じブランチ・同じ PR で同じ版に上げる(CI が 2 つの版の一致を確かめるため)",
+      "matchPackageNames": ["node"],
+      "groupName": "node"
+    },
     {
       "description": "rajikura では自動マージしない。preset の automerge を上書きする(依存の更新もほかの PR と同じくレビューを経てマージするため)",
       "matchPackageNames": ["*"],
