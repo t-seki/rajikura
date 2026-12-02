@@ -1,4 +1,4 @@
-import { MantineProvider } from "@mantine/core";
+import { MantineProvider, type MantineThemeOverride } from "@mantine/core";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -31,9 +31,9 @@ const showsRoutes: Record<string, Handler> = {
   "GET /api/notifications/status": () => ({ status: 200, body: { unread: 0, failed: 0, anomalies: [] } }),
 };
 
-const renderApp = () =>
+const renderApp = (theme?: MantineThemeOverride) =>
   render(
-    <MantineProvider>
+    <MantineProvider theme={theme}>
       <App />
     </MantineProvider>,
   );
@@ -387,7 +387,9 @@ describe("App", () => {
   it("サイドメニューの「ログアウト」を押すと、メニューを閉じる。失敗したら Alert を出す", async () => {
     mockApi({ "GET /api/me": () => ({ status: 200 }), ...showsRoutes, "POST /api/logout": () => ({ status: 500 }) });
     const user = userEvent.setup();
-    renderApp();
+    // jsdom 31 は画面の幅を 1024px に固定し（変えられない）、Mantine の `@media (min-width: 48em)` を効かせる。
+    // Burger（hiddenFrom="sm"）はスマホの幅でだけ出るので、幅 1024px を「sm より狭い」にするため、sm の境目を 80em（1280px）に上げて描く。
+    renderApp({ breakpoints: { sm: "80em" } });
     const burger = await screen.findByRole("button", { name: "メニュー" });
     await user.click(burger);
     const isOpen = () => burger.matches("[data-opened]") || burger.querySelector("[data-opened]") !== null;
