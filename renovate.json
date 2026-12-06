@@ -39,6 +39,12 @@
       "matchPackageNames": ["*"],
       "automerge": false,
       "platformAutomerge": false
+    },
+    {
+      "description": "共通の preset が lockFileMaintenance を自動マージにしても、この repo では自動マージしない（上の matchPackageNames: [\"*\"] の rule と同じ理由）",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "automerge": false,
+      "platformAutomerge": false
     }
   ]
 }
