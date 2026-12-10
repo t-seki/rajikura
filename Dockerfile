@@ -15,7 +15,7 @@
 # イメージの中のバイナリは配布物の Linux x64 のバイナリと同じなので、イメージにも同じ一覧が入る（別のファイルは置かない）。
 
 # Web UI（web/）を Node でビルドする。pnpm の版は mise.toml から読む（Node の版は、このイメージの tag を mise.toml に揃える。ずれると CI の web の job が落ちる）。
-FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS web
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS web
 WORKDIR /app
 COPY mise.toml ./
 RUN npm install -g "pnpm@$(sed -n 's/^pnpm = "\(.*\)"/\1/p' mise.toml)"
@@ -25,7 +25,7 @@ RUN pnpm install --frozen-lockfile
 COPY web/ ./
 RUN pnpm build
 
-FROM golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS build
+FROM golang:1.27-alpine@sha256:d2a2953d97dbb8118f3cb2bb1e6984f85449b4439aca1be3a0882f2df21af8c3 AS build
 ARG VERSION=dev
 WORKDIR /src
 COPY go.mod go.sum ./
