@@ -6,13 +6,13 @@ require (
 	fyne.io/systray v1.12.2
 	git.sr.ht/~jackmordaunt/go-toast/v2 v2.0.3
 	github.com/BurntSushi/toml v1.6.0
-	github.com/abema/go-mp4 v1.7.4
+	github.com/abema/go-mp4 v1.8.0
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/prometheus/client_golang v1.25.0
-	golang.org/x/crypto v0.60.0
+	golang.org/x/crypto v0.61.0
 	golang.org/x/oauth2 v0.38.0
-	golang.org/x/sys v0.50.0
-	golang.org/x/text v0.44.0
+	golang.org/x/sys v0.51.0
+	golang.org/x/text v0.45.0
 	modernc.org/sqlite v1.64.0
 )
 
