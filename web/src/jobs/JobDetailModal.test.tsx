@@ -45,7 +45,7 @@ function mockJob(body: JobDetail) {
 
 const renderModal = () =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <JobDetailModal id={1} onClose={() => {}} onChanged={() => {}} />
     </MantineProvider>,
   );
@@ -91,7 +91,7 @@ describe("JobDetailModal のチャプターの書き込みの履歴", () => {
 describe("JobDetailModal の放送回の局", () => {
   const renderWithStations = (stationNames: Record<string, string>) =>
     render(
-      <MantineProvider>
+      <MantineProvider env="test">
         <JobDetailModal id={1} onClose={() => {}} onChanged={() => {}} stationNames={stationNames} />
       </MantineProvider>,
     );
@@ -148,7 +148,7 @@ describe("JobDetailModal の「保存先を移す」", () => {
     mockMove(requests);
     const onChanged = vi.fn();
     render(
-      <MantineProvider>
+      <MantineProvider env="test">
         <JobDetailModal id={1} onClose={() => {}} onChanged={onChanged} />
       </MantineProvider>,
     );
@@ -245,7 +245,7 @@ describe("JobDetailModal の「チャプターを入れ直す」", () => {
     );
     const onChanged = vi.fn();
     render(
-      <MantineProvider>
+      <MantineProvider env="test">
         <JobDetailModal id={1} onClose={() => {}} onChanged={onChanged} />
       </MantineProvider>,
     );

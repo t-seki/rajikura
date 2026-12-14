@@ -4,8 +4,10 @@ import { afterEach, beforeEach, vi } from "vitest";
 
 afterEach(cleanup);
 
-// Mantine が使う。jsdom には無い。
-window.matchMedia ??= ((query: string) => ({
+// Mantine の useMediaQuery が使う。テストは狭い画面（どの media query にも当たらない）を既定にする。
+// jsdom 31.1.0 から本物の matchMedia があり、既定の幅 1024px で `(min-width: 48em)` などに当たるので、`??=` でなく必ず上書きする。
+// 広い画面を見るテストは、ファイルの中で window.matchMedia を差し替える。
+window.matchMedia =((query: string) => ({
   matches: false,
   media: query,
   onchange: null,

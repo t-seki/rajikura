@@ -72,7 +72,7 @@ const common: Record<string, Handler> = {
 
 const renderShell = () =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <Shell onLogout={async () => {}} version="v0.0.0" />
     </MantineProvider>,
   );

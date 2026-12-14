@@ -99,7 +99,7 @@ function mockApi(
 
 const renderPage = (onChanged = vi.fn(), onTestSent?: () => void) => {
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <Notifications />
       <SettingsPage onChanged={onChanged} onTestSent={onTestSent} />
     </MantineProvider>,
@@ -999,7 +999,7 @@ describe("SettingsBanners", () => {
   it("バックアップの取る先（backup_dir）が空なら「自動のバックアップが止まっている」を出し、設定を開ける", async () => {
     const open = vi.fn();
     render(
-      <MantineProvider>
+      <MantineProvider env="test">
         <SettingsBanners view={{ ...base, settings: { ...base.settings, backup_dir: "" } }} onOpenSettings={open} />
       </MantineProvider>,
     );
@@ -1012,7 +1012,7 @@ describe("SettingsBanners", () => {
 
   it("保存先が決まっていて、復号できない秘密も無ければ、何も出さない", () => {
     const { container } = render(
-      <MantineProvider>
+      <MantineProvider env="test">
         <SettingsBanners view={base} onOpenSettings={() => {}} />
       </MantineProvider>,
     );
@@ -1022,7 +1022,7 @@ describe("SettingsBanners", () => {
   it("保存先が無ければ「保存先を決めて」、復号できない秘密があれば「秘密を入れ直して」を出し、設定を開ける", async () => {
     const open = vi.fn();
     render(
-      <MantineProvider>
+      <MantineProvider env="test">
         <SettingsBanners view={{ ...base, library_set: false, unreadable_secrets: ["jellyfin.api_key"] }} onOpenSettings={open} />
       </MantineProvider>,
     );

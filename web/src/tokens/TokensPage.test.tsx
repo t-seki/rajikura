@@ -27,7 +27,7 @@ function mockApi(routes: Record<string, (init?: RequestInit) => { status: number
 
 const renderPage = () =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <Notifications />
       <TokensPage />
     </MantineProvider>,

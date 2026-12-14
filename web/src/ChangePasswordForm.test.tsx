@@ -19,7 +19,7 @@ function mockPut(status: number, body: unknown) {
 
 const renderForm = () =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <ChangePasswordForm />
     </MantineProvider>,
   );

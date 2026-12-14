@@ -38,7 +38,7 @@ function mockApi(routes: Record<string, Handler>) {
 
 const renderPage = () =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <Notifications />
       <ShowsPage />
     </MantineProvider>,

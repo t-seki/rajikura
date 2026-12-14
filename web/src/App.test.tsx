@@ -33,7 +33,7 @@ const showsRoutes: Record<string, Handler> = {
 
 const renderApp = (theme?: MantineThemeOverride) =>
   render(
-    <MantineProvider theme={theme}>
+    <MantineProvider env="test" theme={theme}>
       <App />
     </MantineProvider>,
   );

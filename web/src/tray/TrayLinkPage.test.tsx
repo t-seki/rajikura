@@ -6,7 +6,7 @@ import { parseTrayLink, TrayLinkPage } from "./TrayLinkPage";
 
 const renderPage = (search: string) =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <TrayLinkPage search={search} />
     </MantineProvider>,
   );
