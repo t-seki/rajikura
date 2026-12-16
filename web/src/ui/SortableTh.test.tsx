@@ -23,13 +23,13 @@ function Harness() {
 const th = (name: string) => screen.getByRole("columnheader", { name: new RegExp(name) });
 const renderHarness = () =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <Harness />
     </MantineProvider>,
   );
 const renderSingle = (label: string) =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <Table>
         <Table.Thead>
           <Table.Tr>

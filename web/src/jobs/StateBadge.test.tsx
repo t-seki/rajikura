@@ -5,7 +5,7 @@ import { ChaptersBadge } from "./ChaptersBadge";
 import { LiveBadge } from "./LiveBadge";
 import { StateBadge } from "./StateBadge";
 
-const wrap = (ui: React.ReactElement) => render(<MantineProvider>{ui}</MantineProvider>);
+const wrap = (ui: React.ReactElement) => render(<MantineProvider env="test">{ui}</MantineProvider>);
 
 describe("StateBadge", () => {
   it.each([

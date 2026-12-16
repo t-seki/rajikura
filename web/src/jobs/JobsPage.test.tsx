@@ -62,7 +62,7 @@ function mockApi(routes: Record<string, () => { status: number; body?: unknown }
 
 const renderPage = () =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <Notifications />
       <JobsPage />
     </MantineProvider>,

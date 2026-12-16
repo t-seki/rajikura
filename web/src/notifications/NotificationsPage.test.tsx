@@ -40,7 +40,7 @@ function mockApi(routes: Record<string, () => { status: number; body?: unknown }
 
 const renderPage = (onRead?: () => void) =>
   render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <NotificationsPage onRead={onRead} />
     </MantineProvider>,
   );
@@ -179,7 +179,7 @@ describe("NotificationsPage", () => {
     const onOpenLink = vi.fn();
     const user = userEvent.setup();
     render(
-      <MantineProvider>
+      <MantineProvider env="test">
         <NotificationsPage onOpenLink={onOpenLink} />
       </MantineProvider>,
     );
