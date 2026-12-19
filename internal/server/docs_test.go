@@ -122,7 +122,7 @@ func apiSection(t *testing.T) string {
 	return rest
 }
 
-// web/src/Shell.tsx のナビの項目（`const pages = [...]`）の並びが、
+// web/src/Shell.tsx のナビの項目（`export const navItems = [...]` の label）の並びが、
 // docs/web-ui.md の「ナビは「…」「…」の順で」の記述と同じ並びであることを確かめる。
 // ナビに項目を足して docs を直し忘れる（または逆）のを防ぐ。
 func TestNavOrderIsDocumented(t *testing.T) {
@@ -130,12 +130,12 @@ func TestNavOrderIsDocumented(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := regexp.MustCompile(`const pages = \[([^\]]*)\]`).FindStringSubmatch(string(b))
+	m := regexp.MustCompile(`(?s)export const navItems = \[(.*?)\] as const;`).FindStringSubmatch(string(b))
 	if m == nil {
-		t.Fatal("web/src/Shell.tsx に `const pages = [...]` が無い（拾う正規表現が書き方と合っていない）")
+		t.Fatal("web/src/Shell.tsx に `export const navItems = [...] as const;` が無い（拾う正規表現が書き方と合っていない）")
 	}
 	var want []string
-	for _, s := range regexp.MustCompile(`"([^"]+)"`).FindAllStringSubmatch(m[1], -1) {
+	for _, s := range regexp.MustCompile(`label: "([^"]+)"`).FindAllStringSubmatch(m[1], -1) {
 		want = append(want, s[1])
 	}
 	if len(want) == 0 {
@@ -155,6 +155,6 @@ func TestNavOrderIsDocumented(t *testing.T) {
 		got = append(got, s[1])
 	}
 	if strings.Join(got, "/") != strings.Join(want, "/") {
-		t.Errorf("docs/web-ui.md のナビの順 %v が web/src/Shell.tsx の pages %v と違う", got, want)
+		t.Errorf("docs/web-ui.md のナビの順 %v が web/src/Shell.tsx の navItems の label %v と違う", got, want)
 	}
 }
