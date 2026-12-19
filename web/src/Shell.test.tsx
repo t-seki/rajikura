@@ -8,6 +8,18 @@ describe("routeOf", () => {
     }
   });
 
+  it("Given ナビの項目、When key を見る、Then path と key の組が決めた値どおり", () => {
+    expect(navItems.map((item) => [item.path, item.key])).toEqual([
+      ["/", "guide"],
+      ["/shows", "shows"],
+      ["/keywords", "keywords"],
+      ["/jobs", "jobs"],
+      ["/notifications", "notifications"],
+      ["/settings", "settings"],
+      ["/tokens", "tokens"],
+    ]);
+  });
+
   it("Given 表示ラベルを別の文字列に変えた項目、When 各 path を開く、Then 開く画面は変わらない", () => {
     const renamed = navItems.map((item) => ({ ...item, label: `別の名前 ${item.key}` }));
     for (const item of renamed) {
