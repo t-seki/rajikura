@@ -17,21 +17,21 @@ import { fetchSettings, type SettingsView } from "./settings/settingsApi";
 import { NotificationBanners } from "./notifications/NotificationBanners";
 import { fetchNotificationStatus, markNotificationRead, type NotificationStatus } from "./notifications/notificationsApi";
 
-// ナビゲーションのページと、その URL のパス（ADR 0024）。番組表は guide/、番組は shows/、キーワードは keywords/、ジョブは jobs/、通知は notifications/、設定は settings/、API トークンは tokens/ の画面。開く画面は下の routeOf が URL のパスで決める。ナビに入れない「連携」の画面（tray/、`/tray-link`）もある。
-// pages の並びは docs/web-ui.md の「ナビは「…」の順で」と同じにする（internal/server/docs_test.go の TestNavOrderIsDocumented が確かめる）。
-const pages = ["番組表", "番組", "キーワード", "ジョブ", "通知", "設定", "API トークン"] as const;
+// ナビゲーションのページ（ADR 0024）。key が画面の識別子、label が画面に出す名前、path が URL のパス。開く画面は下の routeOf が URL のパスで決め、label には頼らない
+// （画面の名前を変えても、URL と画面の対応は変わらない）。ナビに入れない「連携」の画面（tray/、`/tray-link`、key は tray-link）もある。
+// navItems の並びと label は docs/web-ui.md の「ナビは「…」の順で」と同じにする（internal/server/docs_test.go の TestNavOrderIsDocumented が label の並びを確かめる）。
+export const navItems = [
+  { key: "guide", label: "番組表", path: "/" },
+  { key: "shows", label: "番組", path: "/shows" },
+  { key: "keywords", label: "キーワード", path: "/keywords" },
+  { key: "jobs", label: "ジョブ", path: "/jobs" },
+  { key: "notifications", label: "通知", path: "/notifications" },
+  { key: "settings", label: "設定", path: "/settings" },
+  { key: "tokens", label: "API トークン", path: "/tokens" },
+] as const;
 
-const pagePaths: Record<(typeof pages)[number], string> = {
-  番組表: "/",
-  番組: "/shows",
-  キーワード: "/keywords",
-  ジョブ: "/jobs",
-  通知: "/notifications",
-  設定: "/settings",
-  "API トークン": "/tokens",
-};
-
-type Page = (typeof pages)[number] | "連携";
+type NavItem = { readonly key: Page; readonly path: string };
+type Page = (typeof navItems)[number]["key"] | "tray-link";
 
 const decode = (s: string) => {
   try {
@@ -45,13 +45,13 @@ const decode = (s: string) => {
 // その名前・id を param に返す（通知の画面とトーストも、通知が指すジョブ・番組をこの URL で開く）。`/notifications`（指す先の無い通知のトーストと、
 // トレイの起動の「未読 N 件」のトーストが開く）と `/tray-link`（トレイの連携が開く）は今のまま。知らないパスは known を false にする
 // （番組表を開き、URL を `/` に置き換える）。pathname は URL に書かれたまま（エンコードしたまま）のものを受ける。
-export function routeOf(pathname: string): { page: Page; param: string | null; known: boolean } {
-  if (pathname === "/tray-link") return { page: "連携", param: null, known: true };
-  const p = pages.find((x) => pagePaths[x] === pathname);
-  if (p) return { page: p, param: null, known: true };
+export function routeOf(pathname: string, items: readonly NavItem[] = navItems): { page: Page; param: string | null; known: boolean } {
+  if (pathname === "/tray-link") return { page: "tray-link", param: null, known: true };
+  const item = items.find((x) => x.path === pathname);
+  if (item) return { page: item.key, param: null, known: true };
   const m = /^\/(shows|jobs)\/([^/]+)$/.exec(pathname);
-  if (m) return { page: m[1] === "jobs" ? "ジョブ" : "番組", param: decode(m[2]), known: true };
-  return { page: "番組表", param: null, known: false };
+  if (m) return { page: m[1] === "jobs" ? "jobs" : "shows", param: decode(m[2]), known: true };
+  return { page: "guide", param: null, known: false };
 }
 
 /**
@@ -184,23 +184,23 @@ export function Shell({ onLogout, version }: { onLogout: () => Promise<void>; ve
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="xs" component="nav" aria-label="ナビゲーション">
-        {pages.map((p) => (
+        {navItems.map((item) => (
           <NavLink
-            key={p}
+            key={item.key}
             component={Link}
-            href={pagePaths[p]}
-            label={p}
+            href={item.path}
+            label={item.label}
             rightSection={
-              p === "通知" && status && status.unread > 0 ? (
+              item.key === "notifications" && status && status.unread > 0 ? (
                 <Badge size="sm" circle={status.unread < 10} aria-label={`未読の通知 ${status.unread} 件`}>
                   {status.unread > 99 ? "99+" : status.unread}
                 </Badge>
               ) : undefined
             }
-            active={p === page}
+            active={item.key === page}
             onClick={(e: React.MouseEvent) => {
               // 今の URL と同じなら、同じ履歴を積まない
-              if (pagePaths[p] === pathname + search) e.preventDefault();
+              if (item.path === pathname + search) e.preventDefault();
               close();
             }}
           />
@@ -228,9 +228,9 @@ export function Shell({ onLogout, version }: { onLogout: () => Promise<void>; ve
         )}
         <SettingsBanners view={settings} onOpenSettings={() => go("/settings")} />
         <NotificationBanners status={status} onOpenHistory={() => go("/notifications")} />
-        {page === "連携" ? (
+        {page === "tray-link" ? (
           <TrayLinkPage search={search} />
-        ) : page === "番組表" ? (
+        ) : page === "guide" ? (
           <GuidePage
             search={known ? search : ""}
             onNavigate={guideNavigate}
@@ -240,15 +240,15 @@ export function Shell({ onLogout, version }: { onLogout: () => Promise<void>; ve
               go("/keywords");
             }}
           />
-        ) : page === "番組" ? (
+        ) : page === "shows" ? (
           <ShowsPage openName={param} onOpenEdit={openShowPage} onCloseEdit={closeEdit} onMissingEdit={missingEdit} />
-        ) : page === "キーワード" ? (
+        ) : page === "keywords" ? (
           <KeywordsPage draftWords={keywordDraft} onDraftHandled={clearKeywordDraft} onOpenShow={openShowPage} />
-        ) : page === "ジョブ" ? (
+        ) : page === "jobs" ? (
           <JobsPage openId={param} onOpenJob={openJob} onCloseJob={closeJob} onMissingJob={missingJob} />
-        ) : page === "通知" ? (
+        ) : page === "notifications" ? (
           <NotificationsPage onRead={reloadBanners} onOpenLink={(link) => go(link)} />
-        ) : page === "設定" ? (
+        ) : page === "settings" ? (
           <SettingsPage onChanged={setSettings} onTestSent={reloadBanners} />
         ) : (
           <TokensPage />
