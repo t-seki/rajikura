@@ -76,7 +76,7 @@ func (u *UI) patchSettings(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(io.LimitReader(r.Body, maxSettingsBody))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&p); err != nil {
-		msg := "JSON が読めない"
+		msg := "JSON を読み取れませんでした。"
 		if strings.HasPrefix(err.Error(), "json: unknown field ") {
 			msg = "知らないキー " + strings.TrimPrefix(err.Error(), "json: unknown field ")
 		}
@@ -91,7 +91,7 @@ func (u *UI) patchSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		u.log().Error("設定を保存できない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	resp := u.settingsResponse(r.Context())

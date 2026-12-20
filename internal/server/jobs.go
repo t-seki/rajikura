@@ -273,10 +273,10 @@ func (u *UI) rerecordOwn(ctx context.Context) (map[string]bool, error) {
 	}
 	ss, err := u.AreaGuide.AreaAirings(ctx, domain.BroadcastDayOf(u.now()))
 	if err != nil {
-		return nil, fmt.Errorf("自分のエリアの局一覧を取れない: %w", err)
+		return nil, fmt.Errorf("自分のエリアの局一覧を取得できませんでした: %w", err)
 	}
 	if len(ss) == 0 {
-		return nil, errors.New("自分のエリアの局一覧が空")
+		return nil, errors.New("自分のエリアの局一覧が空です。")
 	}
 	own := make(map[string]bool, len(ss))
 	for _, s := range ss {
@@ -391,7 +391,7 @@ func (u *UI) listJobs(w http.ResponseWriter, r *http.Request) {
 		for _, s := range strings.Split(q, ",") {
 			st, err := domain.ParseState(strings.TrimSpace(s))
 			if err != nil {
-				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "状態が読めない: " + s})
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "状態が正しくありません: " + s})
 				return
 			}
 			states = append(states, st)
@@ -428,13 +428,13 @@ func (u *UI) listJobs(w http.ResponseWriter, r *http.Request) {
 
 func (u *UI) internalError(w http.ResponseWriter, msg string, err error) {
 	u.log().Error(msg, "err", err)
-	writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+	writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 }
 
 func jobID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ID が整数ではない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ID は整数で指定してください。"})
 		return 0, false
 	}
 	return id, true
@@ -447,7 +447,7 @@ func (u *UI) getJob(w http.ResponseWriter, r *http.Request) {
 	}
 	j, err := u.Jobs.GetJob(r.Context(), id)
 	if errors.Is(err, store.ErrNotFound) {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "ジョブが無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "ジョブが見つかりません。"})
 		return
 	}
 	if err != nil {
@@ -524,15 +524,15 @@ func (u *UI) act(w http.ResponseWriter, r *http.Request, do func(ctx context.Con
 		}
 		writeJSON(w, http.StatusOK, s)
 	case errors.Is(err, store.ErrNoShow):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "番組が無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "番組が見つかりません。"})
 	case errors.Is(err, store.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "ジョブが無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "ジョブが見つかりません。"})
 	case refusal != nil && refusal(err) != "":
 		writeJSON(w, http.StatusConflict, map[string]string{"error": refusal(err)})
 	case errors.Is(err, store.ErrPastDeadline):
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "録音期限を過ぎているので再試行できない"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "録音期限を過ぎているため、再試行できません。"})
 	case errors.Is(err, domain.ErrInvalidTransition):
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "このジョブの状態では受け付けられない"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "このジョブの状態では受け付けられません。"})
 	default:
 		u.internalError(w, "ジョブを操作できない", err)
 	}
@@ -638,7 +638,7 @@ type moveRequest struct {
 func (u *UI) moveJob(w http.ResponseWriter, r *http.Request) {
 	var req moveRequest
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "body が JSON として読めない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "body を JSON として読み取れませんでした。"})
 		return
 	}
 	u.act(w, r, func(ctx context.Context, id int64) error {
@@ -674,7 +674,7 @@ func (u *UI) jobAudio(w http.ResponseWriter, r *http.Request) {
 	}
 	j, err := u.Jobs.GetJob(r.Context(), id)
 	if errors.Is(err, store.ErrNotFound) {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "ジョブが無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "ジョブが見つかりません。"})
 		return
 	}
 	if err != nil {
@@ -682,7 +682,7 @@ func (u *UI) jobAudio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if j.OutputPath == "" {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "まだ保存していない"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "まだ保存されていません。"})
 		return
 	}
 	var library string
@@ -690,7 +690,7 @@ func (u *UI) jobAudio(w http.ResponseWriter, r *http.Request) {
 		library = u.Settings.Current().Library
 	}
 	if !audioPathAllowed(library, j.OutputPath) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "今の保存先（library）の外にあるので出さない"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "現在の保存先（library）の外にあるため、取り出せません。"})
 		return
 	}
 	f, err := os.Open(j.OutputPath)
@@ -699,16 +699,16 @@ func (u *UI) jobAudio(w http.ResponseWriter, r *http.Request) {
 		defer f.Close()
 		fi, err = f.Stat()
 		if err == nil && fi.IsDir() {
-			err = fmt.Errorf("%s はフォルダ", j.OutputPath)
+			err = fmt.Errorf("%s はフォルダです", j.OutputPath)
 		}
 	}
 	if errors.Is(err, fs.ErrNotExist) {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "ファイルが無い（移された・消された）"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "ファイルが見つかりません。移動または削除された可能性があります。"})
 		return
 	}
 	if err != nil {
 		u.log().Error("録音のファイルを読めない", "job", id, "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "ファイルを読めない: " + err.Error()})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "ファイルを読み込めませんでした: " + err.Error()})
 		return
 	}
 	w.Header().Set("Content-Type", "audio/mp4")

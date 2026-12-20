@@ -79,12 +79,12 @@ func (u *UI) createToken(w http.ResponseWriter, r *http.Request) {
 		Name string `json:"name"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON が読めない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON を読み取れませんでした。"})
 		return
 	}
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "名前を入れてほしい"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "名前を入力してください。"})
 		return
 	}
 	t, secret, err := u.Tokens.CreateAPIToken(r.Context(), name, u.now())
@@ -101,12 +101,12 @@ func (u *UI) createToken(w http.ResponseWriter, r *http.Request) {
 func (u *UI) deleteToken(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ID が整数ではない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ID は整数で指定してください。"})
 		return
 	}
 	err = u.Tokens.DeleteAPIToken(r.Context(), id)
 	if errors.Is(err, store.ErrNotFound) {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "トークンが無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "トークンが見つかりません。"})
 		return
 	}
 	if err != nil {

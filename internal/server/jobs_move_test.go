@@ -85,9 +85,9 @@ func TestMoveJob(t *testing.T) {
 	}{
 		{"保存先が無い", "", add(domain.StateWaiting, ""), 409, "まだ保存していないジョブは、保存先を移せない"},
 		{"録音中", "", add(domain.StateRunning, output), 409, "録音中のジョブは、保存先を移せない（録音が終わってから頼む）"},
-		{"無い番組", `{"show":"無い番組"}`, add(domain.StateDone, output), 404, "番組が無い"},
-		{"無いジョブ", "", 9999, 404, "ジョブが無い"},
-		{"読めない body", `{`, add(domain.StateDone, output), 400, "body が JSON として読めない"},
+		{"無い番組", `{"show":"無い番組"}`, add(domain.StateDone, output), 404, "番組が見つかりません。"},
+		{"無いジョブ", "", 9999, 404, "ジョブが見つかりません。"},
+		{"読めない body", `{`, add(domain.StateDone, output), 400, "body を JSON として読み取れませんでした。"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			r := do(h, "POST", path(tt.id), tt.body, ck)

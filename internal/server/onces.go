@@ -177,12 +177,12 @@ func (u *UI) createOnces(w http.ResponseWriter, r *http.Request) {
 		Airings []airingRef `json:"airings"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, maxOnceBody)).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON が読めない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON を読み取れませんでした。"})
 		return
 	}
 	bad := func(msg string) { writeJSON(w, http.StatusBadRequest, map[string]string{"error": msg}) }
 	if len(req.Airings) == 0 {
-		bad("airings が空")
+		bad("airings が空です。")
 		return
 	}
 	seen := map[string]bool{}
@@ -193,7 +193,7 @@ func (u *UI) createOnces(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if seen[o.Key()] {
-			bad("同じ放送回が重なっている: " + o.Key())
+			bad("同じ放送回が重複しています: " + o.Key())
 			return
 		}
 		seen[o.Key()] = true
@@ -210,7 +210,7 @@ func (u *UI) createOnces(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if self == nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "番組が無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "番組が見つかりません。"})
 		return
 	}
 
@@ -222,7 +222,7 @@ func (u *UI) createOnces(w http.ResponseWriter, r *http.Request) {
 		o := domain.Once{StationID: ref.Station, Start: ref.Start}
 		day := o.Day()
 		if day.String() < first.String() || day.String() > last.String() {
-			bad("放送日 " + day.String() + " は番組表の範囲（" + first.String() + " から " + last.String() + "）の外")
+			bad("放送日 " + day.String() + " は番組表の範囲（" + first.String() + " から " + last.String() + "）の外です。")
 			return
 		}
 		a, _, ok, err := lk.find(r.Context(), o.StationID, day, o.Key())
@@ -231,7 +231,7 @@ func (u *UI) createOnces(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !ok {
-			bad("番組表に無い放送回: " + o.Key())
+			bad("この放送回は番組表にありません: " + o.Key())
 			return
 		}
 		// 録音期限を過ぎた放送回は足しても録れない。タイムフリーの対象外の放送回（ライブで録る）は、放送の終了の 5 分後
@@ -243,7 +243,7 @@ func (u *UI) createOnces(w http.ResponseWriter, r *http.Request) {
 			deadline = domain.AiringDeadline(a, u.membership())
 		}
 		if !u.now().Before(deadline) {
-			bad("録音期限を過ぎた放送回: " + o.Key())
+			bad("録音期限を過ぎた放送回です: " + o.Key())
 			return
 		}
 		found = append(found, a)
@@ -309,7 +309,7 @@ func (u *UI) deleteOnce(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ID が整数ではない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ID は整数で指定してください。"})
 		return
 	}
 	show, err := u.Shows.GetShow(r.Context(), name)
@@ -322,12 +322,12 @@ func (u *UI) deleteOnce(w http.ResponseWriter, r *http.Request) {
 		found = found || o.ID == id
 	}
 	if !found {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "1 回の予約が無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "1 回の予約が見つかりません。"})
 		return
 	}
 	if err := u.Onces.DeleteOnce(r.Context(), id); err != nil {
 		if errors.Is(err, store.ErrNotFound) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "1 回の予約が無い"})
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "1 回の予約が見つかりません。"})
 			return
 		}
 		u.internalError(w, "1 回の予約を消せない", err)

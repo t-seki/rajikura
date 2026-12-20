@@ -163,7 +163,7 @@ func (u *UI) guard(next http.HandlerFunc) http.HandlerFunc {
 		hash, err := u.Passwords.PasswordHash(r.Context())
 		if err != nil {
 			u.log().Error("パスワードを読めない", "err", err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 			return
 		}
 		if hash == "" {
@@ -179,17 +179,17 @@ func (u *UI) authed(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if tok, ok := bearerToken(r); ok {
 			if u.Tokens == nil {
-				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "トークンが無効"})
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "トークンが無効です。"})
 				return
 			}
 			valid, err := u.Tokens.APITokenValid(r.Context(), tok, u.now())
 			if err != nil {
 				u.log().Error("API トークンを確かめられない", "err", err)
-				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 				return
 			}
 			if !valid {
-				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "トークンが無効"})
+				writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "トークンが無効です。"})
 				return
 			}
 			next(w, r)
@@ -197,17 +197,17 @@ func (u *UI) authed(next http.HandlerFunc) http.HandlerFunc {
 		}
 		c, err := r.Cookie(SessionCookie)
 		if err != nil || c.Value == "" {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "ログインしていない"})
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "ログインしていません。"})
 			return
 		}
 		ok, err := u.Sessions.SessionValid(r.Context(), c.Value, u.now())
 		if err != nil {
 			u.log().Error("セッションを確かめられない", "err", err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 			return
 		}
 		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "ログインしていない"})
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "ログインしていません。"})
 			return
 		}
 		next(w, r)
@@ -225,13 +225,13 @@ func (u *UI) login(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON が読めない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON を読み取れませんでした。"})
 		return
 	}
 	hash, err := u.Passwords.PasswordHash(r.Context())
 	if err != nil {
 		u.log().Error("パスワードを読めない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	ok, handled := u.checkPassword(w, func() bool {
@@ -241,7 +241,7 @@ func (u *UI) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "パスワードが違う"})
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "パスワードが違います。"})
 		return
 	}
 	u.startSession(w, r)
@@ -252,7 +252,7 @@ func (u *UI) logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(SessionCookie); err == nil {
 		if err := u.Sessions.DeleteSession(r.Context(), c.Value); err != nil {
 			u.log().Error("セッションを消せない", "err", err)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 			return
 		}
 	}

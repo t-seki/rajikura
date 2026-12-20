@@ -201,7 +201,7 @@ func orTrue(b *bool) bool { return b == nil || *b }
 
 func (sj showJSON) toShow() (domain.Show, error) {
 	if sj.Join != nil {
-		return domain.Show{}, errors.New("join は使えない（分割番組の設定は split に \"none\"・\"join\"・\"separate\" で書く）")
+		return domain.Show{}, errors.New("join は使えません。分割番組の設定は split に \"none\"・\"join\"・\"separate\" のどれかで指定してください。")
 	}
 	show := domain.Show{Name: sj.Name, Disabled: !orTrue(sj.Enabled), CheckTitle: orTrue(sj.CheckTitle)}
 	if sj.Split != nil {
@@ -239,9 +239,9 @@ func (sj showJSON) toShow() (domain.Show, error) {
 func (u *UI) storeError(w http.ResponseWriter, msg string, err error) {
 	switch {
 	case errors.Is(err, store.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "番組が無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "番組が見つかりません。"})
 	case errors.Is(err, store.ErrExists):
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "同じ名前の番組がもうある"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "同じ名前の番組がすでにあります。"})
 	default:
 		u.internalError(w, msg, err)
 	}
@@ -295,7 +295,7 @@ func (u *UI) getShow(w http.ResponseWriter, r *http.Request) {
 func readShow(w http.ResponseWriter, r *http.Request) (domain.Show, bool) {
 	var sj showJSON
 	if err := json.NewDecoder(io.LimitReader(r.Body, maxShowBody)).Decode(&sj); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON が読めない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON を読み取れませんでした。"})
 		return domain.Show{}, false
 	}
 	show, err := sj.toShow()
@@ -384,7 +384,7 @@ func (u *UI) setShowEnabled(w http.ResponseWriter, r *http.Request) {
 		Enabled *bool `json:"enabled"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil || req.Enabled == nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "enabled が無い"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "enabled を指定してください。"})
 		return
 	}
 	before, ok := u.currentShow(w, r, r.PathValue("name"))
@@ -403,7 +403,7 @@ func (u *UI) stations(w http.ResponseWriter, r *http.Request) {
 	ss, err := u.Guide.Stations(r.Context())
 	if err != nil {
 		u.log().Warn("局の一覧を取れない", "err", err)
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko から局の一覧を取れない"})
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko から局の一覧を取得できませんでした。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	type stationJSON struct {
@@ -453,7 +453,7 @@ func (u *UI) ownStations(ctx context.Context) map[string]bool {
 	}
 	ss, err := u.AreaGuide.AreaAirings(ctx, domain.BroadcastDayOf(u.now()))
 	if err == nil && len(ss) == 0 {
-		err = errors.New("自分のエリアの局一覧が空")
+		err = errors.New("自分のエリアの局一覧が空です。")
 	}
 	if err != nil {
 		u.log().Warn("自分のエリアの局一覧を取れないので、自分のエリアの外の局かを付けない", "err", err)
@@ -481,7 +481,7 @@ func (u *UI) suggestShowName(w http.ResponseWriter, r *http.Request) {
 	station := q.Get("station")
 	wd, err := strconv.Atoi(q.Get("weekday"))
 	if station == "" || err != nil || wd < 0 || wd > 6 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "station と weekday（0〜6）が要る"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "station と weekday（0〜6）を指定してください。"})
 		return
 	}
 	start, err := domain.ParseClock(q.Get("start"))
@@ -493,7 +493,7 @@ func (u *UI) suggestShowName(w http.ResponseWriter, r *http.Request) {
 	airings, err := u.Guide.Airings(r.Context(), station, day)
 	if err != nil {
 		u.log().Warn("番組表を取れない", "station", station, "day", day, "err", err)
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko から番組表を取れない"})
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko から番組表を取得できませんでした。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	out := showNameJSON{Day: day.String()}

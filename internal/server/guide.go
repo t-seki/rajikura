@@ -107,18 +107,18 @@ func (u *UI) guideArea(w http.ResponseWriter, r *http.Request) (area string, ok 
 	info, err := u.AreaGuide.Areas(r.Context())
 	if err != nil {
 		u.log().Warn("エリアの一覧を取れない", "err", err)
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko からエリアの一覧を取れない"})
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko からエリアの一覧を取得できませんでした。時間をおいて、もう一度お試しください。"})
 		return "", false
 	}
 	if raw == info.Own {
 		return "", true
 	}
 	if !u.membership().AreaFree() {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "自分のエリア以外の番組表は、エリアフリーの会員だけが見られる"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "自分のエリア以外の番組表は、エリアフリーの会員だけが見られます。"})
 		return "", false
 	}
 	if !slices.ContainsFunc(info.Areas, func(a app.Area) bool { return a.ID == raw }) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "area が radiko のエリアに無い: " + raw})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "指定したエリアは radiko にありません: " + raw})
 		return "", false
 	}
 	return raw, true
@@ -133,7 +133,7 @@ func (u *UI) guideAreas(w http.ResponseWriter, r *http.Request) {
 	info, err := u.AreaGuide.Areas(r.Context())
 	if err != nil {
 		u.log().Warn("エリアの一覧を取れない", "err", err)
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko からエリアの一覧を取れない"})
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko からエリアの一覧を取得できませんでした。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	areas := make([]guideAreaJSON, 0, len(info.Areas))
@@ -170,7 +170,7 @@ func (l *airingLookup) stations(ctx context.Context, area string, day domain.Bro
 }
 
 // errOtherArea は、自分のエリアの番組表は取れたが、他のエリアの番組表かエリアの一覧を取れなかったことを表す（airingLookup.find が包んで返す）。
-var errOtherArea = errors.New("他のエリアの番組表を取れない")
+var errOtherArea = errors.New("他のエリアの番組表を取得できませんでした")
 
 // find は局 stationID の放送日 day の、Key が key の放送回を探す。番組表を取れなければエラー。
 func (l *airingLookup) find(ctx context.Context, stationID string, day domain.BroadcastDay, key string) (domain.Airing, string, bool, error) {
@@ -325,18 +325,18 @@ func (r shows) view(a domain.Airing, stationName string) guideAiringJSON {
 
 func (u *UI) areaError(w http.ResponseWriter, day domain.BroadcastDay, err error) {
 	u.log().Warn("エリアの番組表を取れない", "day", day, "err", err)
-	writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko から番組表を取れない"})
+	writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko から番組表を取得できませんでした。時間をおいて、もう一度お試しください。"})
 }
 
 func (u *UI) guideDay(w http.ResponseWriter, r *http.Request) {
 	day, err := domain.ParseBroadcastDay(r.URL.Query().Get("day"))
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "day は YYYY-MM-DD の形で指定する"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "day は YYYY-MM-DD の形で指定してください。"})
 		return
 	}
 	first, last := u.guideRange()
 	if day.String() < first.String() || day.String() > last.String() {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "day は " + first.String() + " から " + last.String() + " の範囲で指定する"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "day は " + first.String() + " から " + last.String() + " の範囲で指定してください。"})
 		return
 	}
 	area, ok := u.guideArea(w, r)
@@ -372,13 +372,13 @@ func (u *UI) guideScope(w http.ResponseWriter, r *http.Request) (all bool, ok bo
 	case raw == "":
 		return false, true
 	case raw != "all":
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "scope は all だけを指せる: " + raw})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "scope に指定できるのは all だけです: " + raw})
 	case !u.membership().AreaFree():
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "全国の検索は、エリアフリーの会員だけが使える"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "全国の検索は、エリアフリーの会員だけが使えます。"})
 	case strings.TrimSpace(r.URL.Query().Get("area")) != "":
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "scope=all と area は一緒に指せない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "scope=all と area は同時に指定できません。"})
 	case u.Nationwide == nil:
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "全国の検索を使えない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "全国の検索は使えません。"})
 	default:
 		return true, true
 	}
@@ -397,7 +397,7 @@ func (u *UI) guideSearch(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
 	matcher := domain.NewKeywordMatcher(q, "")
 	if matcher.Empty() {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "q が空"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "q が空です。"})
 		return
 	}
 	all, ok := u.guideScope(w, r)
@@ -421,11 +421,11 @@ func (u *UI) guideSearch(w http.ResponseWriter, r *http.Request) {
 		// 全国の検索（ADR 0035）。取れなかった局があっても取れた分を返し、全部取れなかったときだけ 502。
 		nw, err := u.Nationwide.NationwideAirings(r.Context(), days, matcher.Match)
 		if err == nil && nw.Stations > 0 && nw.FailedStations == nw.Stations {
-			err = errors.New("全国の局の番組表をどれも取れない")
+			err = errors.New("全国の局の番組表を取得できませんでした。")
 		}
 		if err != nil {
 			u.log().Warn("全国の番組表を取れない", "err", err)
-			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko から番組表を取れない"})
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "radiko から番組表を取得できませんでした。時間をおいて、もう一度お試しください。"})
 			return
 		}
 		if nw.FailedStations > 0 {

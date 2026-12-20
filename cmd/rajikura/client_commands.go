@@ -479,7 +479,7 @@ func moveJobs(ctx context.Context, connect func() (*client.Client, error), args 
 		call:    func(c *client.Client, ctx context.Context, id int64) error { return c.MoveJob(ctx, id, name) },
 		refusal: moveRefusal,
 		notFoundByMessage: func(msg string) string {
-			if msg == "番組が無い" {
+			if msg == "番組が見つかりません。" {
 				return fmt.Sprintf("番組「%s」が無い", name)
 			}
 			return ""
