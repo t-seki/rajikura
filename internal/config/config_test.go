@@ -163,7 +163,7 @@ func TestApplyErrors(t *testing.T) {
 		{"パスワードの無い会員種別", `{"membership": "double", "radiko": {"mail": "me@example.com"}}`, SecretRadikoPassword},
 		{"メールアドレスの無い会員種別", `{"membership": "timefree30", "radiko": {"password": "TOPSECRET-PASS"}}`, "radiko.mail"},
 		{"radiko.mail が読めない", `{"radiko": {"mail": "me"}}`, "radiko.mail"},
-		{"不明な会員種別", `{"membership": "gold"}`, "不明な会員種別です"},
+		{"不明な会員種別", `{"membership": "gold"}`, "会員種別 \"gold\" は使えません"},
 		{"未対応のプリセット", `{"preset": "plex"}`, "対応していません"},
 		{"知らない muxer", `{"muxer": "go"}`, "muxer \"go\" は使えません"},
 		{"ffmpeg が相対パス", `{"ffmpeg": "bin/ffmpeg"}`, "絶対パス"},

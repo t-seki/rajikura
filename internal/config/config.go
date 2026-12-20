@@ -528,7 +528,7 @@ func setStr(dst *string, v *string) {
 
 // Validate は設定の全体を確かめる（Apply が当てた後に呼ぶ）。
 //
-//   - jellyfin.url と jellyfin.library は、両方書くか両方省いてください。url があれば API キー（jellyfin.api_key）が要る
+//   - jellyfin.url と jellyfin.library は、両方書くか両方省く。url があれば API キー（jellyfin.api_key）が要る
 //   - notify.channel に選んだ通知先の設定（Webhook の URL・[notify.smtp] とパスワード）が無ければ、エラーにする
 //   - membership が free でなければ、radiko のログインに使うログイン情報（radiko.mail と radiko.password）が要る（ADR 0034）
 func (c Config) Validate() error {
