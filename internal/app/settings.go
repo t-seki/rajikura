@@ -415,7 +415,7 @@ func (a *App) SettingsApplied(ctx context.Context, p config.Patch, prev, next co
 	}
 	if p.Membership != nil && !next.Membership.Member() {
 		a.addAnomaly(ctx, a.log(), notify.KindRecovered, notify.KindLogin,
-			"【復旧】会員種別を非会員にしたので、radiko のログインを止めた。radiko のログインの失敗は終わりにするが、会員としては録っていない。")
+			"【復旧】会員種別を非会員にしたので、radiko のログインを止めました。radiko のログインの失敗は終わりにしますが、会員としては録っていません。")
 	}
 	if next.Membership == prev.Membership {
 		return

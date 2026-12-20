@@ -47,7 +47,7 @@ func TestLoginRejectedRecordsAsFreeAndNotifies(t *testing.T) {
 	}
 	e.checkNotifications()
 	got := d.take()
-	if len(got) != 2 || !strings.Contains(got[0], "【radiko のログインの失敗】") || !strings.Contains(got[0], "拒んだ") ||
+	if len(got) != 2 || !strings.Contains(got[0], "【radiko のログインの失敗】") || !strings.Contains(got[0], "拒みました") ||
 		!strings.Contains(got[1], "【録音済み】") {
 		t.Fatalf("通知 = %q", got)
 	}

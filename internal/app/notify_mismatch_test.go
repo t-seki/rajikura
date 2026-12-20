@@ -25,7 +25,7 @@ func (e *env) putRenamedSuppin(r domain.Show, others ...domain.Show) {
 	}
 }
 
-const suppinMismatchLine = "番組名の食い違い: 番組表の番組名 「イモトアヤコのすっぴんしゃん」 が番組の name で始まらない"
+const suppinMismatchLine = "番組名の食い違い: 番組表の番組名 「イモトアヤコのすっぴんしゃん」 が番組の名前で始まりません"
 
 // 録音済みの通知の 2 行目に、番組名の食い違いを添える。食い違いが無ければ添えない。
 func TestNotifyRecordedTitleMismatch(t *testing.T) {
@@ -101,7 +101,7 @@ func TestTitleMismatchLine(t *testing.T) {
 		t.Errorf("食い違いが無いのに行が出た: %q", got)
 	}
 	got := titleMismatchLine(mk("スカルプDpresents川島明のねごと", "イースト駅前クリニックpresents川島明のねごと", "特番", "特番", "スカルプDpresents川島明のねごと"))
-	want := "\n番組名の食い違い: 番組表の番組名 「イースト駅前クリニックpresents川島明のねごと」「特番」 が番組の name で始まらない"
+	want := "\n番組名の食い違い: 番組表の番組名 「イースト駅前クリニックpresents川島明のねごと」「特番」 が番組の名前で始まりません"
 	if got != want {
 		t.Errorf("got %q\nwant %q", got, want)
 	}

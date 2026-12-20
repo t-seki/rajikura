@@ -75,7 +75,7 @@ import (
 var NotifyKinds = slices.DeleteFunc(slices.Clone(notify.Kinds), func(k string) bool { return k == notify.KindTest })
 
 // testNotificationMessage はテスト通知の本文。
-const testNotificationMessage = "【テスト】rajikura からのテスト通知。"
+const testNotificationMessage = "【テスト】rajikura からのテスト通知です。"
 
 // TestNotificationResult はテスト通知を送った結果。
 type TestNotificationResult struct {
@@ -217,7 +217,7 @@ func (a *App) notifyRecorded(ctx context.Context, log *slog.Logger, job domain.J
 // 手動再試行の後にまた expired になれば、もう 1 度通知する。
 // note が空なのは録れた分を残していない録音できなかったで、枠待ちの行のうち繋げなかった旨は、このときだけ付く（liveWaitLine）。
 func (a *App) notifyExpired(ctx context.Context, log *slog.Logger, job domain.Job, cause, note string) {
-	msg := fmt.Sprintf("【録音できなかった】%s を録音できず、expired にした（試行 %d 回、録音期限 %s）。",
+	msg := fmt.Sprintf("【録音できなかった】%s を録音できませんでした（試行 %d 回、録音期限 %s）。",
 		jobLabel(job), job.Attempts, fmtTime(job.Deadline))
 	msg += a.titleMismatch(ctx, log, job)
 	if cause != "" {
@@ -229,8 +229,8 @@ func (a *App) notifyExpired(ctx context.Context, log *slog.Logger, job domain.Jo
 // keptLines は、ライブ録音の録れた分を保存できずに expired にしたとき、録音できなかったの通知の本文に足す行（先頭の改行を
 // 含む）。録れた分を残した場所（作業用フォルダ dir）、消す日時 keepUntil、保存からやり直す手順を書く。
 func keptLines(job domain.Job, dir string, keepUntil time.Time) string {
-	return fmt.Sprintf("\n録れた分は作業用フォルダ %s に残している（%s に消す）。保存先などの原因を直してから、"+
-		"`rajikura retry %d` か、ジョブの画面の詳細の「手動で再試行」で、保存からやり直せる。", dir, fmtTime(keepUntil), job.ID)
+	return fmt.Sprintf("\n録れた分は作業用フォルダ %s に残しています（%s に削除します）。保存先などの原因を直してから、"+
+		"ジョブの画面の詳細の「手動で再試行」で、保存からやり直せます。", dir, fmtTime(keepUntil))
 }
 
 // liveLengthLine は、ライブ録音で保存した長さが #EXTINF の合計と lengthTolerance を超えてずれていたとき、録音済みか欠落ありの
@@ -239,7 +239,7 @@ func liveLengthLine(res saved) string {
 	if !res.lengthOff {
 		return ""
 	}
-	return fmt.Sprintf("\n長さのずれ: 保存した長さ %s が #EXTINF の合計 %s と %s ずれている（ライブ録音は取り直せないので、ずれたまま保存した）。",
+	return fmt.Sprintf("\n長さのずれ: 保存した長さ %s がセグメントの長さの合計 %s と %s ずれています（ライブ録音は取り直せないので、ずれたまま保存しました）。",
 		fmtLength(res.probe), fmtLength(res.extinf), fmtLength((res.probe - res.extinf).Abs()))
 }
 
@@ -247,7 +247,7 @@ func liveLengthLine(res saved) string {
 // 最初の試行の時刻を過ぎた展開で録音予定のジョブを録らないにしたとき（domain.Expand）。番組表の番組名が番組の name で
 // 始まらない（domain.Show.Hit）。
 func (a *App) notifySkipped(ctx context.Context, log *slog.Logger, job domain.Job) {
-	msg := fmt.Sprintf("【録らなかった】%s は、放送済みの回で番組名が食い違うので録らなかった（録音期限 %s）。録るなら「録る」（手動で再試行）を選ぶ。",
+	msg := fmt.Sprintf("【録らなかった】%s は、放送済みの回で番組名が食い違うので録りませんでした（録音期限 %s）。録る場合は「録る」（手動で再試行）を選んでください。",
 		jobLabel(job), fmtTime(job.Deadline))
 	msg += titleMismatchLine(job)
 	a.addEvent(ctx, log, job, notify.KindSkipped, msg)
@@ -256,7 +256,7 @@ func (a *App) notifySkipped(ctx context.Context, log *slog.Logger, job domain.Jo
 // notifySkipPlanned は、確定の前の展開が、録音予定のジョブ（新しく作ったジョブを含む）を録らない予定（確定の前の skipped）に
 // したことを通知する。番組表の番組名が番組の name で始まらない（domain.Show.Hit）。
 func (a *App) notifySkipPlanned(ctx context.Context, log *slog.Logger, job domain.Job) {
-	msg := fmt.Sprintf("【録らない予定】%s は、番組名が食い違うので録らない予定にした（録りにいく時刻 %s）。録るなら「録る」を選ぶ。",
+	msg := fmt.Sprintf("【録らない予定】%s は、番組名が食い違うので録らない予定にしました（録りにいく時刻 %s）。録る場合は「録る」を選んでください。",
 		jobLabel(job), fmtTime(job.NextAttemptAt))
 	msg += titleMismatchLine(job)
 	a.addEvent(ctx, log, job, notify.KindSkipPlanned, msg)
@@ -264,14 +264,14 @@ func (a *App) notifySkipPlanned(ctx context.Context, log *slog.Logger, job domai
 
 // notifyUnskipped は、確定の前の展開が、録らない予定のジョブを録音予定（waiting）に戻したことを通知する（番組名が直った）。
 func (a *App) notifyUnskipped(ctx context.Context, log *slog.Logger, job domain.Job) {
-	msg := fmt.Sprintf("【録音予定に戻した】%s は、番組名が直ったので録る（録りにいく時刻 %s）。", jobLabel(job), fmtTime(job.NextAttemptAt))
+	msg := fmt.Sprintf("【録音予定に戻した】%s は、番組名が直ったので録音予定に戻しました（録りにいく時刻 %s）。", jobLabel(job), fmtTime(job.NextAttemptAt))
 	a.addEvent(ctx, log, job, notify.KindUnskipped, msg)
 }
 
 // notifyMissing は欠落ありで保存したことを通知する。
 func (a *App) notifyMissing(ctx context.Context, log *slog.Logger, job domain.Job, path string, missing []domain.Airing) {
 	var b strings.Builder
-	fmt.Fprintf(&b, "【欠落あり】%s を、取れた分だけで保存した（放送回 %d 件のうち %d 件が欠落）。\n保存先: %s\n欠落した放送回:",
+	fmt.Fprintf(&b, "【欠落あり】%s を、取れた分だけで保存しました（放送回 %d 件のうち %d 件が欠落）。\n保存先: %s\n欠落した放送回:",
 		jobLabel(job), len(job.Airings), len(missing), path)
 	for _, ar := range missing {
 		// 放送回の時刻なので、開始の放送日の時刻で書く（ADR 0012）。放送日は jobLabel にある。
@@ -288,7 +288,7 @@ func (a *App) notifyLiveMissing(ctx context.Context, log *slog.Logger, job domai
 	for _, g := range gaps {
 		total += g.To.Sub(g.From)
 	}
-	msg := fmt.Sprintf("【欠落あり】%s を、ライブ録音で録れた分だけで保存した（欠けた長さ 合計 %s。放送回 %d 件のうち %d 件に欠落）。\n保存先: %s\n欠けた区間:",
+	msg := fmt.Sprintf("【欠落あり】%s を、ライブ録音で録れた分だけで保存しました（欠けた長さ 合計 %s。放送回 %d 件のうち %d 件に欠落）。\n保存先: %s\n欠けた区間:",
 		jobLabel(job), fmtLength(total), len(job.Airings), len(missing), path)
 	a.addEvent(ctx, log, job, notify.KindMissing, msg+liveGapLines(gaps)+note+a.liveWaitLine(job.ID, false))
 }
@@ -321,7 +321,7 @@ func titleMismatchLine(job domain.Job) string {
 	if len(titles) == 0 {
 		return ""
 	}
-	return "\n番組名の食い違い: 番組表の番組名 " + strings.Join(titles, "") + " が番組の name で始まらない"
+	return "\n番組名の食い違い: 番組表の番組名 " + strings.Join(titles, "") + " が番組の名前で始まりません"
 }
 
 // failureText は試行のエラーを "[段階] エラー" の形にする。
@@ -348,14 +348,14 @@ func (a *App) syncLogged(ctx context.Context) {
 	}
 	if err == nil {
 		a.syncFailures = 0
-		a.addAnomaly(ctx, a.log(), notify.KindRecovered, notify.KindSync, "【復旧】番組表の同期ができた。")
+		a.addAnomaly(ctx, a.log(), notify.KindRecovered, notify.KindSync, "【復旧】番組表の同期ができました。")
 		return
 	}
 	a.log().Error("番組表を同期できない", "err", err)
 	a.syncFailures++
 	if a.syncFailures >= 2 {
 		a.addAnomaly(ctx, a.log(), notify.KindSync, notify.KindSync,
-			"【番組表の同期の失敗】番組表の同期が 2 回続けて失敗した。新しいジョブが作られない。\n直近のエラー: "+oneLine(err.Error()))
+			"【番組表の同期の失敗】番組表の同期が 2 回続けて失敗しました。新しいジョブを作れません。\n直近のエラー: "+oneLine(err.Error()))
 	}
 }
 
@@ -363,14 +363,14 @@ func (a *App) syncLogged(ctx context.Context) {
 // 認証が通ったら、エリア外が続いていれば復旧を通知する。ほかのエラーでは何もしない。
 func (a *App) authResult(ctx context.Context, log *slog.Logger, err error) {
 	if err == nil {
-		a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindOutOfArea, "【復旧】radiko の認証が通った（エリア外ではなくなった）。")
+		a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindOutOfArea, "【復旧】radiko の認証が通りました（エリア外ではなくなりました）。")
 		return
 	}
 	if !errors.Is(err, radiko.ErrOutOfArea) {
 		return
 	}
 	a.addAnomaly(ctx, log, notify.KindOutOfArea, notify.KindOutOfArea,
-		"【エリア外】radiko がエリア外と判定した。録音できないので、ジョブは再試行を待つ。外向きの通信の経路を確かめる。\nエラー: "+oneLine(err.Error()))
+		"【エリア外】radiko がエリア外と判定しました。録音できないので、ジョブは再試行を待ちます。外向きの通信の経路を確かめてください。\nエラー: "+oneLine(err.Error()))
 }
 
 // LoginResult は radiko のログインの結果（radiko.Client.OnLogin に渡すもの。ADR 0034）を見て、サービスの異常（radiko のログインの
@@ -392,8 +392,8 @@ func (a *App) LoginResult(ev radiko.LoginEvent) {
 	if ev.Err != nil {
 		log.Warn("radiko が radiko のログインを拒んだ。非会員として認証して録る", "err", ev.Err)
 		a.addAnomaly(ctx, log, notify.KindLogin, notify.KindLogin,
-			"【radiko のログインの失敗】radiko が radiko のログインを拒んだ。非会員として録るので、エリアの外の局と、放送から 8 日目以降の放送回は録れない（ジョブは再試行を待つ）。"+
-				"設定のログイン情報（radiko のメールアドレスとパスワード）と会員種別を確かめる。\nエラー: "+oneLine(ev.Err.Error()))
+			"【radiko のログインの失敗】radiko がログインを拒みました。非会員として録るので、エリア外の局と、放送から 8 日目以降の放送回は録れません（ジョブは再試行を待ちます）。"+
+				"設定のログイン情報（radiko のメールアドレスとパスワード）と会員種別を確かめてください。\nエラー: "+oneLine(ev.Err.Error()))
 		return
 	}
 	fields := make([]any, 0, 2*len(ev.Fields))
@@ -404,15 +404,15 @@ func (a *App) LoginResult(ev radiko.LoginEvent) {
 	if ev.Mismatch {
 		value := ev.AreaFreeValue
 		if value == "" {
-			value = "（無い）"
+			value = "（なし）"
 		}
 		log.Warn("radiko のログインの応答のエリアフリーの値が、選んだ会員種別と食い違う", "areafree", value, "membership", a.membership())
 		a.addAnomaly(ctx, log, notify.KindLogin, notify.KindLogin,
-			fmt.Sprintf("【radiko のログインの失敗】radiko のログインの応答のエリアフリーの値（areafree = %s）が、選んだ会員種別（%s）と食い違う。"+
-				"会員として録れない放送回があるかもしれない。設定の会員種別と、radiko の契約を確かめる。", value, a.membership()))
+			fmt.Sprintf("【radiko のログインの失敗】radiko のログインの応答のエリアフリーの値（areafree = %s）が、選んだ会員種別（%s）と食い違っています。"+
+				"会員として録れない放送回があるかもしれません。設定の会員種別と、radiko の契約を確かめてください。", value, a.membership()))
 		return
 	}
-	a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindLogin, "【復旧】radiko のログインが通った。")
+	a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindLogin, "【復旧】radiko のログインが通りました。")
 }
 
 // CheckNotifications は録音のループの周ごとの通知の処理をする。期限間近を判定して書き、まだ送れていない通知を
@@ -446,7 +446,7 @@ func (a *App) notifyDeadlineNear(ctx context.Context) error {
 			// （放送中の途中経過も知らせない）。録れなければ、録音できなかったで知らせる。
 			continue
 		}
-		msg := fmt.Sprintf("【期限間近】%s をまだ録音できていない（状態 %s、試行 %d 回、次の試行 %s、録音期限 %s）。",
+		msg := fmt.Sprintf("【期限間近】%s をまだ録音できていません（状態 %s、試行 %d 回、次の試行 %s、録音期限 %s）。",
 			jobLabel(j), j.State, j.Attempts, fmtTime(j.NextAttemptAt), fmtTime(j.Deadline))
 		if e := a.lastError(ctx, j.ID); e != "" {
 			msg += "\n直近のエラー: " + e

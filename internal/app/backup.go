@@ -60,7 +60,7 @@ func (a *App) BackupIfDue(ctx context.Context) {
 	if cur.backupDir == "" {
 		// バックアップを取れない異常が続いている間に取る先を空にしたら、取れる日は来ないので、止めたことを復旧として閉じる。
 		a.addAnomaly(ctx, a.log(), notify.KindRecovered, notify.KindBackup,
-			"【復旧】バックアップの取る先（backup_dir）を空にして、自動のバックアップを止めた。取れなかった異常は終わりにするが、DB のバックアップは取れていない。")
+			"【復旧】バックアップの取る先（backup_dir）を空にして、自動のバックアップを止めました。取れなかった異常は終わりにしますが、DB のバックアップは取れていません。")
 		return
 	}
 	last, err := a.Store.LastBackupAt(ctx)
@@ -82,7 +82,7 @@ func (a *App) BackupIfDue(ctx context.Context) {
 		}
 		log.Error("バックアップを取れない（1 時間後にまた取ろうとする）", "err", err)
 		a.addAnomaly(ctx, log, notify.KindBackup, notify.KindBackup,
-			"【バックアップの失敗】自動のバックアップを取れない。DB を失ったときに戻せなくなる。バックアップの取る先（backup_dir）を確かめる。\nバックアップの取る先: "+
+			"【バックアップの失敗】自動のバックアップを取れませんでした。DB を失ったときに戻せなくなります。バックアップの取る先（backup_dir）を確かめてください。\nバックアップの取る先: "+
 				cur.backupDir+"\nエラー: "+oneLine(err.Error()))
 		return
 	}
@@ -95,7 +95,7 @@ func (a *App) BackupIfDue(ctx context.Context) {
 	} else if len(removed) > 0 {
 		log.Info("古いバックアップを消した", "removed", removed, "keep", cur.backupKeep)
 	}
-	a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindBackup, "【復旧】自動のバックアップを取れた。")
+	a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindBackup, "【復旧】自動のバックアップを取れました。")
 }
 
 // takeBackup は dir に now の名前でバックアップを取る。別の名前で取ってから改名するので、途中で止まっても、世代として数える

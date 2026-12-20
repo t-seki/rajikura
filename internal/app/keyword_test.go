@@ -134,7 +134,7 @@ func TestKeywordSyncCreatesShowAndRecords(t *testing.T) {
 	}
 	e.checkNotifications()
 	d.expectOne(t, "【キーワードで録音予定】", "イモトアヤコ", suppin.title, "放送日 2026-10-07 11:00〜11:01 TBSラジオ",
-		"番組「"+suppin.title+"」は新しく作った")
+		"番組「"+suppin.title+"」は新しく作りました")
 	// 通知は足した先の番組を指す。
 	if ns := e.notifications(); len(ns) != 1 || ns[0].Kind != notify.KindKeywordAdded || ns[0].Show != suppin.title || ns[0].JobID != 0 {
 		t.Fatalf("通知 = %+v", ns)
@@ -187,8 +187,8 @@ func TestKeywordSplitPartsToExistingShow(t *testing.T) {
 		t.Fatalf("パートが 1 つのジョブにならない: %+v", j)
 	}
 	e.checkNotifications()
-	msg := d.expectOne(t, "2 パートをまとめて", "番組「パンサー向井のふらっと」に足した")
-	if strings.Contains(msg, "新しく作った") {
+	msg := d.expectOne(t, "2 パートをまとめて", "番組「パンサー向井のふらっと」に追加しました")
+	if strings.Contains(msg, "新しく作りました") {
 		t.Errorf("既存の番組なのに新しく作ったと書いた: %q", msg)
 	}
 	if strings.Contains(msg, "別のファイル") {
@@ -217,7 +217,7 @@ func TestKeywordSplitPartsToNonSplitShow(t *testing.T) {
 		t.Fatalf("パートごとのジョブにならない: %+v, %v", jobs, err)
 	}
 	e.checkNotifications()
-	d.expectOne(t, "2 パートをまとめて", "番組「パンサー向井のふらっと」は分割番組でないので、パートごとに別のファイルになる")
+	d.expectOne(t, "2 パートをまとめて", "番組「パンサー向井のふらっと」は分割番組ではないので、パートごとに別のファイルになります")
 }
 
 // 分割番組でない既存の番組に 1 つだけ足しても、足した後にその番組が同じ放送日に 2 つ以上の放送回を当てるなら、通知の本文に、
@@ -237,7 +237,7 @@ func TestKeywordSeparateNoticeWithExistingOnce(t *testing.T) {
 		t.Fatalf("番組 = %+v, %v", r, err)
 	}
 	e.checkNotifications()
-	msg := d.expectOne(t, "番組「イモトアヤコのすっぴんしゃん」は分割番組でないので、パートごとに別のファイルになる")
+	msg := d.expectOne(t, "番組「イモトアヤコのすっぴんしゃん」は分割番組ではないので、パートごとに別のファイルになります")
 	if strings.Contains(msg, "パートをまとめて") {
 		t.Errorf("1 つだけ足したのにまとめたと書いた: %q", msg)
 	}

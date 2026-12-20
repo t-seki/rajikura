@@ -268,14 +268,14 @@ func (a *App) wakeAnomaly(ctx context.Context, problems []error) {
 	for _, p := range problems {
 		if errors.Is(p, power.ErrWakeNotSupported) || errors.Is(p, power.ErrWakeTimersDisallowed) {
 			a.addAnomaly(ctx, a.log(), notify.KindWake, notify.KindWake,
-				"【スリープから起こせない】ライブ録音の前にスリープ中の PC を起こせない見込み。放送の時刻に PC がスリープしていると、ライブで録る放送回を録れない。"+
-					"対処は docs/windows.md の「スリープ」（「起こせないと分かったときの警告」）。\n理由: "+oneLine(p.Error()))
+				"【スリープから起こせない】ライブ録音の前にスリープ中の PC を起こせない見込みです。放送の時刻に PC がスリープしていると、ライブで録る放送回を録れません。"+
+					"対処は docs/windows.md の「スリープ」（「起こせないと分かったときの警告」）を見てください。\n理由: "+oneLine(p.Error()))
 			return
 		}
 	}
 	if len(problems) == 0 {
 		a.addAnomaly(ctx, a.log(), notify.KindRecovered, notify.KindWake,
-			"【復旧】ライブ録音の前にスリープ中の PC を起こすタイマーを、起こせる見込みで掛けられた。")
+			"【復旧】ライブ録音の前にスリープ中の PC を起こすタイマーを、起こせる見込みで掛けられました。")
 	}
 }
 
@@ -517,10 +517,10 @@ func (a *App) liveWaitLine(id int64, noSegments bool) string {
 		if !noSegments {
 			return "" // 録音期限を過ぎて保存だけの試行で拾われたが、前のプロセスのセグメントがある。どちらの行にも当たらない
 		}
-		return fmt.Sprintf("\n同時に録る本数の上限（%d 本）で枠が空くのを待ち、録音期限までに繋げなかった（予定は %s）。",
+		return fmt.Sprintf("\n同時に録る本数の上限（%d 本）で枠が空くのを待ち、録音期限までに繋げませんでした（予定は %s）。",
 			a.liveLimit(), fmtTime(w.planned))
 	}
-	return fmt.Sprintf("\n同時に録る本数の上限（%d 本）で枠が空くのを待ったので、繋ぎ始めが %s になった（予定は %s）。",
+	return fmt.Sprintf("\n同時に録る本数の上限（%d 本）で枠が空くのを待ったので、繋ぎ始めが %s になりました（予定は %s）。",
 		a.liveLimit(), fmtTime(w.connected), fmtTime(w.planned))
 }
 

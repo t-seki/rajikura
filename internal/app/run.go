@@ -976,12 +976,12 @@ func (a *App) rescan(ctx context.Context, cur live, log *slog.Logger) {
 	if err := cur.rescanner.Rescan(rctx); err != nil {
 		log.Warn("ライブラリの再スキャンを頼めない", "err", err)
 		a.addAnomaly(ctx, log, notify.KindRescan, notify.KindRescan,
-			"【再スキャンの失敗】ライブラリの再スキャンを頼めなかった。録音したものが Jellyfin に出るのが、Jellyfin の定期スキャンまで遅れる。"+
-				"対処は docs/settings.md の「ライブラリの再スキャン（jellyfin）」。\nエラー: "+oneLine(err.Error()))
+			"【再スキャンの失敗】ライブラリの再スキャンを頼めませんでした。録音したものが Jellyfin に表示されるのが、Jellyfin の定期スキャンまで遅れます。"+
+				"対処は docs/settings.md の「ライブラリの再スキャン（jellyfin）」を見てください。\nエラー: "+oneLine(err.Error()))
 		return
 	}
 	log.Info("ライブラリの再スキャンを頼んだ")
-	a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindRescan, "【復旧】ライブラリの再スキャンを頼めた。")
+	a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindRescan, "【復旧】ライブラリの再スキャンを頼めました。")
 }
 
 // closeRescanIfGone は、頼む先が無い（cur.rescanner == nil）とき、再スキャンの失敗の異常が続いていれば、止めたことを復旧として
@@ -994,7 +994,7 @@ func (a *App) closeRescanIfGone(ctx context.Context, cur live, log *slog.Logger)
 		return false
 	}
 	a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindRescan,
-		"【復旧】ライブラリの再スキャンを頼む先が無くなった（jellyfin.url を空にしたか、API キーを復号できない）ので、再スキャンを頼むのを止めた。頼めなかった異常は終わりにするが、ライブラリの再スキャンは頼めていない。")
+		"【復旧】ライブラリの再スキャンを頼む先が使えなくなりました（jellyfin.url を空にしたか、API キーを復号できません）。再スキャンを頼むのを止めました。頼めなかった異常は終わりにしますが、ライブラリの再スキャンは頼めていません。")
 	return true
 }
 

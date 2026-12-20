@@ -51,8 +51,8 @@ func TestSkipPlannedBeforeAiring(t *testing.T) {
 	if j.State != domain.StateSkipped || j.Settled || j.ByPerson {
 		t.Fatalf("食い違う: %+v", j)
 	}
-	if got := e.notificationOf(notify.KindSkipPlanned); got != "【録らない予定】イモトアヤコのすっぴんしゃん・放送日 2026-10-07 は、番組名が食い違うので録らない予定にした（録りにいく時刻 2026-10-07 11:05）。録るなら「録る」を選ぶ。"+
-		"\n番組名の食い違い: 番組表の番組名 「特番」 が番組の name で始まらない" {
+	if got := e.notificationOf(notify.KindSkipPlanned); got != "【録らない予定】イモトアヤコのすっぴんしゃん・放送日 2026-10-07 は、番組名が食い違うので録らない予定にしました（録りにいく時刻 2026-10-07 11:05）。録る場合は「録る」を選んでください。"+
+		"\n番組名の食い違い: 番組表の番組名 「特番」 が番組の名前で始まりません" {
 		t.Errorf("録らない予定の通知 = %q", got)
 	}
 	// 同じ番組表で同期し直しても、通知は重ならない。
@@ -67,7 +67,7 @@ func TestSkipPlannedBeforeAiring(t *testing.T) {
 	if j := e.job(suppinShow.Name); j.State != domain.StateWaiting {
 		t.Fatalf("直った: %+v", j)
 	}
-	if got := e.notificationOf(notify.KindUnskipped); got != "【録音予定に戻した】イモトアヤコのすっぴんしゃん・放送日 2026-10-07 は、番組名が直ったので録る（録りにいく時刻 2026-10-07 11:05）。" {
+	if got := e.notificationOf(notify.KindUnskipped); got != "【録音予定に戻した】イモトアヤコのすっぴんしゃん・放送日 2026-10-07 は、番組名が直ったので録音予定に戻しました（録りにいく時刻 2026-10-07 11:05）。" {
 		t.Errorf("録音予定に戻したの通知 = %q", got)
 	}
 	// また食い違えば、もう 1 度知らせる。

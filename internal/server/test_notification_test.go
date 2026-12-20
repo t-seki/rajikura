@@ -108,7 +108,7 @@ func TestTestNotificationSent(t *testing.T) {
 		body.Notification.Failed || !body.Notification.Read || body.NoChannel != nil {
 		t.Fatalf("応答 = %s", rec.Body)
 	}
-	if len(fn.kinds) != 1 || fn.kinds[0] != notify.KindTest || fn.msgs[0] != "【テスト】rajikura からのテスト通知。" {
+	if len(fn.kinds) != 1 || fn.kinds[0] != notify.KindTest || fn.msgs[0] != "【テスト】rajikura からのテスト通知です。" {
 		t.Fatalf("送った = %q %q", fn.kinds, fn.msgs)
 	}
 	ns, err := st.Notifications(ctx)
@@ -183,7 +183,7 @@ func TestTestNotificationNone(t *testing.T) {
 	decode(t, rec.Body.Bytes(), &body)
 	if body.Sent || body.NoChannel == nil || !*body.NoChannel || body.Error != "" || !body.SentAt.IsZero() ||
 		body.Notification.Kind != notify.KindTest || body.Notification.Failed || !body.Notification.Read ||
-		body.Notification.Message != "【テスト】rajikura からのテスト通知。" {
+		body.Notification.Message != "【テスト】rajikura からのテスト通知です。" {
 		t.Fatalf("応答 = %s", rec.Body)
 	}
 	for _, k := range []string{`"error"`, `"sentAt"`} {
