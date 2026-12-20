@@ -265,11 +265,11 @@ func (u *UI) createOnces(w http.ResponseWriter, r *http.Request) {
 		ref := &airingRef{Station: a.StationID, Start: a.Start}
 		switch reason, holder := domain.CheckOnce(a, self, shows, jobs, now, u.membership()); reason {
 		case domain.RefuseOtherShow:
-			writeJSON(w, http.StatusConflict, conflict{Error: "ほかの番組「" + holder + "」がすでに当てている: " + a.Title,
+			writeJSON(w, http.StatusConflict, conflict{Error: "ほかの番組「" + holder + "」がすでに当てています: " + a.Title,
 				Reason: reason, ShowName: holder, Airing: ref})
 			return
 		case domain.RefuseAlready:
-			writeJSON(w, http.StatusConflict, conflict{Error: "すでに録音予定: " + a.Title, Reason: reason, ShowName: name, Airing: ref})
+			writeJSON(w, http.StatusConflict, conflict{Error: "すでに録音予定です: " + a.Title, Reason: reason, ShowName: name, Airing: ref})
 			return
 		}
 	}
@@ -282,7 +282,7 @@ func (u *UI) createOnces(w http.ResponseWriter, r *http.Request) {
 	ids, err := u.Onces.CreateOnces(r.Context(), name, os)
 	if err != nil {
 		if errors.Is(err, store.ErrExists) {
-			writeJSON(w, http.StatusConflict, conflict{Error: "すでに録音予定の放送回がある", Reason: "already", ShowName: name})
+			writeJSON(w, http.StatusConflict, conflict{Error: "すでに録音予定の放送回があります。", Reason: "already", ShowName: name})
 			return
 		}
 		u.storeError(w, "1 回の予約を足せない", err)

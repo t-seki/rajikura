@@ -55,7 +55,7 @@ function answer(req: IncomingMessage, res: ServerResponse): boolean {
   const show = /^\/api\/shows\/([^/]+)$/.exec(path);
   if (show) {
     const s = shows.find((x) => x.name === decodeURIComponent(show[1]));
-    return s ? (json(res, { ...s, onces: [] } satisfies ShowDetail), true) : (json(res, { error: "番組が無い" }, 404), true);
+    return s ? (json(res, { ...s, onces: [] } satisfies ShowDetail), true) : (json(res, { error: "番組が見つかりません。" }, 404), true);
   }
   if (path === "/api/jobs") {
     const states = (url.searchParams.get("state") ?? "").split(",").filter(Boolean);
