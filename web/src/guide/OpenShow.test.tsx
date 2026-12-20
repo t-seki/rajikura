@@ -152,7 +152,7 @@ describe("番組表から番組の画面を開く", () => {
     renderShell();
     const dialog = await openAiring(user, /番組R/);
     await user.click(await within(dialog).findByRole("button", { name: "番組の設定を開く" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("番組の一覧を読めない");
+    expect(await screen.findByRole("alert")).toHaveTextContent("番組の一覧を読めませんでした。");
 
     await user.click(screen.getByText("番組表"));
     await screen.findByTestId("guide-list");

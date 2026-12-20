@@ -1,5 +1,7 @@
 // フォルダの API（internal/server/folders.go の GET /api/folders）を呼ぶ。serve のマシンのフォルダを一覧する。
 
+import { ApiError, apiErrorOf, apiFetch } from "../api";
+
 export interface FolderEntry {
   name: string;
   path: string;
@@ -13,20 +15,14 @@ export interface FolderListing {
   folders: FolderEntry[];
 }
 
-export class FoldersApiError extends Error {}
+export class FoldersApiError extends ApiError {}
 
 /** path の下のフォルダを読む。path が空なら根の一覧。開けなければ 400 の理由を FoldersApiError で投げる。 */
 export async function listFolders(path: string): Promise<FolderListing> {
-  const res = await fetch(`/api/folders?path=${encodeURIComponent(path)}`, { credentials: "same-origin" });
+  const res = await apiFetch(`/api/folders?path=${encodeURIComponent(path)}`, { credentials: "same-origin" });
   if (!res.ok) {
-    let msg = `/api/folders が ${res.status} を返した`;
-    try {
-      const b = (await res.json()) as { error?: string };
-      if (b.error) msg = b.error;
-    } catch {
-      // 本文が JSON でなければ、上の既定の文のまま
-    }
-    throw new FoldersApiError(msg);
+    const e = await apiErrorOf(res);
+    throw new FoldersApiError(e.message, e.detail);
   }
   const v = (await res.json()) as Partial<FolderListing>;
   return { path: v.path ?? "", parent: v.parent ?? "", folders: v.folders ?? [] };

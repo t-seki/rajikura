@@ -1,6 +1,6 @@
 // 番組の管理の API（internal/server/shows.go）を呼ぶ。
 
-import { ApiError } from "../api";
+import { apiErrorOf, apiFetch } from "../api";
 
 /**
  * 毎週の予約。weekday は放送日の曜日（0 = 日曜）、start は HH:MM、from は開始日、until は終了日（どちらも放送日の YYYY-MM-DD で、
@@ -43,21 +43,13 @@ export type Station = { id: string; name: string; areaName?: string; outOfArea?:
 
 export type ShowName = { found: boolean; day: string; name?: string; title?: string };
 
-/** サーバーが返したエラーの文（{"error": "..."}）を添えて投げる。 */
+/** 失敗の応答を ApiError にして投げる。what は「〜できませんでした。」で終わる 1 文で、サーバーの error があればその前に付く。 */
 async function fail(res: Response, what: string): Promise<never> {
-  let msg = "";
-  try {
-    const body = (await res.json()) as { error?: string };
-    msg = body.error ?? "";
-  } catch {
-    // 本文が JSON でなければ、状態だけを出す
-  }
-  if (res.status === 401) msg = "ログインが切れた。再読み込みしてログインし直してほしい";
-  throw new ApiError(msg ? `${what}: ${msg}` : `${what}（${res.status}）`);
+  throw await apiErrorOf(res, what);
 }
 
 async function call<T>(method: string, path: string, what: string, body?: unknown): Promise<T> {
-  const res = await fetch(path, {
+  const res = await apiFetch(path, {
     method,
     credentials: "same-origin",
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -70,26 +62,26 @@ async function call<T>(method: string, path: string, what: string, body?: unknow
 
 const showPath = (name: string) => `/api/shows/${encodeURIComponent(name)}`;
 
-export const listShows = () => call<Show[]>("GET", "/api/shows", "番組の一覧を読めない");
+export const listShows = () => call<Show[]>("GET", "/api/shows", "番組の一覧を読めませんでした。");
 
-export const createShow = (show: Show) => call<Show>("POST", "/api/shows", "番組を作れない", show);
+export const createShow = (show: Show) => call<Show>("POST", "/api/shows", "番組を作れませんでした。", show);
 
 /** 名前が name の番組を show で丸ごと置き換える。show.name が name と違えば名前の変更。 */
-export const replaceShow = (name: string, show: Show) => call<Show>("PUT", showPath(name), "番組を保存できない", show);
+export const replaceShow = (name: string, show: Show) => call<Show>("PUT", showPath(name), "番組を保存できませんでした。", show);
 
-export const deleteShow = (name: string) => call<void>("DELETE", showPath(name), "番組を消せない");
+export const deleteShow = (name: string) => call<void>("DELETE", showPath(name), "番組を消せませんでした。");
 
 export const setShowEnabled = (name: string, enabled: boolean) =>
-  call<{ enabled: boolean }>("PUT", `${showPath(name)}/enabled`, "有効／無効を変えられない", { enabled });
+  call<{ enabled: boolean }>("PUT", `${showPath(name)}/enabled`, "有効／無効を変えられませんでした。", { enabled });
 
-export const listStations = () => call<Station[]>("GET", "/api/stations", "局の一覧を取れない");
+export const listStations = () => call<Station[]>("GET", "/api/stations", "局の一覧を取れませんでした。");
 
 /** 局・曜日（放送日の曜日。0 = 日曜）・開始時刻（HH:MM）から、番組表の番組名を探す。 */
 export const suggestShowName = (station: string, weekday: number, start: string) =>
   call<ShowName>(
     "GET",
     `/api/show-name?${new URLSearchParams({ station, weekday: String(weekday), start })}`,
-    "番組表を探せない",
+    "番組表を探せませんでした。",
   );
 
 /** 番組に属する 1 回の予約（GET /api/shows/{name} の onces）。title などは番組表から引けたときだけ付く。 */
@@ -111,7 +103,7 @@ export type Once = {
 export type ShowDetail = Show & { onces?: Once[] };
 
 /** 番組を 1 つ読む。1 回の予約の一覧（onces）が付く。 */
-export const getShow = (name: string) => call<ShowDetail>("GET", showPath(name), "番組を読めない");
+export const getShow = (name: string) => call<ShowDetail>("GET", showPath(name), "番組を読めませんでした。");
 
 export const deleteOnce = (name: string, id: number) =>
-  call<void>("DELETE", `${showPath(name)}/onces/${id}`, "1 回の予約を消せない");
+  call<void>("DELETE", `${showPath(name)}/onces/${id}`, "1 回の予約を消せませんでした。");

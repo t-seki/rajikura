@@ -1,5 +1,7 @@
 // ジョブの API（internal/server/jobs.go）を呼ぶ。
 
+import { ApiError, apiErrorOf, apiFetch } from "../api";
+
 export type JobState = "waiting" | "running" | "retrying" | "done" | "expired" | "skipped";
 
 export const jobStates: { value: JobState; label: string }[] = [
@@ -202,12 +204,13 @@ export interface JobDetail extends JobSummary {
   durationSeconds: number;
 }
 
-export class JobsApiError extends Error {
+export class JobsApiError extends ApiError {
   constructor(
     message: string,
     readonly status: number,
+    detail?: string,
   ) {
-    super(message);
+    super(message, detail);
   }
 }
 
@@ -217,16 +220,10 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
     init.headers = { "Content-Type": "application/json" };
     init.body = JSON.stringify(body);
   }
-  const res = await fetch(url, init);
+  const res = await apiFetch(url, init);
   if (!res.ok) {
-    let msg = `${url} が ${res.status} を返した`;
-    try {
-      const body = (await res.json()) as { error?: string };
-      if (body.error) msg = body.error;
-    } catch {
-      // 本文が JSON でなければ、上の既定の文のまま
-    }
-    throw new JobsApiError(msg, res.status);
+    const e = await apiErrorOf(res);
+    throw new JobsApiError(e.message, res.status, e.detail);
   }
   return (await res.json()) as T;
 }

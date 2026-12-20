@@ -103,7 +103,7 @@ describe("番組表で選べる過去の範囲", () => {
     expect(calls).not.toContain(`GET /api/guide?day=${old}`);
   });
 
-  it("エリアの一覧を読めないときは 7 日前まで。「戻る」などで 7 日より前の放送日に移っても今日にする", async () => {
+  it("エリアの一覧を読めませんでした。ときは 7 日前まで。「戻る」などで 7 日より前の放送日に移っても今日にする", async () => {
     const calls = mockApi(30, true);
     renderShell();
     await screen.findByText("この放送日の番組表は空。");

@@ -1,6 +1,6 @@
 // キーワードの API（internal/server/keywords.go）を呼ぶ。
 
-import { ApiError } from "../api";
+import { apiErrorOf, apiFetch } from "../api";
 import type { GuideAiring } from "../guide/api";
 import type { Station } from "../shows/api";
 
@@ -36,38 +36,29 @@ export type KeywordAiring = {
 export type KeywordPreview = { airings: GuideAiring[]; truncated: boolean };
 
 async function call<T>(method: string, path: string, what: string, body?: unknown): Promise<T> {
-  const res = await fetch(path, {
+  const res = await apiFetch(path, {
     method,
     credentials: "same-origin",
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) {
-    let msg = "";
-    try {
-      msg = ((await res.json()) as { error?: string }).error ?? "";
-    } catch {
-      // 本文が JSON でなければ、状態だけを出す
-    }
-    if (res.status === 401) msg = "ログインが切れた。再読み込みしてログインし直してほしい";
-    throw new ApiError(msg ? `${what}: ${msg}` : `${what}（${res.status}）`);
-  }
+  if (!res.ok) throw await apiErrorOf(res, what);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
 export async function listKeywords(): Promise<Keyword[]> {
-  return (await call<{ keywords?: Keyword[] }>("GET", "/api/keywords", "キーワードの一覧を読めない")).keywords ?? [];
+  return (await call<{ keywords?: Keyword[] }>("GET", "/api/keywords", "キーワードの一覧を読めませんでした。")).keywords ?? [];
 }
 
-export const createKeyword = (k: KeywordInput) => call<Keyword>("POST", "/api/keywords", "キーワードを作れない", k);
+export const createKeyword = (k: KeywordInput) => call<Keyword>("POST", "/api/keywords", "キーワードを作れませんでした。", k);
 
-export const updateKeyword = (id: number, k: KeywordInput) => call<Keyword>("PUT", `/api/keywords/${id}`, "キーワードを保存できない", k);
+export const updateKeyword = (id: number, k: KeywordInput) => call<Keyword>("PUT", `/api/keywords/${id}`, "キーワードを保存できませんでした。", k);
 
-export const deleteKeyword = (id: number) => call<void>("DELETE", `/api/keywords/${id}`, "キーワードを消せない");
+export const deleteKeyword = (id: number) => call<void>("DELETE", `/api/keywords/${id}`, "キーワードを消せませんでした。");
 
 export async function listKeywordAirings(id: number): Promise<KeywordAiring[]> {
-  return (await call<{ airings?: KeywordAiring[] }>("GET", `/api/keywords/${id}/airings`, "足した放送回を読めない")).airings ?? [];
+  return (await call<{ airings?: KeywordAiring[] }>("GET", `/api/keywords/${id}/airings`, "足した放送回を読めませんでした。")).airings ?? [];
 }
 
 /** 今このキーワードを作ったら当たる、まだ始まっていない放送回。 */
@@ -75,7 +66,7 @@ export async function previewKeyword(words: string, exclude: string, stations: s
   const p = await call<Partial<KeywordPreview>>(
     "GET",
     `/api/keywords/preview?${new URLSearchParams({ words, exclude, stations: stations.join(",") })}`,
-    "当たる放送回を調べられない",
+    "当たる放送回を調べられませんでした。",
   );
   return { airings: p.airings ?? [], truncated: p.truncated ?? false };
 }
