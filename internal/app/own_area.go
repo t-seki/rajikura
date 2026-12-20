@@ -241,9 +241,9 @@ func (a *App) reviseDeadlines(ctx context.Context, m domain.Membership, own map[
 // 書けなければ Error でログに出す。
 func (a *App) notifyOwnAreaChanged(ctx context.Context, log *slog.Logger, from, to string, r store.RevisedDeadlines) {
 	msg := fmt.Sprintf("【自分のエリアが変わった】radiko が判定した自分のエリアが %s から %s に変わったので、まだ終わっていないジョブの"+
-		"録音期限を付け直した（%d 件。うち録音期限が過ぎた値になったジョブ %d 件）。", from, to, r.Revised, r.Passed)
+		"録音期限を付け直しました（%d 件。うち録音期限が過ぎた値になったジョブ %d 件）。", from, to, r.Revised, r.Passed)
 	if r.Passed > 0 {
-		msg += "\n録音期限が過ぎたジョブは、次の試行で、取れた分を保存するか録音できなかったにする。"
+		msg += "\n録音期限が過ぎたジョブは、次の試行で、取れた分を保存するか録音できなかったことにします。"
 	}
 	n := a.newNotification(notify.KindAreaChanged, "", msg)
 	id, err := a.Store.AddNotification(context.WithoutCancel(ctx), n)

@@ -110,7 +110,7 @@ func (a *App) applyKeywords(ctx context.Context) ([]string, error) {
 	}
 	var names []string
 	for _, add := range changes.Plan.Additions {
-		a.log().Info("キーワードに当たった放送回を番組の 1 回の予約に足した", "keyword", add.Keyword.ID, "words", add.Keyword.Words,
+		a.log().Info("キーワードに当たった放送回を番組の 1 回の予約に追加した", "keyword", add.Keyword.ID, "words", add.Keyword.Words,
 			"show", add.ShowName, "created", add.Created, "title", add.Hit.Airing.Title, "station", add.Hit.Airing.StationID,
 			"start", add.Hit.Airing.Start, "parts", len(add.Airings))
 		if !slices.Contains(names, add.ShowName) {
@@ -258,24 +258,24 @@ func keywordAddedMessage(add domain.KeywordAddition) string {
 	first, last := add.Airings[0], add.Airings[len(add.Airings)-1]
 	day := first.Day()
 	station := cmp.Or(add.Hit.StationName, first.StationID)
-	msg := fmt.Sprintf("【キーワードで録音予定】キーワード「%s」に当たった「%s」（放送日 %s %s〜%s %s）を、番組「%s」に足した",
+	msg := fmt.Sprintf("【キーワードで録音予定】キーワード「%s」の対象になった「%s」（放送日 %s %s〜%s %s）を、番組「%s」に追加しました",
 		oneLine(add.Keyword.Words), oneLine(add.Hit.Airing.Title), day, broadcastClock(day, first.Start), broadcastClock(day, last.End),
 		station, add.ShowName)
 	if len(add.Airings) >= 2 {
 		msg += fmt.Sprintf("（%d パートをまとめて）", len(add.Airings))
 	}
 	if add.Created {
-		msg += "。番組「" + add.ShowName + "」は新しく作った"
+		msg += "。番組「" + add.ShowName + "」は新しく作りました"
 	}
 	if add.Separate {
-		msg += "。番組「" + add.ShowName + "」は分割番組でないので、パートごとに別のファイルになる"
+		msg += "。番組「" + add.ShowName + "」は分割番組ではないので、パートごとに別のファイルになります"
 	}
 	return msg + "。"
 }
 
 // keywordLimitMessage は上限で足すのを止めた通知の本文。
 func keywordLimitMessage(k domain.Keyword, max int) string {
-	return fmt.Sprintf("【キーワードの上限】キーワード「%s」は、足した放送回のうちまだ録音を終えていないものが上限（%d 件）に達したので、"+
-		"当たった放送回を足さなかった。録音が終われば、次の番組表の同期で足す。上限は設定の keyword_max_pending で変えられる。",
+	return fmt.Sprintf("【キーワードの上限】キーワード「%s」は、追加した放送回のうちまだ録音を終えていないものが上限（%d 件）に達したので、"+
+		"対象になった放送回を追加しませんでした。録音が終われば、次の番組表の同期で追加します。上限は設定の keyword_max_pending で変えられます。",
 		oneLine(k.Words), max)
 }

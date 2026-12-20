@@ -181,7 +181,7 @@ func TestBackupDirEmptiedClosesAnomaly(t *testing.T) {
 	e.clock.Set(start.Add(time.Hour))
 	e.app.BackupIfDue(e.ctx)
 	ns := e.notifications()
-	if len(ns) != 2 || ns[0].Kind != notify.KindRecovered || ns[0].Anomaly != notify.KindBackup || !strings.Contains(ns[0].Message, "止めた") {
+	if len(ns) != 2 || ns[0].Kind != notify.KindRecovered || ns[0].Anomaly != notify.KindBackup || !strings.Contains(ns[0].Message, "止めました") {
 		t.Fatalf("通知 = %+v", ns)
 	}
 	if on, _ := e.store.AnomalyOngoing(e.ctx, notify.KindBackup); on {

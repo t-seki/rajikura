@@ -159,7 +159,7 @@ func TestRescanRemovedClosesAnomaly(t *testing.T) {
 			recovered = append(recovered, n.Message)
 		}
 	}
-	if len(recovered) != 1 || !strings.Contains(recovered[0], "【復旧】") || !strings.Contains(recovered[0], "頼むのを止めた") {
+	if len(recovered) != 1 || !strings.Contains(recovered[0], "【復旧】") || !strings.Contains(recovered[0], "頼むのを止めました") {
 		t.Fatalf("復旧 = %q", recovered)
 	}
 
@@ -220,7 +220,7 @@ func TestRescanRemovedClosesAnomalyOnPatrol(t *testing.T) {
 	}
 	n := 0
 	for _, x := range e.notifications() {
-		if x.Kind == notify.KindRecovered && x.Anomaly == notify.KindRescan && strings.Contains(x.Message, "頼むのを止めた") {
+		if x.Kind == notify.KindRecovered && x.Anomaly == notify.KindRescan && strings.Contains(x.Message, "頼むのを止めました") {
 			n++
 		}
 	}
