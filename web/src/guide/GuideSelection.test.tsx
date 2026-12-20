@@ -542,7 +542,7 @@ describe("番組表の、つなぐ設定に変えるときの失敗", () => {
     const { calls } = api({}, () => ({ status: 400, body: { error: "断った" } }));
     const { user, dialog } = await openN14();
     await press(user, dialog, "この回を録音");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("番組を保存できない");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("番組を保存できませんでした。");
     expect(calls.some((c) => c.key === onces(existing.name))).toBe(false);
     expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
   });
@@ -602,7 +602,7 @@ describe("番組表の、つなぐ設定に変えるときの失敗", () => {
     const { calls } = api({}, () => ({ status: 400, body: { error: "断った" } }));
     const { user, dialog } = await openN14();
     await press(user, dialog, "毎週録音");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("番組を保存できない");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("番組を保存できませんでした。");
     expect(puts(calls)).toHaveLength(1);
     expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
   });

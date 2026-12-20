@@ -455,7 +455,7 @@ describe("App", () => {
         },
       });
       const region = await openAndFill("old", "new", "new");
-      expect(await within(region).findByRole("alert")).toHaveTextContent("パスワードを変えられなかった。通信を確かめてほしい");
+      expect(await within(region).findByRole("alert")).toHaveTextContent("サーバーにつながりませんでした。通信を確かめてください。");
     });
   });
 
@@ -709,7 +709,7 @@ describe("App", () => {
     renderApp();
     await user.type(await screen.findByLabelText(/パスワード/), "secret");
     await user.click(screen.getByRole("button", { name: "ログイン" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("あと 42 秒待ってほしい");
+    expect(await screen.findByRole("alert")).toHaveTextContent("あと 42 秒待ってから、もう一度お試しください");
     expect(screen.getByRole("button", { name: "ログイン" })).toBeInTheDocument();
   });
 
@@ -879,11 +879,11 @@ describe("画面ごとの URL", () => {
     expect(screen.getByRole("dialog", { name: "ジョブ" })).toBeInTheDocument();
   });
 
-  it("/shows/{名前} で番組の一覧を読めないときは、エラーを出して編集を開かず、URL はそのまま", async () => {
+  it("/shows/{名前} で番組の一覧を読めませんでした。ときは、エラーを出して編集を開かず、URL はそのまま", async () => {
     window.history.replaceState(null, "", `/shows/${enc(show.name)}`);
     mockApi({ ...routes, "GET /api/shows": () => ({ status: 500, body: { error: "内部エラー" } }) });
     renderApp();
-    expect(await screen.findByRole("alert")).toHaveTextContent("番組の一覧を読めない");
+    expect(await screen.findByRole("alert")).toHaveTextContent("番組の一覧を読めませんでした。");
     await new Promise((r) => setTimeout(r, 100));
     expect(screen.queryByRole("dialog", { name: "番組を編集する" })).toBeNull();
     expect(here()).toBe(`/shows/${enc(show.name)}`);

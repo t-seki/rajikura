@@ -1401,8 +1401,8 @@ describe("GuidePage の「毎週録音」", () => {
   });
 
   it.each([
-    ["読み直せない", { GET: 500 }, "番組を読めない"],
-    ["保存できない", { PUT: 500 }, "番組を保存できない"],
+    ["読み直せない", { GET: 500 }, "番組を読めませんでした。"],
+    ["保存できない", { PUT: 500 }, "番組を保存できませんでした。"],
   ])("既存の番組を%sときは、詳細に理由を出す", async (_, fail, want) => {
     mockApi({
       ...dayRoute,
@@ -1594,7 +1594,7 @@ describe("GuidePage の帯と取り消し", () => {
     await press(user, dialog, "この回を録音");
     await band();
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    expect(await screen.findByText(/番組を消せない: 内部エラー/)).toBeInTheDocument();
+    expect(await screen.findByText(/番組を消せませんでした。内部エラー/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "取り消す" })).toBeInTheDocument();
   });
 
@@ -1792,7 +1792,7 @@ describe("GuidePage の録音予定の放送回", () => {
     renderPage();
     const dialog = await openDetail(user, /番組R/);
     await press(user, dialog, "この回の録音をやめる");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("1 回の予約を消せない: 内部エラー");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("1 回の予約を消せませんでした。内部エラー");
     expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
   });
 
@@ -1824,7 +1824,7 @@ describe("GuidePage の録音予定の放送回", () => {
     const user = userEvent.setup();
     renderPage(opened);
     const dialog = await openDetail(user, /番組R/);
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("番組を読めない: 内部エラー");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("番組を読めませんでした。内部エラー");
     await user.click(within(dialog).getByRole("button", { name: "番組の設定を開く" }));
     expect(opened).toHaveBeenCalledWith("番組Rの番組");
     expect(within(dialog).queryByRole("button", { name: "この回を録音" })).toBeNull();

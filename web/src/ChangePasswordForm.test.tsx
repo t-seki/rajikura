@@ -55,7 +55,7 @@ describe("ChangePasswordForm", () => {
     mockPut(429, { error: "止めている", retry_after: 90 });
     renderForm();
     await fill("bad", "new", "new");
-    expect(await screen.findByRole("alert")).toHaveTextContent("あと 90 秒待ってほしい");
+    expect(await screen.findByRole("alert")).toHaveTextContent("あと 90 秒待ってから、もう一度お試しください");
   });
 
   it("通信に失敗したら、通信を確かめるよう出す", async () => {
@@ -67,7 +67,7 @@ describe("ChangePasswordForm", () => {
     );
     renderForm();
     await fill("old", "new", "new");
-    expect(await screen.findByRole("alert")).toHaveTextContent("パスワードを変えられなかった。通信を確かめてほしい");
+    expect(await screen.findByRole("alert")).toHaveTextContent("サーバーにつながりませんでした。通信を確かめてください。");
   });
 
   it("API が想定外のエラー（500）を返したら、その理由を出す", async () => {

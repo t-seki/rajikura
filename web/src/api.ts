@@ -6,7 +6,53 @@
  */
 export type AuthState = "authenticated" | "unauthenticated" | "setup" | "setupLocked";
 
-export class ApiError extends Error {}
+/**
+ * API の呼び出しの失敗。message は画面に出す文で、HTTP ステータスや /api/... のパスは入れない。
+ * detail は内部の情報（HTTP 500、通信の失敗の元の文）で、画面に出すかは画面が決める（出すなら Alert の下に小さく添える）。
+ */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly detail?: string,
+  ) {
+    super(message);
+  }
+}
+
+/** ログインが切れたとき（401）の文。 */
+export const loggedOutMessage = "ログインが切れました。ログインし直してください。";
+/** 通信の失敗（fetch が TypeError を投げた）の文。 */
+export const networkMessage = "サーバーにつながりませんでした。通信を確かめてください。";
+/** サーバーが原因の文を返さなかったとき（本文が JSON でない、error が空）の文。 */
+export const serverFailedMessage = "サーバーが処理できませんでした。時間をおいて、もう一度お試しください。";
+
+/** fetch を呼び、通信の失敗（TypeError）をブラウザの英語の文でなく、networkMessage の ApiError にする。 */
+export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (e) {
+    if (e instanceof TypeError) throw new ApiError(networkMessage, e.message);
+    throw e;
+  }
+}
+
+/**
+ * 失敗した応答（res.ok でない）の、画面に出す文と内部の情報。401 は loggedOutMessage。サーバーが error を返したら、what（「〜できませんでした。」
+ * で終わる 1 文。無ければ付けない）の後ろに 2 文目として続ける。返さなかったら serverFailedMessage（what は付けない）。
+ */
+export async function failureOf(res: Response, what = ""): Promise<{ message: string; detail: string }> {
+  const detail = `HTTP ${res.status}`;
+  if (res.status === 401) return { message: loggedOutMessage, detail };
+  const body = (await res.json().catch(() => ({}))) as { error?: unknown };
+  const msg = typeof body.error === "string" ? body.error : "";
+  return { message: msg === "" ? serverFailedMessage : `${what}${msg}`, detail };
+}
+
+/** failureOf の結果の ApiError。 */
+export async function apiErrorOf(res: Response, what = ""): Promise<ApiError> {
+  const { message, detail } = await failureOf(res, what);
+  return new ApiError(message, detail);
+}
 
 /**
  * パスワードを続けて間違えたので、serve がログイン（と、パスワードを変えること）の受け付けを止めている（429）。
@@ -14,7 +60,7 @@ export class ApiError extends Error {}
  */
 export class LoginLimitedError extends ApiError {
   constructor(readonly retryAfter: number) {
-    super(`パスワードを続けて間違えたので、受け付けを止めている。あと ${retryAfter} 秒待ってほしい`);
+    super(`パスワードを続けて間違えたので、受け付けを止めています。あと ${retryAfter} 秒待ってから、もう一度お試しください。`);
   }
 }
 
@@ -42,18 +88,18 @@ export type MeBody = { version: string };
 export type Me = { state: AuthState; version: string };
 
 export async function fetchMe(): Promise<Me> {
-  const res = await fetch("/api/me", { credentials: "same-origin" });
+  const res = await apiFetch("/api/me", { credentials: "same-origin" });
   if (res.ok) {
     const body = (await res.json().catch(() => ({}))) as Partial<MeBody>;
     return { state: "authenticated", version: typeof body.version === "string" ? body.version : "" };
   }
   const s = await stateOf(res);
   if (s) return { state: s, version: "" };
-  throw new ApiError(`/api/me が ${res.status} を返した`);
+  throw await apiErrorOf(res);
 }
 
 async function send(method: string, url: string, body: unknown): Promise<Response> {
-  return fetch(url, {
+  return apiFetch(url, {
     method,
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
@@ -76,7 +122,7 @@ export async function login(password: string): Promise<AuthState> {
   if (res.status === 429) throw await limitedOf(res);
   const s = await stateOf(res);
   if (s) return s;
-  throw new ApiError(`/api/login が ${res.status} を返した`);
+  throw await apiErrorOf(res);
 }
 
 /**
@@ -103,7 +149,7 @@ export async function setupPassword(code: string, password: string): Promise<Set
   if (res.status === 429) return { kind: "locked" };
   if (res.status === 409) return { kind: "decided" };
   if (res.status === 400) return { kind: "invalid", message: await errorOf(res, "パスワードが使えない") };
-  throw new ApiError(`/api/setup が ${res.status} を返した`);
+  throw await apiErrorOf(res);
 }
 
 /**
@@ -114,8 +160,7 @@ export async function changePassword(current: string, password: string): Promise
   const res = await send("PUT", "/api/password", { current, password });
   if (res.ok) return;
   if (res.status === 429) throw await limitedOf(res);
-  if (res.status === 401) throw new ApiError("ログインが切れた。再読み込みしてログインし直してほしい");
-  throw new ApiError(await errorOf(res, `/api/password が ${res.status} を返した`));
+  throw await apiErrorOf(res);
 }
 
 /** ログインの画面に出す IdP のログインの案内（GET /api/idp/login-option）。linked が false なら issuerHost は空。 */
@@ -136,7 +181,7 @@ export async function fetchIdpLoginOption(): Promise<IdpLoginOption> {
 }
 
 export async function logout(): Promise<void> {
-  const res = await fetch("/api/logout", { method: "POST", credentials: "same-origin" });
+  const res = await apiFetch("/api/logout", { method: "POST", credentials: "same-origin" });
   // 401 はすでにログアウトしている
-  if (!res.ok && res.status !== 401) throw new ApiError(`/api/logout が ${res.status} を返した`);
+  if (!res.ok && res.status !== 401) throw await apiErrorOf(res);
 }
