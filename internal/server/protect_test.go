@@ -90,11 +90,11 @@ func TestHostRejected(t *testing.T) {
 		t.Fatalf("GET /api/me = %d、want 421", rec.Code)
 	}
 	var body map[string]string
-	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || !strings.Contains(body["error"], "-allowed-hosts に足す") {
-		t.Errorf("/api/ の 421 の本文 = %s（%v）、want JSON の error に -allowed-hosts", rec.Body, err)
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || !strings.Contains(body["error"], "許可されていません") {
+		t.Errorf("/api/ の 421 の本文 = %s（%v）、want JSON の error に「許可されていません」", rec.Body, err)
 	}
 	rec = send(h, "GET", "/shows", "rajikura.example.com:443", "")
-	if rec.Code != http.StatusMisdirectedRequest || !strings.Contains(rec.Body.String(), "-allowed-hosts に足す") ||
+	if rec.Code != http.StatusMisdirectedRequest || !strings.Contains(rec.Body.String(), "許可されていません") ||
 		strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
 		t.Errorf("SPA = %d %q（%s）、want 421 の平文", rec.Code, rec.Body, rec.Header().Get("Content-Type"))
 	}

@@ -1,6 +1,8 @@
 // IdP のログインの設定と紐づけの API（docs/api.md の「IdP のログイン」。作りは docs/adr/0042-idp-binding-shows-preferred-username.md）を呼ぶ。
 // client secret の値は返らない。
 
+import { ApiError, apiErrorOf, apiFetch, failureOf } from "../api";
+
 export interface IdpBinding {
   issuer: string;
   subject: string;
@@ -33,21 +35,22 @@ export interface IdpValues {
   client_secret?: string;
 }
 
-export class IdpApiError extends Error {
+export class IdpApiError extends ApiError {
   /** 紐づけを始めるとき、Web UI の URL で開き直すよう求められた（409 で web_url が付く）ときの URL。 */
   webUrl?: string;
 }
 
-async function errorOf(res: Response, fallback: string): Promise<{ message: string; webUrl?: string }> {
-  const body = (await res.json().catch(() => ({}))) as { error?: unknown; web_url?: unknown };
+/** 失敗の応答の、画面に出す文と内部の情報（failureOf）と、Web UI の URL で開き直すよう求められたときの URL。 */
+async function errorOf(res: Response): Promise<{ message: string; detail: string; webUrl?: string }> {
+  const body = (await res.clone().json().catch(() => ({}))) as { web_url?: unknown };
   return {
-    message: typeof body.error === "string" && body.error !== "" ? body.error : fallback,
+    ...(await failureOf(res)),
     webUrl: typeof body.web_url === "string" && body.web_url !== "" ? body.web_url : undefined,
   };
 }
 
 async function call(method: string, url: string, body?: unknown): Promise<Response> {
-  return fetch(url, {
+  return apiFetch(url, {
     method,
     credentials: "same-origin",
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -55,22 +58,22 @@ async function call(method: string, url: string, body?: unknown): Promise<Respon
   });
 }
 
-async function viewOf(res: Response, what: string): Promise<IdpView> {
+async function viewOf(res: Response): Promise<IdpView> {
   if (res.ok) return (await res.json()) as IdpView;
-  if (res.status === 401) throw new IdpApiError("ログインが切れた。再読み込みしてログインし直してほしい");
-  throw new IdpApiError((await errorOf(res, `${what}が ${res.status} を返した`)).message);
+  const e = await apiErrorOf(res);
+  throw new IdpApiError(e.message, e.detail);
 }
 
 export async function fetchIdp(): Promise<IdpView> {
-  return viewOf(await call("GET", "/api/idp"), "/api/idp");
+  return viewOf(await call("GET", "/api/idp"));
 }
 
 export async function saveIdp(values: IdpValues): Promise<IdpView> {
-  return viewOf(await call("PUT", "/api/idp", values), "/api/idp");
+  return viewOf(await call("PUT", "/api/idp", values));
 }
 
 export async function unlinkIdp(): Promise<IdpView> {
-  return viewOf(await call("DELETE", "/api/idp/link"), "/api/idp/link");
+  return viewOf(await call("DELETE", "/api/idp/link"));
 }
 
 /** 今のパスワードを入れて紐づけを始める。IdP へ移る URL を返す（画面は top-level で移る）。 */
@@ -79,12 +82,11 @@ export async function startIdpLink(password: string): Promise<string> {
   if (res.ok) {
     const body = (await res.json().catch(() => ({}))) as { url?: unknown };
     if (typeof body.url === "string" && body.url !== "") return body.url;
-    throw new IdpApiError("IdP へ移る URL を受け取れなかった");
+    throw new IdpApiError("IdP へ移る URL を受け取れませんでした。時間をおいて、もう一度お試しください。");
   }
-  if (res.status === 429) throw new IdpApiError("パスワードを続けて間違えたので、受け付けを止めている。しばらく待ってほしい");
-  if (res.status === 401) throw new IdpApiError("ログインが切れた。再読み込みしてログインし直してほしい");
-  const { message, webUrl } = await errorOf(res, `/api/idp/link が ${res.status} を返した`);
-  const e = new IdpApiError(message);
+  if (res.status === 429) throw new IdpApiError("パスワードを続けて間違えたので、受け付けを止めています。しばらく待ってから、もう一度お試しください。", "HTTP 429");
+  const { message, detail, webUrl } = await errorOf(res);
+  const e = new IdpApiError(message, detail);
   e.webUrl = webUrl;
   throw e;
 }
@@ -97,11 +99,11 @@ export function idpErrorMessage(reason: string): string {
     case "denied":
       return "IdP がログインを拒んだ";
     case "expired":
-      return "ログインの途中の状態が無い（時間が過ぎたか、rajikura を起動し直した）。もう一度やり直してほしい";
+      return "ログインの途中の状態が無い（時間が過ぎたか、rajikura を起動し直した）。もう一度やり直してください";
     case "mismatch":
       return "紐づけた相手と違う利用者だった";
     default:
-      return "IdP のログインに失敗した。IdP の設定を確かめてほしい";
+      return "IdP のログインに失敗した。IdP の設定を確かめてください";
   }
 }
 

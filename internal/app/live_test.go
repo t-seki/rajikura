@@ -407,7 +407,7 @@ func TestLiveWaitNotesMissing(t *testing.T) {
 	s.gate <- struct{}{} // B が終わる
 	e.app.liveWG.Wait()
 
-	want := fmt.Sprintf("\n同時に録る本数の上限（%d 本）で枠が空くのを待ったので、繋ぎ始めが %s になった（予定は %s）。",
+	want := fmt.Sprintf("\n同時に録る本数の上限（%d 本）で枠が空くのを待ったので、繋ぎ始めが %s になりました（予定は %s）。",
 		1, fmtTime(jst(2026, 10, 7, 13, 7)), fmtTime(planned))
 	var withLine, without int
 	for _, m := range e.notificationsOf(notify.KindMissing) {
@@ -440,7 +440,7 @@ func TestLiveWaitNotesExpiredWithoutConnecting(t *testing.T) {
 	e.waitFor("B が録音できなかったになる", func() bool { return e.job("B").State == domain.StateExpired })
 	// 状態を expired にしてから通知を書くので、状態を見ただけでは通知がまだ無いことがある。通知が書かれるのも待つ。
 	e.waitFor("録音できなかったの通知が出る", func() bool { return len(e.notificationsOf(notify.KindExpired)) > 0 })
-	want := fmt.Sprintf("\n同時に録る本数の上限（%d 本）で枠が空くのを待ち、録音期限までに繋げなかった（予定は %s）。", 1, fmtTime(planned))
+	want := fmt.Sprintf("\n同時に録る本数の上限（%d 本）で枠が空くのを待ち、録音期限までに繋げませんでした（予定は %s）。", 1, fmtTime(planned))
 	ms := e.notificationsOf(notify.KindExpired)
 	if len(ms) != 1 || !strings.HasSuffix(ms[0], want) {
 		t.Errorf("録音できなかったの通知 = %q, want 末尾 %q", ms, want)
@@ -452,7 +452,7 @@ func TestLiveWaitNotesExpiredWithoutConnecting(t *testing.T) {
 func TestLiveWaitNoNotConnectedLineWithSegments(t *testing.T) {
 	e, _ := liveWaitEnv(t, nil)
 	b := e.job("B")
-	if got := e.app.liveWaitLine(b.ID, true); !strings.Contains(got, "繋げなかった") {
+	if got := e.app.liveWaitLine(b.ID, true); !strings.Contains(got, "繋げませんでした") {
 		t.Fatalf("セグメントが無いときの行 = %q", got)
 	}
 	if got := e.app.liveWaitLine(b.ID, false); got != "" {
@@ -541,7 +541,7 @@ func TestLiveNothingExpiresAtDeadline(t *testing.T) {
 		t.Errorf("録音期限 %v より前（%v）に諦めた", deadline, now)
 	}
 	as := e.attempts(j.ID)
-	if len(as) != 1 || as[0].FailedStage != domain.StageFetch || !strings.Contains(as[0].Error, "1 つも取れなかった") {
+	if len(as) != 1 || as[0].FailedStage != domain.StageFetch || !strings.Contains(as[0].Error, "1 つも取れませんでした") {
 		t.Errorf("attempts = %+v", as)
 	}
 	if got := e.notificationsOf(notify.KindExpired); len(got) != 1 {
@@ -898,8 +898,8 @@ func TestLiveSaveRetryUntilCutoffThenKeeps(t *testing.T) {
 	}
 	keep := cutoff.Add(30 * 24 * time.Hour)
 	got := e.notificationsOf(notify.KindExpired)
-	if len(got) != 1 || !strings.Contains(got[0], dir) || !strings.Contains(got[0], fmtTime(keep)+" に消す") ||
-		!strings.Contains(got[0], fmt.Sprintf("`rajikura retry %d`", j.ID)) || !strings.Contains(got[0], "容量が足りない") {
+	if len(got) != 1 || !strings.Contains(got[0], dir) || !strings.Contains(got[0], fmtTime(keep)+" に削除します") ||
+		!strings.Contains(got[0], "「手動で再試行」") || !strings.Contains(got[0], "容量が足りない") {
 		t.Fatalf("録音できなかったの通知 = %q", got)
 	}
 	if n := e.notificationsOf(notify.KindRecorded); len(n) != 0 {
@@ -1062,7 +1062,7 @@ func TestLiveLengthMismatchSavesAndNotifies(t *testing.T) {
 		t.Errorf("attempts = %+v", as)
 	}
 	got := e.notificationsOf(notify.KindRecorded)
-	if len(got) != 1 || !strings.Contains(got[0], "長さのずれ: 保存した長さ 3 分 30 秒 が #EXTINF の合計 3 分 と 30 秒 ずれている") {
+	if len(got) != 1 || !strings.Contains(got[0], "長さのずれ: 保存した長さ 3 分 30 秒 がセグメントの長さの合計 3 分 と 30 秒 ずれています") {
 		t.Errorf("録音済みの通知 = %q", got)
 	}
 }

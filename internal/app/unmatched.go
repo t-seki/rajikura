@@ -79,14 +79,14 @@ func dayClock(day domain.BroadcastDay, t time.Time) string {
 // unmatchedDayFacts は、当たらない日の番組表の事実（その時刻を含む放送回、番組名の合う放送回）を 1 行にする。
 func unmatchedDayFacts(u domain.UnmatchedDay) string {
 	var b strings.Builder
-	b.WriteString(unmatchedDayLabel(u) + " は放送回が無い。")
+	b.WriteString(unmatchedDayLabel(u) + " は放送回が見つかりませんでした。")
 	if c := u.Covering; c != nil {
-		fmt.Fprintf(&b, "その時刻は「%s」（%s〜%s）。", oneLine(c.Title), dayClock(u.Day, c.Start), dayClock(u.Day, c.End))
+		fmt.Fprintf(&b, "その時刻は「%s」（%s〜%s）です。", oneLine(c.Title), dayClock(u.Day, c.Start), dayClock(u.Day, c.End))
 	} else {
-		b.WriteString("その時刻を含む放送回も番組表に無い。")
+		b.WriteString("その時刻を含む放送回も番組表にありません。")
 	}
 	if len(u.Titled) == 0 {
-		b.WriteString("番組名の合う放送回は無い。")
+		b.WriteString("番組名の合う放送回はありません。")
 	} else {
 		var ts []string
 		for _, t := range u.Titled {
@@ -100,7 +100,7 @@ func unmatchedDayFacts(u domain.UnmatchedDay) string {
 // unmatchedDayMessage は当たらない日の通知の本文。番組の名前と、当たらない日ごとに 1 行の事実。
 func unmatchedDayMessage(name string, days []domain.UnmatchedDay) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "【当たらない日】番組「%s」の毎週の予約の枠に、番組表の放送回が無い日がある（録音しない）。", name)
+	fmt.Fprintf(&b, "【当たらない日】番組「%s」の毎週の予約の枠に、放送回が見つからなかった日があります（録音しません）。", name)
 	for _, u := range days {
 		b.WriteString("\n- " + unmatchedDayFacts(u))
 	}

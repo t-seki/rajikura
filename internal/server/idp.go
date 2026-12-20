@@ -148,7 +148,7 @@ func (u *UI) registerIdP(mux *http.ServeMux) {
 func (u *UI) sessionOnly(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := bearerToken(r); ok {
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "IdP の設定と紐づけは、API トークンでは使えない（Web UI でログインして使う）"})
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "IdP の設定と紐づけは、API トークンでは使えません。Web UI でログインして使ってください。"})
 			return
 		}
 		u.authed(next)(w, r)
@@ -171,7 +171,7 @@ func (u *UI) loadIdP(ctx context.Context) (idpConfig, error) {
 	var c idpConfig
 	if body != "" {
 		if err := json.Unmarshal([]byte(body), &c.IdP); err != nil {
-			return idpConfig{}, fmt.Errorf("DB の IdP の設定が読めない: %w", err)
+			return idpConfig{}, fmt.Errorf("IdP の設定を読み込めませんでした: %w", err)
 		}
 	}
 	if sealed != nil {
@@ -194,7 +194,7 @@ func (u *UI) loadBinding(ctx context.Context) (*idpBinding, error) {
 	}
 	var b idpBinding
 	if err := json.Unmarshal([]byte(body), &b); err != nil {
-		return nil, fmt.Errorf("DB の紐づけが読めない: %w", err)
+		return nil, fmt.Errorf("IdP の紐づけを読み込めませんでした: %w", err)
 	}
 	return &b, nil
 }
@@ -243,7 +243,7 @@ func (u *UI) writeIdP(w http.ResponseWriter, r *http.Request) {
 	resp, err := u.idpResponse(r.Context())
 	if err != nil {
 		u.log().Error("IdP の設定を読めない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	writeJSON(w, http.StatusOK, resp)
@@ -263,15 +263,15 @@ func (u *UI) putIdP(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(io.LimitReader(r.Body, 1<<16))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
-		msg := "JSON が読めない"
+		msg := "JSON を読み取れませんでした。"
 		if strings.HasPrefix(err.Error(), "json: unknown field ") {
-			msg = "知らないキー " + strings.TrimPrefix(err.Error(), "json: unknown field ")
+			msg = "知らないキーです: " + strings.TrimPrefix(err.Error(), "json: unknown field ")
 		}
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": msg})
 		return
 	}
 	if req.Issuer == nil || req.ClientID == nil || req.WebURL == nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "issuer・client_id・web_url を全部書く（IdP の設定を消すなら、全部空の文字列）"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "issuer・client_id・web_url をすべて入力してください。設定を削除するときは、すべて空にしてください。"})
 		return
 	}
 	next, err := config.NormalizeIdP(config.IdP{Issuer: *req.Issuer, ClientID: *req.ClientID, WebURL: *req.WebURL})
@@ -284,14 +284,14 @@ func (u *UI) putIdP(w http.ResponseWriter, r *http.Request) {
 	cur, err := u.loadIdP(r.Context())
 	if err != nil {
 		u.log().Error("IdP の設定を読めない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	save := store.IdPSave{SecretName: config.SecretIdPClientSecret}
 	if next.Configured() {
 		b, err := json.Marshal(next)
 		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 			return
 		}
 		save.Body = string(b)
@@ -302,7 +302,7 @@ func (u *UI) putIdP(w http.ResponseWriter, r *http.Request) {
 			sealed, err := u.IdPSecrets.Seal(config.SecretIdPClientSecret, *req.ClientSecret)
 			if err != nil {
 				u.log().Error("IdP の client secret を暗号化できない", "err", err)
-				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "client secret を暗号化できない（鍵のファイル）"})
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "client secret を暗号化できませんでした。鍵のファイルを確かめてください。"})
 				return
 			}
 			save.Sealed = sealed
@@ -311,7 +311,7 @@ func (u *UI) putIdP(w http.ResponseWriter, r *http.Request) {
 	save.ClearBinding = next.Issuer != cur.Issuer || next.ClientID != cur.ClientID
 	if err := u.IdP.SaveIdPSettings(r.Context(), save); err != nil {
 		u.log().Error("IdP の設定を保存できない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	u.log().Info("IdP の設定を変えた", "issuer", next.Issuer, "web_url", next.WebURL, "binding_cleared", save.ClearBinding)
@@ -324,30 +324,30 @@ func (u *UI) startIdPLink(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON が読めない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON を読み取れませんでした。"})
 		return
 	}
 	c, err := u.loadIdP(r.Context())
 	if err != nil {
 		u.log().Error("IdP の設定を読めない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	if !c.Configured() {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "IdP を設定していない"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "IdP が設定されていません。"})
 		return
 	}
 	// ログインの途中の cookie はホストごとに分かれるので、戻り先と同じ host で開いた画面からだけ始める。
 	if !strings.EqualFold(r.Host, c.WebHost()) {
 		writeJSON(w, http.StatusConflict, map[string]string{
-			"error": fmt.Sprintf("紐づけは、Web UI の URL（%s）で開いた画面から始める", c.WebURL), "web_url": c.WebURL,
+			"error": fmt.Sprintf("紐づけは、Web UI の URL（%s）で開いた画面から始めてください。", c.WebURL), "web_url": c.WebURL,
 		})
 		return
 	}
 	hash, err := u.Passwords.PasswordHash(r.Context())
 	if err != nil {
 		u.log().Error("パスワードを読めない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	// パスワードを変える口と同じく、今のパスワードの間違いはログインと同じ数に入れ、違えば 403。
@@ -358,13 +358,13 @@ func (u *UI) startIdPLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ok {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "今のパスワードが違う"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "今のパスワードが違います。"})
 		return
 	}
 	authURL, err := u.beginIdP(r.Context(), w, c, true)
 	if err != nil {
 		u.log().Warn("IdP の紐づけを始められない", "issuer", c.Issuer, "err", err)
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "IdP に届かない・IdP の答えが読めない: " + err.Error()})
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "IdP に接続できないか、IdP の応答を読み取れませんでした: " + err.Error()})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"url": authURL})
@@ -375,7 +375,7 @@ func (u *UI) deleteIdPLink(w http.ResponseWriter, r *http.Request) {
 	defer u.idp.save.Unlock()
 	if err := u.IdP.DeleteIdPBinding(r.Context()); err != nil {
 		u.log().Error("紐づけを外せない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	u.log().Info("IdP のログインの紐づけを外した")
@@ -387,7 +387,7 @@ func (u *UI) idpLoginOption(w http.ResponseWriter, r *http.Request) {
 	c, b, err := u.loginTarget(r.Context())
 	if err != nil {
 		u.log().Error("IdP の設定を読めない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	if b == nil {
@@ -437,7 +437,7 @@ func (u *UI) startIdPLogin(w http.ResponseWriter, r *http.Request) {
 	hash, err := u.Passwords.PasswordHash(r.Context())
 	if err != nil {
 		u.log().Error("パスワードを読めない", "err", err)
-		http.Error(w, "内部エラー", http.StatusInternalServerError)
+		http.Error(w, "内部エラーが起きました。時間をおいて、もう一度お試しください。", http.StatusInternalServerError)
 		return
 	}
 	if hash == "" {
@@ -448,7 +448,7 @@ func (u *UI) startIdPLogin(w http.ResponseWriter, r *http.Request) {
 	c, b, err := u.loginTarget(r.Context())
 	if err != nil {
 		u.log().Error("IdP の設定を読めない", "err", err)
-		http.Error(w, "内部エラー", http.StatusInternalServerError)
+		http.Error(w, "内部エラーが起きました。時間をおいて、もう一度お試しください。", http.StatusInternalServerError)
 		return
 	}
 	if b == nil {

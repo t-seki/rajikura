@@ -127,7 +127,7 @@ func TestSettingsPatchErrors(t *testing.T) {
 	for name, c := range map[string]struct{ body, want string }{
 		"知らないキー":         {`{"libary":"x"}`, "知らないキー"},
 		"知らない入れ子のキー":     {`{"notify":{"webhook":"x"}}`, "知らないキー"},
-		"JSON の誤り":       {`{`, "JSON が読めない"},
+		"JSON の誤り":       {`{`, "JSON を読み取れませんでした。"},
 		"値の誤り":           {`{"keyword_max_pending":3,"muxer":"go"}`, "muxer"},
 		"書けない保存先":        {`{"keyword_max_pending":3,"library":` + quoteJSON(filepath.Join(file, "lib")) + `}`, "保存先"},
 		"会員種別":           {`{"membership":"areafree"}`, "radiko.mail"},

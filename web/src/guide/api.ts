@@ -1,6 +1,6 @@
 // 番組表の API（internal/server/guide.go）と 1 回の予約の API（internal/server/onces.go）を呼ぶ。
 
-import { ApiError } from "../api";
+import { ApiError, apiErrorOf, apiFetch, failureOf } from "../api";
 import type { Once } from "../shows/api";
 
 /**
@@ -68,15 +68,9 @@ async function errorBody(res: Response): Promise<ErrorBody> {
   }
 }
 
-const loggedOut = "ログインが切れた。再読み込みしてログインし直してほしい";
-
 async function getJSON<T>(path: string, what: string): Promise<T> {
-  const res = await fetch(path, { credentials: "same-origin" });
-  if (!res.ok) {
-    const body = await errorBody(res);
-    const msg = res.status === 401 ? loggedOut : (body.error ?? "");
-    throw new ApiError(msg ? `${what}: ${msg}` : `${what}（${res.status}）`);
-  }
+  const res = await apiFetch(path, { credentials: "same-origin" });
+  if (!res.ok) throw await apiErrorOf(res, what);
   return (await res.json()) as T;
 }
 
@@ -92,17 +86,17 @@ const withArea = (params: Record<string, string>, area: string) =>
 
 /** その放送日（YYYY-MM-DD）の、エリア（area。空なら自分のエリア）の全局の放送回。 */
 export const getGuide = (day: string, area = "") =>
-  getJSON<GuideResult>(`/api/guide?${withArea({ day }, area)}`, "番組表を読めない");
+  getJSON<GuideResult>(`/api/guide?${withArea({ day }, area)}`, "番組表を読めませんでした。");
 
 /** 番組表の検索。all なら全国の検索（scope=all。area は付けない）、そうでなければエリア（area。空なら自分のエリア）の検索。 */
 export const searchGuide = (q: string, area = "", all = false) =>
   getJSON<SearchResult>(
     `/api/guide/search?${all ? new URLSearchParams({ q, scope: "all" }) : withArea({ q }, area)}`,
-    "番組表を検索できない",
+    "番組表を検索できませんでした。",
   );
 
 /** 番組表で選べるエリアの一覧。 */
-export const getGuideAreas = () => getJSON<GuideAreas>("/api/guide/areas", "エリアの一覧を読めない");
+export const getGuideAreas = () => getJSON<GuideAreas>("/api/guide/areas", "エリアの一覧を読めませんでした。");
 
 export type ConflictReason = "other_show" | "already";
 
@@ -127,7 +121,7 @@ export async function addOnces(
   showName: string,
   airings: { station: string; start: string }[],
 ): Promise<Once[]> {
-  const res = await fetch(`/api/shows/${encodeURIComponent(showName)}/onces`, {
+  const res = await apiFetch(`/api/shows/${encodeURIComponent(showName)}/onces`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
@@ -140,9 +134,9 @@ export async function addOnces(
       return [];
     }
   }
-  const body = await errorBody(res);
-  if (res.status === 409) throw new OnceConflict(body.error ?? "録音の予約ができない", body.reason, body.showName, body.airing);
-  const msg = res.status === 401 ? loggedOut : body.error ? `1 回の予約を足せない: ${body.error}` : `1 回の予約を足せない（${res.status}）`;
-  if (res.status >= 400 && res.status < 500) throw new OnceRefused(msg);
-  throw new ApiError(msg);
+  const body = await errorBody(res.clone());
+  if (res.status === 409) throw new OnceConflict(body.error ?? "録音の予約ができませんでした。", body.reason, body.showName, body.airing);
+  const { message, detail } = await failureOf(res, "1 回の予約を追加できませんでした。");
+  if (res.status >= 400 && res.status < 500) throw new OnceRefused(message, detail);
+  throw new ApiError(message, detail);
 }

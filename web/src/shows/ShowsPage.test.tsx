@@ -386,7 +386,7 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("switch", { name: `${flat.name} を有効にする` }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "無効にする" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("有効／無効を変えられない: 内部エラー");
+    expect(await screen.findByRole("alert")).toHaveTextContent("有効／無効を変えられませんでした。内部エラー");
     expect(screen.queryByText(/無効にした。/)).not.toBeInTheDocument();
   });
 
@@ -895,7 +895,7 @@ describe("ShowsPage", () => {
   it("保存に失敗したら、フォームにエラーを出す", async () => {
     mockApi({
       "GET /api/shows": () => ({ status: 200, body: [] }),
-      "GET /api/stations": () => ({ status: 502, body: { error: "radiko から局の一覧を取れない" } }),
+      "GET /api/stations": () => ({ status: 502, body: { error: "radiko から局の一覧を取れませんでした。" } }),
       "POST /api/shows": () => ({ status: 409, body: { error: "同じ名前の番組がもうある" } }),
     });
     const user = userEvent.setup();
@@ -923,7 +923,7 @@ describe("ShowsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole("switch", { name: "無効な番組 を有効にする" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("有効／無効を変えられない: 番組が無い");
+    expect(await screen.findByRole("alert")).toHaveTextContent("有効／無効を変えられませんでした。番組が無い");
     expect(screen.getByRole("switch")).not.toBeChecked();
   });
 
@@ -937,7 +937,7 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("button", { name: `${flat.name} を消す` }));
     await user.click(await screen.findByRole("button", { name: "消す" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("番組を消せない: 内部エラー");
+    expect(await screen.findByRole("alert")).toHaveTextContent("番組を消せませんでした。内部エラー");
     expect(screen.getByText(flat.name)).toBeInTheDocument();
   });
 
@@ -1133,7 +1133,7 @@ describe("ShowsPage", () => {
     expect(await screen.findByText("1 回の予約は無い。")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "やめる" }));
     await user.click(await screen.findByRole("button", { name: `${stopped.name} を編集` }));
-    expect(await screen.findByText(/番組を読めない: 取れない/)).toBeInTheDocument();
+    expect(await screen.findByText(/番組を読めませんでした。取れない/)).toBeInTheDocument();
   });
 
   it("1 回の予約を消せなければ、エラーを出して一覧に残す", async () => {
@@ -1148,7 +1148,7 @@ describe("ShowsPage", () => {
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
     const list = await screen.findByLabelText("1 回の予約");
     await user.click(await within(list).findByRole("button", { name: /を消す$/ }));
-    expect(await within(list).findByRole("alert")).toHaveTextContent("1 回の予約を消せない: 1 回の予約が無い");
+    expect(await within(list).findByRole("alert")).toHaveTextContent("1 回の予約を消せませんでした。1 回の予約が無い");
     expect(within(list).getByText(/すっぴん/)).toBeInTheDocument();
   });
 });

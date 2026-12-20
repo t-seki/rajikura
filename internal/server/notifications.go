@@ -135,12 +135,12 @@ func (u *UI) readNotifications(w http.ResponseWriter, r *http.Request) {
 func (u *UI) readNotification(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "通知が無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "通知が見つかりません。"})
 		return
 	}
 	switch err := u.Notifications.MarkNotificationRead(r.Context(), id); {
 	case errors.Is(err, store.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "通知が無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "通知が見つかりません。"})
 	case err != nil:
 		u.internalError(w, "通知を既読にできない", err)
 	default:
@@ -193,7 +193,7 @@ func (u *UI) notificationStatus(w http.ResponseWriter, r *http.Request) {
 // テスト通知の送り手がつながっていなければ（TestNotifier が nil）409。
 func (u *UI) sendTestNotification(w http.ResponseWriter, r *http.Request) {
 	if u.TestNotifier == nil {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "テスト通知を送る口がつながっていない"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "テスト通知を送れる状態になっていません。"})
 		return
 	}
 	res, err := u.TestNotifier.SendTestNotification(r.Context())

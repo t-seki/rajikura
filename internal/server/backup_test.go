@@ -142,7 +142,7 @@ func TestBackupAPIFails(t *testing.T) {
 	ui := &UI{Sessions: st, Backups: fb, BackupTempDir: tmp, Passwords: passwords(string(b)), Files: fstest.MapFS{"index.html": {Data: []byte("x")}}}
 	h := Handler(Health{LastPoll: time.Now}, ui)
 	rec := do(h, "GET", "/api/backup", "", login(t, h))
-	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "内部エラー") {
+	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "内部エラーが起きました。時間をおいて、もう一度お試しください。") {
 		t.Errorf("GET /api/backup = %d %s、want 500", rec.Code, rec.Body)
 	}
 	if fb.path == "" {

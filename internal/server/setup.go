@@ -103,9 +103,9 @@ func (s *SetupCode) Locked() bool {
 func validPassword(pw string) string {
 	switch {
 	case pw == "":
-		return "パスワードが空"
+		return "パスワードが空です。"
 	case len(pw) > maxPasswordBytes:
-		return "パスワードが長すぎる（72 バイトまで）"
+		return "パスワードが長すぎます。72 バイトまでにしてください。"
 	}
 	return ""
 }
@@ -113,7 +113,7 @@ func validPassword(pw string) string {
 // setupResponse は、パスワードが無い間に /api/me などが返す 503 の中身。
 func (u *UI) setupResponse(w http.ResponseWriter) {
 	writeJSON(w, http.StatusServiceUnavailable, map[string]any{
-		"error":  "パスワードが決まっていない。セットアップコードを入れてパスワードを決める",
+		"error":  "パスワードが決まっていません。セットアップコードを入力して、パスワードを決めてください。",
 		"setup":  true,
 		"locked": u.Setup.Locked(),
 	})
@@ -126,7 +126,7 @@ func (u *UI) setup(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON が読めない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON を読み取れませんでした。"})
 		return
 	}
 	if msg := validPassword(req.Password); msg != "" {
@@ -136,24 +136,24 @@ func (u *UI) setup(w http.ResponseWriter, r *http.Request) {
 	hash, err := u.Passwords.PasswordHash(r.Context())
 	if err != nil {
 		u.log().Error("パスワードを読めない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	s := u.Setup
 	if hash != "" || s == nil {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "パスワードはもう決まっている"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "パスワードはすでに決まっています。"})
 		return
 	}
 	// 確かめてから保存するまでを 1 つにする（同時に 2 つ来ても、決めるのは 1 つだけ）。
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.used {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "パスワードはもう決まっている"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "パスワードはすでに決まっています。"})
 		return
 	}
 	if s.failures >= SetupMaxFailures {
 		writeJSON(w, http.StatusTooManyRequests, map[string]any{
-			"error": "セットアップコードを 5 回続けて間違えたので、次に serve を起動するまで受け付けない", "locked": true,
+			"error": "セットアップコードを 5 回続けて間違えたため、受け付けを止めました。サーバーを起動し直すと、もう一度入力できます。", "locked": true,
 		})
 		return
 	}
@@ -161,9 +161,9 @@ func (u *UI) setup(w http.ResponseWriter, r *http.Request) {
 	if subtle.ConstantTimeCompare([]byte(normalizeSetupCode(req.Code)), []byte(normalizeSetupCode(s.Code))) != 1 {
 		s.failures++
 		locked := s.failures >= SetupMaxFailures
-		u.log().Warn("セットアップコードが違う", "failures", s.failures, "locked", locked)
+		u.log().Warn("セットアップコードが違います。", "failures", s.failures, "locked", locked)
 		writeJSON(w, http.StatusUnauthorized, map[string]any{
-			"error": "セットアップコードが違う", "remaining": SetupMaxFailures - s.failures, "locked": locked,
+			"error": "セットアップコードが違います。", "remaining": SetupMaxFailures - s.failures, "locked": locked,
 		})
 		return
 	}
@@ -174,7 +174,7 @@ func (u *UI) setup(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := u.Passwords.SetPasswordHash(r.Context(), string(b)); err != nil {
 		u.log().Error("パスワードを保存できない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	s.used = true
@@ -195,7 +195,7 @@ func (u *UI) changePassword(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON が読めない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON を読み取れませんでした。"})
 		return
 	}
 	if msg := validPassword(req.Password); msg != "" {
@@ -205,7 +205,7 @@ func (u *UI) changePassword(w http.ResponseWriter, r *http.Request) {
 	hash, err := u.Passwords.PasswordHash(r.Context())
 	if err != nil {
 		u.log().Error("パスワードを読めない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	// 今のパスワードの間違いも、ログインと同じ数に入れる（止めている間は 429。protect.go）。
@@ -217,7 +217,7 @@ func (u *UI) changePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	// 401 はログインが切れたことに使うので、今のパスワードの違いは 403 にする。
 	if !ok {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "今のパスワードが違う"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "今のパスワードが違います。"})
 		return
 	}
 	b, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
@@ -227,7 +227,7 @@ func (u *UI) changePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := u.Passwords.SetPasswordHash(r.Context(), string(b)); err != nil {
 		u.log().Error("パスワードを保存できない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	u.log().Info("Web UI のパスワードを変えた")
@@ -239,7 +239,7 @@ func (u *UI) startSession(w http.ResponseWriter, r *http.Request) {
 	c, err := u.newSessionCookie(r.Context())
 	if err != nil {
 		u.log().Error("セッションを作れない", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラー"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "内部エラーが起きました。時間をおいて、もう一度お試しください。"})
 		return
 	}
 	http.SetCookie(w, c)

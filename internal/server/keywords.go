@@ -118,9 +118,9 @@ func (b keywordBody) toKeyword() (domain.Keyword, error) {
 func (u *UI) keywordStoreError(w http.ResponseWriter, msg string, err error) {
 	switch {
 	case errors.Is(err, store.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "キーワードが無い"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "キーワードが見つかりません。"})
 	case errors.Is(err, store.ErrExists):
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "同じ語のキーワードがもうある"})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "同じ語のキーワードがすでにあります。"})
 	default:
 		u.internalError(w, msg, err)
 	}
@@ -165,7 +165,7 @@ func (u *UI) listKeywords(w http.ResponseWriter, r *http.Request) {
 func readKeyword(w http.ResponseWriter, r *http.Request) (domain.Keyword, bool) {
 	var b keywordBody
 	if err := json.NewDecoder(io.LimitReader(r.Body, maxKeywordBody)).Decode(&b); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON が読めない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON を読み取れませんでした。"})
 		return domain.Keyword{}, false
 	}
 	k, err := b.toKeyword()
@@ -180,7 +180,7 @@ func readKeyword(w http.ResponseWriter, r *http.Request) (domain.Keyword, bool) 
 func keywordID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ID が整数ではない"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "ID は整数で指定してください。"})
 		return 0, false
 	}
 	return id, true
@@ -281,7 +281,7 @@ func (u *UI) previewKeyword(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if k.Key() == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "words が空"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "words が空です。"})
 		return
 	}
 	matcher := k.Matcher()
@@ -323,7 +323,7 @@ func (u *UI) previewKeyword(w http.ResponseWriter, r *http.Request) {
 			extra, failed := app.OutOfAreaKeywordStations(r.Context(), u.Guide, results[i], keywords, membership, d,
 				func(id string) string { return cmp.Or(names[id], id) })
 			if len(failed) > 0 {
-				errs[i] = fmt.Errorf("名指しした自分のエリアの外の局 %s の番組表を取れない: %w", failed[0].Station, failed[0].Err)
+				errs[i] = fmt.Errorf("名指しした自分のエリアの外の局 %s の番組表を取得できませんでした: %w", failed[0].Station, failed[0].Err)
 				return
 			}
 			results[i] = append(slices.Clip(results[i]), extra...)
