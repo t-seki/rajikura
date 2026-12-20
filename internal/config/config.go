@@ -113,7 +113,7 @@ func (b Boot) LogPath() string { return filepath.Join(b.DataDir, LogDirName, Log
 func DefaultDataDir() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
-		return "", fmt.Errorf("実行ファイルの場所が分からない: %w", err)
+		return "", fmt.Errorf("実行ファイルの場所が分かりません: %w", err)
 	}
 	return filepath.Dir(exe), nil
 }
@@ -369,8 +369,8 @@ func Apply(cur Config, p Patch) (Config, error) {
 		return Config{}, err
 	}
 	if p.Notify != nil && p.Notify.Channel == nil && c.NotifyChannel == ChannelNone && patchSetsNotifyTarget(p) {
-		return Config{}, fmt.Errorf("notify.channel を書いて（discord_webhook・slack_webhook・[notify.smtp] を書いたのに、通知先が選ばれていない。"+
-			"Discord に送るなら channel = %q、Slack なら %q、メールなら %q、送らないなら %q）",
+		return Config{}, fmt.Errorf("notify.channel が必要です（discord_webhook・slack_webhook・[notify.smtp] を書いていますが、通知先が選ばれていません）。"+
+			"Discord に送るなら channel = %q、Slack なら %q、メールなら %q、送らないなら %q と書いてください。",
 			ChannelDiscord, ChannelSlack, ChannelEmail, ChannelNone)
 	}
 	if err := c.Validate(); err != nil {
@@ -398,28 +398,28 @@ func merge(c *Config, p Patch, stored bool) error {
 	if p.Library != nil {
 		switch {
 		case *p.Library == "" && !stored:
-			return errors.New("library（保存先のルート）は空にできない")
+			return errors.New("library（保存先のルート）は空にできません。")
 		case *p.Library != "" && !filepath.IsAbs(*p.Library):
-			return fmt.Errorf("library %q は絶対パスで書く", *p.Library)
+			return fmt.Errorf("library %q は絶対パスで書いてください。", *p.Library)
 		}
 		c.Library = *p.Library
 	}
 	// backup_dir は空にできる（空なら自動では取らない）。
 	if p.BackupDir != nil {
 		if *p.BackupDir != "" && !filepath.IsAbs(*p.BackupDir) {
-			return fmt.Errorf("backup_dir %q は絶対パスで書く", *p.BackupDir)
+			return fmt.Errorf("backup_dir %q は絶対パスで書いてください。", *p.BackupDir)
 		}
 		c.BackupDir = *p.BackupDir
 	}
 	if p.BackupKeep != nil {
 		if *p.BackupKeep <= 0 {
-			return fmt.Errorf("backup_keep は 1 以上（%d）", *p.BackupKeep)
+			return fmt.Errorf("backup_keep は 1 以上にしてください（%d）。", *p.BackupKeep)
 		}
 		c.BackupKeep = *p.BackupKeep
 	}
 	if p.Preset != nil {
 		if *p.Preset != "jellyfin" {
-			return fmt.Errorf("preset %q は未対応（jellyfin だけ）", *p.Preset)
+			return fmt.Errorf("preset %q には対応していません（使えるのは jellyfin だけです）。", *p.Preset)
 		}
 		c.Preset = *p.Preset
 	}
@@ -435,13 +435,13 @@ func merge(c *Config, p Patch, stored bool) error {
 	}
 	if p.MaxAttemptsFree != nil {
 		if *p.MaxAttemptsFree <= 0 {
-			return fmt.Errorf("max_attempts_free は 1 以上（%d）", *p.MaxAttemptsFree)
+			return fmt.Errorf("max_attempts_free は 1 以上にしてください（%d）。", *p.MaxAttemptsFree)
 		}
 		c.MaxAttemptsFree = *p.MaxAttemptsFree
 	}
 	if p.KeywordMaxPending != nil {
 		if *p.KeywordMaxPending <= 0 {
-			return fmt.Errorf("keyword_max_pending は 1 以上（%d）", *p.KeywordMaxPending)
+			return fmt.Errorf("keyword_max_pending は 1 以上にしてください（%d）。", *p.KeywordMaxPending)
 		}
 		c.KeywordMaxPending = *p.KeywordMaxPending
 	}
@@ -449,7 +449,7 @@ func merge(c *Config, p Patch, stored bool) error {
 		switch *p.Muxer {
 		case MuxerFFmpeg, MuxerBuiltin:
 		default:
-			return fmt.Errorf("muxer %q は知らない（%q・%q）", *p.Muxer, MuxerFFmpeg, MuxerBuiltin)
+			return fmt.Errorf("muxer %q は使えません（%q か %q を指定してください）。", *p.Muxer, MuxerFFmpeg, MuxerBuiltin)
 		}
 		c.Muxer = *p.Muxer
 	}
@@ -463,7 +463,7 @@ func merge(c *Config, p Patch, stored bool) error {
 			continue
 		}
 		if strings.ContainsAny(*f.v, `/\`) && !filepath.IsAbs(*f.v) {
-			return fmt.Errorf("%s %q は絶対パスか、PATH から探す名前だけで書く", f.key, *f.v)
+			return fmt.Errorf("%s %q は絶対パスか、PATH から探す名前だけで書いてください。", f.key, *f.v)
 		}
 		*f.dst = *f.v
 	}
@@ -472,7 +472,7 @@ func merge(c *Config, p Patch, stored bool) error {
 	}
 	if p.Radiko != nil && p.Radiko.ProgramCacheMB != nil {
 		if *p.Radiko.ProgramCacheMB <= 0 {
-			return fmt.Errorf("radiko.program_cache_mb は 1 以上（%d）", *p.Radiko.ProgramCacheMB)
+			return fmt.Errorf("radiko.program_cache_mb は 1 以上にしてください（%d）。", *p.Radiko.ProgramCacheMB)
 		}
 		c.RadikoProgramCacheMB = *p.Radiko.ProgramCacheMB
 	}
@@ -490,7 +490,7 @@ func merge(c *Config, p Patch, stored bool) error {
 			switch *n.Channel {
 			case ChannelDiscord, ChannelSlack, ChannelEmail, ChannelNone:
 			default:
-				return fmt.Errorf("notify.channel %q は知らない（%q・%q・%q・%q）", *n.Channel, ChannelDiscord, ChannelSlack, ChannelEmail, ChannelNone)
+				return fmt.Errorf("notify.channel %q は使えません（%q・%q・%q・%q のどれかを指定してください）。", *n.Channel, ChannelDiscord, ChannelSlack, ChannelEmail, ChannelNone)
 			}
 			c.NotifyChannel = *n.Channel
 		}
@@ -540,22 +540,22 @@ func (c Config) Validate() error {
 		if c.RadikoPassword == "" {
 			missing = append(missing, SecretRadikoPassword)
 		}
-		return fmt.Errorf("membership = %q なのに、radiko のログインに使うログイン情報（%s）が無い", c.Membership, strings.Join(missing, "・"))
+		return fmt.Errorf("membership = %q の場合は、radiko のログインに使うログイン情報（%s）が必要です。", c.Membership, strings.Join(missing, "・"))
 	}
 	if (c.JellyfinURL == "") != (c.JellyfinLibrary == "") {
-		return errors.New("jellyfin.url と jellyfin.library は、両方書くか両方省く")
+		return errors.New("jellyfin.url と jellyfin.library は、両方書くか両方省いてください。")
 	}
 	if c.JellyfinURL != "" && c.JellyfinAPIKey == "" {
-		return fmt.Errorf("jellyfin を使うには、API キー（%s）が要る", SecretJellyfinAPIKey)
+		return fmt.Errorf("jellyfin を使うには、API キー（%s）が必要です。", SecretJellyfinAPIKey)
 	}
 	switch c.NotifyChannel {
 	case ChannelDiscord:
 		if c.DiscordWebhook == "" {
-			return fmt.Errorf("notify.channel = %q なのに、discord_webhook が無い", ChannelDiscord)
+			return fmt.Errorf("notify.channel = %q の場合は、discord_webhook が必要です。", ChannelDiscord)
 		}
 	case ChannelSlack:
 		if c.SlackWebhook == "" {
-			return fmt.Errorf("notify.channel = %q なのに、slack_webhook が無い", ChannelSlack)
+			return fmt.Errorf("notify.channel = %q の場合は、slack_webhook が必要です。", ChannelSlack)
 		}
 	case ChannelEmail:
 		return c.checkSMTP()
@@ -583,13 +583,13 @@ func (c Config) checkSMTP() error {
 		missing = append(missing, "to")
 	}
 	if len(missing) > 0 {
-		return fmt.Errorf("notify.channel = %q なのに、[notify.smtp] の %s が無い", ChannelEmail, strings.Join(missing, "・"))
+		return fmt.Errorf("notify.channel = %q の場合は、[notify.smtp] の %s が必要です。", ChannelEmail, strings.Join(missing, "・"))
 	}
 	if c.SMTPPassword == "" {
-		return fmt.Errorf("notify.channel = %q なのに、SMTP のパスワード（%s）が無い", ChannelEmail, SecretSMTPPassword)
+		return fmt.Errorf("notify.channel = %q の場合は、SMTP のパスワード（%s）が必要です。", ChannelEmail, SecretSMTPPassword)
 	}
 	if c.SMTPPort < 1 || c.SMTPPort > 65535 {
-		return fmt.Errorf("notify.smtp.port %d は 1〜65535 の範囲にない", c.SMTPPort)
+		return fmt.Errorf("notify.smtp.port %d は 1〜65535 の範囲にありません。", c.SMTPPort)
 	}
 	if err := checkAddress("notify.smtp.from", c.SMTPFrom); err != nil {
 		return err
@@ -606,7 +606,7 @@ func (c Config) checkSMTP() error {
 func checkAddress(key, s string) error {
 	a, err := mail.ParseAddress(s)
 	if err != nil || a.Address != s {
-		return fmt.Errorf("%s %q はメールアドレス（name@example.com の形）として読めない", key, s)
+		return fmt.Errorf("%s %q はメールアドレス（name@example.com の形）として読めません。", key, s)
 	}
 	return nil
 }

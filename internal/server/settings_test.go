@@ -135,7 +135,7 @@ func TestSettingsPatchErrors(t *testing.T) {
 		"書けないバックアップの取る先": {`{"keyword_max_pending":3,"backup_dir":` + quoteJSON(filepath.Join(file, "bk")) + `}`, "バックアップの取る先"},
 		"相対のバックアップの取る先":  {`{"backup_dir":"bk"}`, "絶対パス"},
 		"残す数":            {`{"backup_keep":0}`, "backup_keep"},
-		"channel の書き忘れ":  {`{"notify":{"discord_webhook":"https://discord.invalid/TOPSECRET"}}`, "notify.channel を書いて"},
+		"channel の書き忘れ":  {`{"notify":{"discord_webhook":"https://discord.invalid/TOPSECRET"}}`, "notify.channel が必要です"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			rec := do(h, "PATCH", "/api/settings", c.body, cookie)

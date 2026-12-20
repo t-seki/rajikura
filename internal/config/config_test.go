@@ -130,7 +130,7 @@ func TestApplyDeletesSecret(t *testing.T) {
 	}
 	// 選んでいる通知先の秘密を消すと、通知先の設定が欠けるのでエラーにする。
 	cur.NotifyChannel = ChannelDiscord
-	if _, err := Apply(cur, p); err == nil || !strings.Contains(err.Error(), "discord_webhook が無い") {
+	if _, err := Apply(cur, p); err == nil || !strings.Contains(err.Error(), "discord_webhook が必要です") {
 		t.Fatalf("選んでいる通知先の秘密を消したとき err = %v", err)
 	}
 }
@@ -155,7 +155,7 @@ func TestApplyErrors(t *testing.T) {
 	tests := []struct {
 		name, data, want string
 	}{
-		{"保存先を空にする", `{"library": ""}`, "空にできない"},
+		{"保存先を空にする", `{"library": ""}`, "空にできません"},
 		{"保存先が相対パス", `{"library": "lib"}`, "絶対パス"},
 		{"バックアップの取る先が相対パス", `{"backup_dir": "bk"}`, "backup_dir"},
 		{"バックアップの残す数が 0", `{"backup_keep": 0}`, "backup_keep は 1 以上"},
@@ -163,27 +163,27 @@ func TestApplyErrors(t *testing.T) {
 		{"パスワードの無い会員種別", `{"membership": "double", "radiko": {"mail": "me@example.com"}}`, SecretRadikoPassword},
 		{"メールアドレスの無い会員種別", `{"membership": "timefree30", "radiko": {"password": "TOPSECRET-PASS"}}`, "radiko.mail"},
 		{"radiko.mail が読めない", `{"radiko": {"mail": "me"}}`, "radiko.mail"},
-		{"不明な会員種別", `{"membership": "gold"}`, "不明な会員種別"},
-		{"未対応のプリセット", `{"preset": "plex"}`, "未対応"},
-		{"知らない muxer", `{"muxer": "go"}`, "muxer \"go\" は知らない"},
+		{"不明な会員種別", `{"membership": "gold"}`, "会員種別 \"gold\" は使えません"},
+		{"未対応のプリセット", `{"preset": "plex"}`, "対応していません"},
+		{"知らない muxer", `{"muxer": "go"}`, "muxer \"go\" は使えません"},
 		{"ffmpeg が相対パス", `{"ffmpeg": "bin/ffmpeg"}`, "絶対パス"},
 		{"試行回数の上限が 0", `{"max_attempts_free": 0}`, "max_attempts_free"},
 		{"キーワードの上限が 0", `{"keyword_max_pending": 0}`, "keyword_max_pending は 1 以上"},
 		{"番組表のキャッシュが 0", `{"radiko": {"program_cache_mb": 0}}`, "program_cache_mb は 1 以上"},
-		{"channel の書き忘れ", `{"notify": {"discord_webhook": "https://discord.invalid/x"}}`, "notify.channel を書いて"},
-		{"channel の書き忘れ（slack）", `{"notify": {"slack_webhook": "https://slack.invalid/x"}}`, "notify.channel を書いて"},
-		{"channel の書き忘れ（smtp）", `{"notify": {"smtp": {"host": "smtp.example.com"}}}`, "notify.channel を書いて"},
-		{"channel の書き忘れ（パスワードだけ）", `{"notify": {"smtp": {"password": "TOPSECRET-PASS"}}}`, "notify.channel を書いて"},
+		{"channel の書き忘れ", `{"notify": {"discord_webhook": "https://discord.invalid/x"}}`, "notify.channel が必要です"},
+		{"channel の書き忘れ（slack）", `{"notify": {"slack_webhook": "https://slack.invalid/x"}}`, "notify.channel が必要です"},
+		{"channel の書き忘れ（smtp）", `{"notify": {"smtp": {"host": "smtp.example.com"}}}`, "notify.channel が必要です"},
+		{"channel の書き忘れ（パスワードだけ）", `{"notify": {"smtp": {"password": "TOPSECRET-PASS"}}}`, "notify.channel が必要です"},
 		{"discord なのに Webhook が無い", `{"notify": {"channel": "discord"}}`, "discord_webhook"},
 		{"slack なのに Webhook が無い", `{"notify": {"channel": "slack"}}`, "slack_webhook"},
 		{"email なのに smtp が無い", `{"notify": {"channel": "email"}}`, "host・port・username・from・to"},
-		{"email なのに to が無い", email(`"host": "h", "port": 587, "username": "u", "from": "a@example.com"`), "to が無い"},
+		{"email なのに to が無い", email(`"host": "h", "port": 587, "username": "u", "from": "a@example.com"`), "[notify.smtp] の to が必要です"},
 		{"email なのにパスワードが無い", email(strings.Replace(smtpBase, `, "password": "TOPSECRET-PASS"`, "", 1)), SecretSMTPPassword},
 		{"from が読めない", email(strings.Replace(smtpBase, `"from": "me@gmail.com"`, `"from": "me"`, 1)), "notify.smtp.from"},
 		{"to が読めない", email(strings.Replace(smtpBase, `"you@example.com"`, `"you"`, 1)), "notify.smtp.to"},
 		{"表示名つきは受け付けない", email(strings.Replace(smtpBase, `"from": "me@gmail.com"`, `"from": "Me <me@gmail.com>"`, 1)), "notify.smtp.from"},
-		{"port が範囲外", email(strings.Replace(smtpBase, `"port": 587`, `"port": 70000`, 1)), "範囲にない"},
-		{"知らない通知先", `{"notify": {"channel": "line"}}`, "知らない"},
+		{"port が範囲外", email(strings.Replace(smtpBase, `"port": 587`, `"port": 70000`, 1)), "範囲にありません"},
+		{"知らない通知先", `{"notify": {"channel": "line"}}`, "使えません"},
 		{"通知の知らないキー", `{"notify": {"webhook": "x"}}`, "webhook"},
 		{"jellyfin の url だけ", `{"jellyfin": {"url": "http://j", "api_key": "k"}}`, "jellyfin.url"},
 		{"jellyfin の library だけ", `{"jellyfin": {"library": "ラジオ"}}`, "jellyfin.url"},
@@ -268,7 +268,7 @@ func TestApplyMembership(t *testing.T) {
 			// パスワードを消す保存・メールアドレスを空にする保存は断る。
 			for _, body := range []string{`{"radiko": {"password": ""}}`, `{"radiko": {"mail": ""}}`} {
 				if _, err := apply(c, body); err == nil || !strings.Contains(err.Error(), "ログイン情報") || strings.Contains(err.Error(), "TOPSECRET") {
-					t.Fatalf("%s: err = %v, want ログイン情報が無い", body, err)
+					t.Fatalf("%s: err = %v, want ログイン情報が必要です", body, err)
 				}
 			}
 			// 非会員に戻せば、ログイン情報を消せる。
