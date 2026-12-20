@@ -110,7 +110,7 @@ func (a *App) applyKeywords(ctx context.Context) ([]string, error) {
 	}
 	var names []string
 	for _, add := range changes.Plan.Additions {
-		a.log().Info("キーワードに当たった放送回を番組の 1 回の予約に追加しました", "keyword", add.Keyword.ID, "words", add.Keyword.Words,
+		a.log().Info("キーワードに当たった放送回を番組の 1 回の予約に追加した", "keyword", add.Keyword.ID, "words", add.Keyword.Words,
 			"show", add.ShowName, "created", add.Created, "title", add.Hit.Airing.Title, "station", add.Hit.Airing.StationID,
 			"start", add.Hit.Airing.Start, "parts", len(add.Airings))
 		if !slices.Contains(names, add.ShowName) {

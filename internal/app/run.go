@@ -880,7 +880,7 @@ func (a *App) finishAtDeadline(ctx context.Context, cur live, log *slog.Logger, 
 	if verdict == domain.VerdictExpire {
 		log.Warn("録音期限を過ぎ、何も取れていないので期限切れにする")
 		// 通知には、録音期限を過ぎる前の直近の試行のエラーを書く。
-		cause := "録音期限を過ぎ、何も取れていない"
+		cause := "録音期限を過ぎ、何も取れていません"
 		if prev := a.lastError(ctx, job.ID); prev != "" {
 			cause += "。その前の試行のエラー: " + prev
 		}
@@ -893,7 +893,7 @@ func (a *App) finishAtDeadline(ctx context.Context, cur live, log *slog.Logger, 
 		// 録り直しの試行（前の保存先がある）は、一部しか取れていなければ取れた分を保存せずに期限切れにし、前のファイル・保存先・
 		// 欠落の印を前のまま残す（前のファイルを欠落のあるファイルで置き換えない。ADR 0036）。
 		log.Warn("録り直しで録音期限までに一部しか取れなかったので、前のファイルを残して期限切れにする", "fetched", len(job.Airings)-len(missing), "missing", len(missing), "path", job.OutputPath)
-		cause := fmt.Sprintf("録り直しで録音期限までに %d 個の放送回のうち %d 個しか取れなかったので、取れた分を保存せず、前に保存したファイル（%s）を残した", len(job.Airings), len(job.Airings)-len(missing), job.OutputPath)
+		cause := fmt.Sprintf("録り直しで録音期限までに %d 個の放送回のうち %d 個しか取れなかったので、取れた分を保存せず、前に保存したファイル（%s）を残しました", len(job.Airings), len(job.Airings)-len(missing), job.OutputPath)
 		if prev := a.lastError(ctx, job.ID); prev != "" {
 			cause += "。その前の試行のエラー: " + prev
 		}

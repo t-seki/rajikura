@@ -541,7 +541,7 @@ func TestLiveNothingExpiresAtDeadline(t *testing.T) {
 		t.Errorf("録音期限 %v より前（%v）に諦めた", deadline, now)
 	}
 	as := e.attempts(j.ID)
-	if len(as) != 1 || as[0].FailedStage != domain.StageFetch || !strings.Contains(as[0].Error, "1 つも取れなかった") {
+	if len(as) != 1 || as[0].FailedStage != domain.StageFetch || !strings.Contains(as[0].Error, "1 つも取れませんでした") {
 		t.Errorf("attempts = %+v", as)
 	}
 	if got := e.notificationsOf(notify.KindExpired); len(got) != 1 {

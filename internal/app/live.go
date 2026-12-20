@@ -866,7 +866,7 @@ func (a *App) liveAttempt(ctx context.Context, cur live, log *slog.Logger, job d
 		}
 	}
 	if len(airings) == 0 {
-		cause := "ライブ録音でセグメントを 1 つも取れなかった"
+		cause := "ライブ録音でセグメントを 1 つも取れませんでした"
 		if last := cmp.Or(stop, lf.lastErr); last != nil {
 			cause += ": " + last.Error()
 		}

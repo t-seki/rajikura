@@ -321,7 +321,7 @@ func titleMismatchLine(job domain.Job) string {
 	if len(titles) == 0 {
 		return ""
 	}
-	return "\n番組名の食い違い: 番組表の番組名 " + strings.Join(titles, "") + " が番組の名前で始まりません"
+	return "\n番組名の食い違い: 番組表の番組名 " + strings.Join(titles, "") + " が番組の名前で始まりません。"
 }
 
 // failureText は試行のエラーを "[段階] エラー" の形にする。
