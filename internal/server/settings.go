@@ -78,7 +78,7 @@ func (u *UI) patchSettings(w http.ResponseWriter, r *http.Request) {
 	if err := dec.Decode(&p); err != nil {
 		msg := "JSON を読み取れませんでした。"
 		if strings.HasPrefix(err.Error(), "json: unknown field ") {
-			msg = "知らないキー " + strings.TrimPrefix(err.Error(), "json: unknown field ")
+			msg = "知らないキーです: " + strings.TrimPrefix(err.Error(), "json: unknown field ")
 		}
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": msg})
 		return

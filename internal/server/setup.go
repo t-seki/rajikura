@@ -103,9 +103,9 @@ func (s *SetupCode) Locked() bool {
 func validPassword(pw string) string {
 	switch {
 	case pw == "":
-		return "パスワードが空"
+		return "パスワードが空です。"
 	case len(pw) > maxPasswordBytes:
-		return "パスワードが長すぎる（72 バイトまで）"
+		return "パスワードが長すぎます。72 バイトまでにしてください。"
 	}
 	return ""
 }

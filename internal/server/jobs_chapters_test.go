@@ -76,8 +76,8 @@ func TestRedoChapters(t *testing.T) {
 		id   int64
 		msg  string
 	}{
-		{"expired", add("expired", domain.StateExpired, domain.ChaptersNone, old), "この状態ではチャプターを入れ直せない（入れ直せるのは録音済みのジョブだけ）"},
-		{"ライブ録音", add("live", domain.StateDone, domain.ChaptersNone, live), "ライブ録音のジョブにはチャプターを入れ直せない"},
+		{"expired", add("expired", domain.StateExpired, domain.ChaptersNone, old), "この状態ではチャプターを入れ直せません。入れ直せるのは録音済みのジョブだけです。"},
+		{"ライブ録音", add("live", domain.StateDone, domain.ChaptersNone, live), "ライブ録音のジョブにはチャプターを入れ直せません。"},
 	}
 	for _, tt := range refusals {
 		t.Run(tt.name, func(t *testing.T) {

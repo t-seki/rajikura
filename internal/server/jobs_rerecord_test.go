@@ -48,9 +48,9 @@ func TestRerecord(t *testing.T) {
 		state domain.State
 		msg   string
 	}{
-		{"expired", add("expired", domain.StateExpired, now.Add(time.Hour), timefree), domain.StateExpired, "この状態では録り直せない（録り直せるのは録音済みのジョブだけ）"},
-		{"ライブ録音", add("live", domain.StateDone, now.Add(time.Hour), live), domain.StateDone, "ライブ録音は録り直せない"},
-		{"録音期限を過ぎた", add("late", domain.StateDone, now, old), domain.StateDone, "録音期限を過ぎているので録り直せない"},
+		{"expired", add("expired", domain.StateExpired, now.Add(time.Hour), timefree), domain.StateExpired, "この状態では録り直せません。録り直せるのは録音済みのジョブだけです。"},
+		{"ライブ録音", add("live", domain.StateDone, now.Add(time.Hour), live), domain.StateDone, "ライブ録音は録り直せません。"},
+		{"録音期限を過ぎた", add("late", domain.StateDone, now, old), domain.StateDone, "録音期限を過ぎているため、録り直せません。"},
 	}
 	for _, tt := range refusals {
 		t.Run(tt.name, func(t *testing.T) {

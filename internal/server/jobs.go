@@ -574,13 +574,13 @@ func (u *UI) rerecordJob(w http.ResponseWriter, r *http.Request) {
 func rerecordRefusal(err error) string {
 	switch {
 	case errors.Is(err, domain.ErrRerecordLive):
-		return "ライブ録音は録り直せない"
+		return "ライブ録音は録り直せません。"
 	case errors.Is(err, domain.ErrRerecordPastDeadline):
-		return "録音期限を過ぎているので録り直せない"
+		return "録音期限を過ぎているため、録り直せません。"
 	case errors.Is(err, domain.ErrRerecordAreaUnknown):
-		return "自分のエリアの局一覧を取れないので、いまは録り直せない（後でやり直す）"
+		return "自分のエリアの局一覧を取得できないため、いまは録り直せません。時間をおいて、もう一度お試しください。"
 	case errors.Is(err, domain.ErrInvalidTransition):
-		return "この状態では録り直せない（録り直せるのは録音済みのジョブだけ）"
+		return "この状態では録り直せません。録り直せるのは録音済みのジョブだけです。"
 	}
 	return ""
 }
@@ -599,9 +599,9 @@ func (u *UI) redoJobChapters(w http.ResponseWriter, r *http.Request) {
 func chapterRedoRefusal(err error) string {
 	switch {
 	case errors.Is(err, domain.ErrChapterRedoLive):
-		return "ライブ録音のジョブにはチャプターを入れ直せない"
+		return "ライブ録音のジョブにはチャプターを入れ直せません。"
 	case errors.Is(err, domain.ErrInvalidTransition):
-		return "この状態ではチャプターを入れ直せない（入れ直せるのは録音済みのジョブだけ）"
+		return "この状態ではチャプターを入れ直せません。入れ直せるのは録音済みのジョブだけです。"
 	}
 	return ""
 }
@@ -650,9 +650,9 @@ func (u *UI) moveJob(w http.ResponseWriter, r *http.Request) {
 func moveRefusal(err error) string {
 	switch {
 	case errors.Is(err, domain.ErrOutputMoveNoOutput):
-		return "まだ保存していないジョブは、保存先を移せない"
+		return "まだ保存されていないジョブは、保存先を移せません。"
 	case errors.Is(err, domain.ErrOutputMoveRunning):
-		return "録音中のジョブは、保存先を移せない（録音が終わってから頼む）"
+		return "録音中のジョブは、保存先を移せません。録音が終わってから、もう一度お試しください。"
 	}
 	return ""
 }
