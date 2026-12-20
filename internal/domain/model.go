@@ -270,7 +270,7 @@ func ParseMembership(s string) (Membership, error) {
 	case MembershipFree, MembershipAreaFree, MembershipTimeFree30, MembershipDouble:
 		return m, nil
 	}
-	return "", fmt.Errorf("不明な会員種別 %q", s)
+	return "", fmt.Errorf("不明な会員種別です: %q", s)
 }
 
 // Job はジョブ。1 つの番組の 1 放送日分（連結しない番組では 1 パート分）を録音する仕事。

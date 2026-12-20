@@ -595,7 +595,7 @@ func TestServe(t *testing.T) {
 		return string(b)
 	}
 	if code, body := api(http.MethodPatch, "/api/settings", `{"library":`+jsonString(lib)+`,"muxer":"go"}`, nil); code != http.StatusBadRequest ||
-		!strings.Contains(body, "muxer") || !strings.Contains(body, "は知らない") {
+		!strings.Contains(body, "muxer") || !strings.Contains(body, "は使えません") {
 		t.Fatalf("誤りのある PATCH /api/settings: %d %s", code, body)
 	}
 	if _, err := os.Stat(lib); !os.IsNotExist(err) {
