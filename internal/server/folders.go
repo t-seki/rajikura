@@ -46,24 +46,24 @@ func listFolders(p string) (foldersResponse, error) {
 	if p == "" {
 		roots, err := rootFolders()
 		if err != nil {
-			return foldersResponse{}, fmt.Errorf("根の一覧を読めない: %v", err)
+			return foldersResponse{}, fmt.Errorf("フォルダの一覧を読み込めませんでした: %v", err)
 		}
 		return foldersResponse{Folders: roots}, nil
 	}
 	if !filepath.IsAbs(p) {
-		return foldersResponse{}, fmt.Errorf("絶対パスで書いてほしい: %s", p)
+		return foldersResponse{}, fmt.Errorf("絶対パスで入力してください: %s", p)
 	}
 	p = filepath.Clean(p)
 	fi, err := os.Stat(p)
 	if err != nil {
-		return foldersResponse{}, fmt.Errorf("フォルダを開けない: %v", err)
+		return foldersResponse{}, fmt.Errorf("フォルダを開けませんでした: %v", err)
 	}
 	if !fi.IsDir() {
-		return foldersResponse{}, fmt.Errorf("フォルダではない: %s", p)
+		return foldersResponse{}, fmt.Errorf("フォルダではありません: %s", p)
 	}
 	entries, err := os.ReadDir(p)
 	if err != nil {
-		return foldersResponse{}, fmt.Errorf("フォルダを読めない: %v", err)
+		return foldersResponse{}, fmt.Errorf("フォルダを読み込めませんでした: %v", err)
 	}
 	resp := foldersResponse{Path: p, Folders: []folderEntry{}}
 	if parent := filepath.Dir(p); parent != p {

@@ -118,18 +118,18 @@ func TestJobAudioRefusals(t *testing.T) {
 		want int
 		msg  string
 	}{
-		{"output_path が空", "", 404, "まだ保存していない"},
-		{"library の外", write(filepath.Join(other, "a.m4a")), 403, "外にあるので出さない"},
-		{"library の兄弟（前方一致だけ）", lib + "x" + string(filepath.Separator) + "a.m4a", 403, "外にあるので出さない"},
-		{"拡張子が違う", write(filepath.Join(lib, "a.mp3")), 403, "外にあるので出さない"},
-		{"ファイルが無い", filepath.Join(lib, "none.m4a"), 404, "ファイルが無い"},
+		{"output_path が空", "", 404, "まだ保存されていません。"},
+		{"library の外", write(filepath.Join(other, "a.m4a")), 403, "外にあるため、取り出せません"},
+		{"library の兄弟（前方一致だけ）", lib + "x" + string(filepath.Separator) + "a.m4a", 403, "外にあるため、取り出せません"},
+		{"拡張子が違う", write(filepath.Join(lib, "a.mp3")), 403, "外にあるため、取り出せません"},
+		{"ファイルが無い", filepath.Join(lib, "none.m4a"), 404, "ファイルが見つかりません"},
 		{"フォルダ", func() string {
 			d := filepath.Join(lib, "dir.m4a")
 			if err := os.Mkdir(d, 0o755); err != nil {
 				t.Fatal(err)
 			}
 			return d
-		}(), 500, "ファイルを読めない: "},
+		}(), 500, "ファイルを読み込めませんでした: "},
 	}
 	for _, c := range cases {
 		id := addAudioJob(t, st, now, c.path)
@@ -138,7 +138,7 @@ func TestJobAudioRefusals(t *testing.T) {
 			t.Errorf("%s = %d %s, want %d %q", c.name, rec.Code, rec.Body, c.want, c.msg)
 		}
 	}
-	if rec := doAudio(h, "GET", 9999, ck, nil); rec.Code != 404 || !strings.Contains(rec.Body.String(), "ジョブが無い") {
+	if rec := doAudio(h, "GET", 9999, ck, nil); rec.Code != 404 || !strings.Contains(rec.Body.String(), "ジョブが見つかりません。") {
 		t.Errorf("ジョブが無い = %d %s", rec.Code, rec.Body)
 	}
 }

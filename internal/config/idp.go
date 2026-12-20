@@ -78,7 +78,7 @@ func NormalizeIdP(p IdP) (IdP, error) {
 		missing = append(missing, "web_url")
 	}
 	if len(missing) > 0 {
-		return IdP{}, fmt.Errorf("IdP の設定は issuer・client_id・web_url を全部書く（%s が無い）", strings.Join(missing, "・"))
+		return IdP{}, fmt.Errorf("IdP の設定には issuer・client_id・web_url がすべて必要です（%s が未入力です）。", strings.Join(missing, "・"))
 	}
 	if _, err := checkHTTPURL("issuer", p.Issuer); err != nil {
 		return IdP{}, err
@@ -88,7 +88,7 @@ func NormalizeIdP(p IdP) (IdP, error) {
 		return IdP{}, err
 	}
 	if u.Path != "" && u.Path != "/" {
-		return IdP{}, fmt.Errorf("web_url %q はパスを持てない（https://rajikura.example のように、Web UI を開く scheme と host だけを書く）", p.WebURL)
+		return IdP{}, fmt.Errorf("web_url %q にパスは書けません。https://rajikura.example のように、scheme と host だけを入力してください。", p.WebURL)
 	}
 	p.WebURL = u.Scheme + "://" + u.Host
 	return p, nil
@@ -98,17 +98,17 @@ func NormalizeIdP(p IdP) (IdP, error) {
 func checkHTTPURL(key, s string) (*url.URL, error) {
 	u, err := url.Parse(s)
 	if err != nil {
-		return nil, fmt.Errorf("%s %q は URL として読めない", key, s)
+		return nil, fmt.Errorf("%s %q は URL として読み取れません。", key, s)
 	}
 	switch {
 	case u.Scheme != "http" && u.Scheme != "https":
-		return nil, fmt.Errorf("%s %q は http:// か https:// で始める", key, s)
+		return nil, fmt.Errorf("%s %q は http:// か https:// で始めてください。", key, s)
 	case u.Host == "" || u.Hostname() == "":
-		return nil, fmt.Errorf("%s %q に host が無い", key, s)
+		return nil, fmt.Errorf("%s %q に host がありません。", key, s)
 	case u.User != nil:
-		return nil, fmt.Errorf("%s %q にユーザー名・パスワードを書けない", key, s)
+		return nil, fmt.Errorf("%s %q にユーザー名・パスワードは書けません。", key, s)
 	case u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(s, "#"):
-		return nil, fmt.Errorf("%s %q に ? や # を書けない", key, s)
+		return nil, fmt.Errorf("%s %q に ? や # は書けません。", key, s)
 	}
 	return u, nil
 }

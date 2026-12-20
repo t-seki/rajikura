@@ -65,13 +65,13 @@ func TestRerecordUsesOwnArea(t *testing.T) {
 		wantAsk bool   // 局一覧を取りにいくか
 	}{
 		{"ダブルプラン・今もエリアの中", domain.MembershipDouble, &fakeAreaGuide{stations: stations("TBS")}, true, "", true},
-		{"ダブルプラン・今はエリアの外", domain.MembershipDouble, &fakeAreaGuide{stations: stations("QRR")}, false, "録音期限を過ぎているので録り直せない", true},
-		{"エリアフリー・今はエリアの外", domain.MembershipAreaFree, &fakeAreaGuide{stations: stations("QRR")}, false, "録音期限を過ぎているので録り直せない", true},
-		{"ダブルプラン・局一覧を取れない", domain.MembershipDouble, &fakeAreaGuide{fail: true}, false, "自分のエリアの局一覧を取れないので、いまは録り直せない（後でやり直す）", true},
-		{"ダブルプラン・局一覧が空", domain.MembershipDouble, &fakeAreaGuide{stations: stations()}, false, "自分のエリアの局一覧を取れないので、いまは録り直せない（後でやり直す）", true},
+		{"ダブルプラン・今はエリアの外", domain.MembershipDouble, &fakeAreaGuide{stations: stations("QRR")}, false, "録音期限を過ぎているため、録り直せません。", true},
+		{"エリアフリー・今はエリアの外", domain.MembershipAreaFree, &fakeAreaGuide{stations: stations("QRR")}, false, "録音期限を過ぎているため、録り直せません。", true},
+		{"ダブルプラン・局一覧を取れない", domain.MembershipDouble, &fakeAreaGuide{fail: true}, false, "自分のエリアの局一覧を取得できないため、いまは録り直せません。時間をおいて、もう一度お試しください。", true},
+		{"ダブルプラン・局一覧が空", domain.MembershipDouble, &fakeAreaGuide{stations: stations()}, false, "自分のエリアの局一覧を取得できないため、いまは録り直せません。時間をおいて、もう一度お試しください。", true},
 		// 局一覧を使わない会員種別は、取りにいかない（取れなくても録り直せる）。
 		{"タイムフリー30・局一覧を取りにいかない", domain.MembershipTimeFree30, &fakeAreaGuide{fail: true}, true, "", false},
-		{"非会員・局一覧を取りにいかない", domain.MembershipFree, &fakeAreaGuide{fail: true}, false, "録音期限を過ぎているので録り直せない", false},
+		{"非会員・局一覧を取りにいかない", domain.MembershipFree, &fakeAreaGuide{fail: true}, false, "録音期限を過ぎているため、録り直せません。", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

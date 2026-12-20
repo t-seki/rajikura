@@ -74,7 +74,7 @@ func (u *UI) protect(next http.Handler) http.Handler {
 		api := isAPIPath(r.URL.Path)
 		if !hostAllowed(r.Host, u.AllowedHosts) {
 			u.log().Warn("許していない Host の要求を断った（名前で開くなら serve の -allowed-hosts に足す）", "host", r.Host, "path", r.URL.Path)
-			msg := fmt.Sprintf("Host %q は許していない。この名前で開くなら、serve の -allowed-hosts に足す", r.Host)
+			msg := fmt.Sprintf("Host %q は許可されていません。このドメイン名で開くには、サーバーの起動の設定で許可する Host に追加してください。", r.Host)
 			if api {
 				writeJSON(w, http.StatusMisdirectedRequest, map[string]string{"error": msg})
 			} else {
@@ -84,7 +84,7 @@ func (u *UI) protect(next http.Handler) http.Handler {
 		}
 		if api {
 			if err := cop.Check(r); err != nil {
-				writeJSON(w, http.StatusForbidden, map[string]string{"error": "ほかのオリジンからの要求は受け付けない"})
+				writeJSON(w, http.StatusForbidden, map[string]string{"error": "ほかのオリジンからの要求は受け付けません。"})
 				return
 			}
 		}
@@ -115,7 +115,7 @@ func (u *UI) checkPassword(w http.ResponseWriter, correct func() bool) (ok, hand
 		secs := int(math.Ceil(l.until.Sub(now).Seconds()))
 		w.Header().Set("Retry-After", strconv.Itoa(secs))
 		writeJSON(w, http.StatusTooManyRequests, map[string]any{
-			"error":       fmt.Sprintf("パスワードを続けて間違えたので、受け付けを止めている。あと %d 秒待つ", secs),
+			"error":       fmt.Sprintf("パスワードを続けて間違えたため、受け付けを止めています。あと %d 秒待ってから、もう一度入力してください。", secs),
 			"retry_after": secs,
 		})
 		return false, true

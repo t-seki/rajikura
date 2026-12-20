@@ -98,7 +98,7 @@ func TestGuideAreas(t *testing.T) {
 	e.call("GET", "/api/guide/areas", "", 502, nil)
 }
 
-// 他のエリアの番組表から、エリアフリーの会員はその局の放送回に 1 回の予約を足せる。ほかの会員種別は番組表に無い放送回として断る。
+// 他のエリアの番組表から、エリアフリーの会員はその局の放送回に 1 回の予約を足せる。ほかの会員種別はこの放送回は番組表にありませんとして断る。
 func TestOnceInOtherArea(t *testing.T) {
 	e, area := newOnceUI(t)
 	area.others = osakaStations()
@@ -110,7 +110,7 @@ func TestOnceInOtherArea(t *testing.T) {
 	m = domain.MembershipFree
 	var bad map[string]string
 	e.call("POST", osPath("単発の番組"), body, 400, &bad)
-	if !strings.Contains(bad["error"], "番組表に無い放送回") {
+	if !strings.Contains(bad["error"], "この放送回は番組表にありません") {
 		t.Fatalf("断る理由 = %v", bad)
 	}
 

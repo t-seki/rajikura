@@ -479,7 +479,7 @@ func moveJobs(ctx context.Context, connect func() (*client.Client, error), args 
 		call:    func(c *client.Client, ctx context.Context, id int64) error { return c.MoveJob(ctx, id, name) },
 		refusal: moveRefusal,
 		notFoundByMessage: func(msg string) string {
-			if msg == "番組が無い" {
+			if msg == "番組が見つかりません。" {
 				return fmt.Sprintf("番組「%s」が無い", name)
 			}
 			return ""
@@ -607,7 +607,7 @@ func retryRefusal(ctx context.Context, c *client.Client, id int64) string {
 // rerecordRefusalByMessage は、自分のエリアの局一覧を取れずに拒まれた（domain.ErrRerecordAreaUnknown）ときのわけを返す
 // （ジョブの状態からは見分けられないので、serve の答えの文で見分ける）。ほかは空。
 func rerecordRefusalByMessage(msg string) string {
-	if strings.HasPrefix(msg, domain.ErrRerecordAreaUnknown.Error()) {
+	if strings.HasPrefix(msg, "自分のエリアの局一覧を取得できないため、いまは録り直せません。") {
 		return "自分のエリアの局一覧を取れないので、いまは録り直せない。後でやり直す"
 	}
 	return ""
