@@ -127,7 +127,7 @@ describe("番組表の URL", () => {
     expect(screen.getByRole("textbox", { name: "番組名・出演者・説明で探す" })).toHaveValue("夜");
     expect(calls).toContain(searchKey("夜"));
 
-    await user.click(screen.getByRole("button", { name: "検索をやめる" }));
+    await user.click(screen.getByRole("button", { name: "検索を解除" }));
     await waitFor(() => expect(here()).toBe("/"));
   });
 
