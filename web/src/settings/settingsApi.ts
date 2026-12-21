@@ -1,5 +1,7 @@
 // 設定の API（internal/server/settings.go）を呼ぶ。キーは config.Patch の JSON のキー（internal/config/config.go）。秘密の値は返らない。
 
+import { ApiError, apiFetch, failureOf } from "../api";
+
 /** 設定の値（GET /api/settings の settings。PATCH の本文も同じ形で、書いた項目だけが変わる）。 */
 export interface SettingsValues {
   library?: string;
@@ -59,23 +61,18 @@ export const secretLabels: Record<string, string> = {
   "radiko.password": "radiko のパスワード",
 };
 
-export class SettingsApiError extends Error {}
+export class SettingsApiError extends ApiError {}
 
-async function call(method: string, body?: unknown): Promise<SettingsView> {
-  const res = await fetch("/api/settings", {
+/** what は、サーバーが理由を返したときの頭の文（「〜できませんでした。」で終わる 1 文）。 */
+async function call(method: string, what: string, body?: unknown): Promise<SettingsView> {
+  const res = await apiFetch("/api/settings", {
     method,
     credentials: "same-origin",
     ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
   if (!res.ok) {
-    let msg = `/api/settings が ${res.status} を返した`;
-    try {
-      const b = (await res.json()) as { error?: string };
-      if (b.error) msg = b.error;
-    } catch {
-      // 本文が JSON でなければ、上の既定の文のまま
-    }
-    throw new SettingsApiError(msg);
+    const { message, detail } = await failureOf(res, what);
+    throw new SettingsApiError(message, detail);
   }
   const v = (await res.json()) as Partial<SettingsView>;
   return {
@@ -88,10 +85,10 @@ async function call(method: string, body?: unknown): Promise<SettingsView> {
   };
 }
 
-export const fetchSettings = () => call("GET");
+export const fetchSettings = () => call("GET", "設定を読み込めませんでした。");
 
 /**
  * 書いた項目だけを変える。誤りがあれば 400 の理由を SettingsApiError で投げ、何も当たらない（会員種別かログイン情報を変える保存で、
  * radiko がログインを拒んだときも 400）。
  */
-export const patchSettings = (patch: SettingsValues) => call("PATCH", patch);
+export const patchSettings = (patch: SettingsValues, what = "設定を保存できませんでした。") => call("PATCH", what, patch);

@@ -121,7 +121,7 @@ describe("SettingsPage", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "設定" })).toBeInTheDocument();
   });
 
-  it("保存先・radiko の会員種別・通知・Jellyfin との連携・バックアップ・詳しい設定・IdP のログイン・Web UI のパスワードの 8 つの区切りを出す", async () => {
+  it("保存先・radiko の会員種別・通知・Jellyfin との連携・バックアップ・詳細設定・IdP のログイン・Web UI のパスワードの 8 つの区切りを出す", async () => {
     mockApi(base);
     renderPage();
     expect(await screen.findByRole("region", { name: "保存先" })).toBeInTheDocument();
@@ -129,7 +129,7 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("region", { name: "通知" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Jellyfin との連携" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "バックアップ" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "詳しい設定" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "詳細設定" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "IdP のログイン" })).toBeInTheDocument();
     // 最後の区切りは、ダイアログではなくフォームをそのまま出し、「保存」は付けない
     const pw = screen.getByRole("region", { name: "Web UI のパスワード" });
@@ -153,7 +153,7 @@ describe("SettingsPage", () => {
       "通知",
       "Jellyfin との連携",
       "バックアップ",
-      "詳しい設定",
+      "詳細設定",
       "IdP のログイン",
       "Web UI のパスワード",
     ]);
@@ -204,7 +204,7 @@ describe("SettingsPage", () => {
     const nav = await screen.findByRole("navigation", { name: "設定の区切り" });
     await screen.findByRole("region", { name: "バックアップ" });
     const current = () => within(nav).getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "location").map((l) => l.textContent);
-    // 一番下: 詳しい設定の頭だけが上の線を越え、IdP とパスワードの頭は下にある
+    // 一番下: 詳細設定の頭だけが上の線を越え、IdP とパスワードの頭は下にある
     placeSections({ library: -2000, membership: -1700, notify: -1300, jellyfin: -900, backup: -500, advanced: 60, idp: 300, password: 480 });
     scrollTo(1300, 1300 + 768);
     scrollNow();
@@ -212,7 +212,7 @@ describe("SettingsPage", () => {
     // 少し戻る（一番下ではない）
     scrollTo(1000, 1300 + 768);
     scrollNow();
-    await waitFor(() => expect(current()).toEqual(["詳しい設定"]));
+    await waitFor(() => expect(current()).toEqual(["詳細設定"]));
   });
 
   it("目次で上の区切りへ進んだ後に、手で一番下まで進めると、最後の区切りが今いる区切りになる", async () => {
@@ -314,15 +314,15 @@ describe("SettingsPage", () => {
     expect(spy.mock.contexts.at(-1)).toBe(screen.getByRole("region", { name: "バックアップ" }));
   });
 
-  it("目次の「詳しい設定」を押すと、畳みを開いて中身へ進む", async () => {
+  it("目次の「詳細設定」を押すと、畳みを開いて中身へ進む", async () => {
     mockApi(base);
     const spy = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
     renderPage();
     const nav = await screen.findByRole("navigation", { name: "設定の区切り" });
     await screen.findByRole("region", { name: "バックアップ" });
-    await userEvent.click(within(nav).getByRole("link", { name: "詳しい設定" }));
+    await userEvent.click(within(nav).getByRole("link", { name: "詳細設定" }));
     expect(window.location.pathname + window.location.hash).toBe("/settings#advanced");
-    await waitFor(() => expect(screen.getByRole("button", { name: "詳しい設定" })).toHaveAttribute("aria-expanded", "true"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "詳細設定" })).toHaveAttribute("aria-expanded", "true"));
     await waitFor(() => expect(spy).toHaveBeenCalled());
     expect((spy.mock.contexts.at(-1) as HTMLElement).id).toBe("advanced");
   });
@@ -341,7 +341,7 @@ describe("SettingsPage", () => {
     window.history.replaceState(null, "", "/settings#advanced");
     const spy = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
     renderPage();
-    await waitFor(() => expect(screen.getByRole("button", { name: "詳しい設定" })).toHaveAttribute("aria-expanded", "true"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "詳細設定" })).toHaveAttribute("aria-expanded", "true"));
     await waitFor(() => expect(spy).toHaveBeenCalled());
     expect((spy.mock.contexts.at(-1) as HTMLElement).id).toBe("advanced");
   });
@@ -462,10 +462,10 @@ describe("SettingsPage", () => {
     const spy = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
     renderPage();
     await screen.findByRole("region", { name: "バックアップ" });
-    expect(screen.getByRole("button", { name: "詳しい設定" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "詳細設定" })).toHaveAttribute("aria-expanded", "false");
     window.history.replaceState(null, "", "/settings#advanced");
     window.dispatchEvent(new PopStateEvent("popstate"));
-    await waitFor(() => expect(screen.getByRole("button", { name: "詳しい設定" })).toHaveAttribute("aria-expanded", "true"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "詳細設定" })).toHaveAttribute("aria-expanded", "true"));
     await waitFor(() => expect(spy).toHaveBeenCalled());
     expect((spy.mock.contexts.at(-1) as HTMLElement).id).toBe("advanced");
   });
@@ -498,7 +498,7 @@ describe("SettingsPage", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
     await new Promise((r) => setTimeout(r, 400));
     expect(spy).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "詳しい設定" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "詳細設定" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("目次のリンクを押したときに進む処理は 1 回だけ走る（後から hashchange・popstate が来ても）", async () => {
@@ -531,7 +531,7 @@ describe("SettingsPage", () => {
       membership: "double",
       radiko: { mail: "me@example.com", password: "pass" },
     });
-    expect(await screen.findByText("radiko の会員種別を保存した")).toBeInTheDocument();
+    expect(await screen.findByText("radiko の会員種別を保存しました")).toBeInTheDocument();
     expect(within(region).getByLabelText("radiko のパスワード")).toHaveValue("");
   });
 
@@ -546,7 +546,7 @@ describe("SettingsPage", () => {
     expect(within(region).getByLabelText("radiko のメールアドレス")).toHaveValue("me@example.com");
     const password = within(region).getByLabelText("radiko のパスワード");
     expect(password).toHaveValue("");
-    expect(password).toHaveAttribute("placeholder", "設定済み（変えるときだけ入れる）");
+    expect(password).toHaveAttribute("placeholder", "設定済み（変更するときだけ入力してください）");
     await userEvent.click(within(region).getByRole("button", { name: "保存" }));
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ membership: "areafree", radiko: { mail: "me@example.com" } });
   });
@@ -559,8 +559,8 @@ describe("SettingsPage", () => {
       secrets: { ...base.secrets, "radiko.password": { set: true, unreadable: false } },
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "radiko のパスワードを消す" }));
-    expect(confirm.mock.calls[0][0]).toContain("非会員にして消します");
+    await userEvent.click(await screen.findByRole("button", { name: "radiko のパスワードを削除" }));
+    expect(confirm.mock.calls[0][0]).toContain("非会員にして削除します");
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ membership: "free", radiko: { password: "" } });
   });
 
@@ -597,14 +597,14 @@ describe("SettingsPage", () => {
     expect(within(region).queryByRole("status")).toBeNull();
   });
 
-  it("radiko に届かずログインを確かめられなかったら（unchecked）、保存したうえでオレンジの警告を出す", async () => {
+  it("radiko に接続できずログインを確認できなかったら（unchecked）、保存したうえでオレンジの警告を出す", async () => {
     mockApi(base, () => ({ status: 200, body: { ...base, radiko_login: "unchecked" } }));
     renderPage();
     const region = await saveMembership();
-    expect(await screen.findByText("radiko の会員種別を保存した")).toBeInTheDocument();
+    expect(await screen.findByText("radiko の会員種別を保存しました")).toBeInTheDocument();
     const warning = await within(region).findByRole("status");
-    expect(warning).toHaveTextContent("radiko に届かず");
-    expect(warning).toHaveTextContent("次に録音・番組表で radiko の認証が要るとき");
+    expect(warning).toHaveTextContent("radiko に接続できず");
+    expect(warning).toHaveTextContent("次に radiko の認証が必要になったとき");
     expect(within(region).queryByRole("alert")).toBeNull();
   });
 
@@ -613,15 +613,15 @@ describe("SettingsPage", () => {
     renderPage();
     const region = await saveMembership();
     const warning = await within(region).findByRole("status");
-    expect(warning).toHaveTextContent("食い違う");
-    expect(warning).toHaveTextContent("会員種別と radiko の契約を確かめる");
+    expect(warning).toHaveTextContent("一致しません");
+    expect(warning).toHaveTextContent("会員種別と radiko の契約を確かめてください");
   });
 
   it("ログインが通ったら（ok）、警告は出さない", async () => {
     mockApi(base, () => ({ status: 200, body: { ...base, radiko_login: "ok" } }));
     renderPage();
     const region = await saveMembership();
-    expect(await screen.findByText("radiko の会員種別を保存した")).toBeInTheDocument();
+    expect(await screen.findByText("radiko の会員種別を保存しました")).toBeInTheDocument();
     expect(within(region).queryByRole("status")).toBeNull();
     expect(within(region).queryByRole("alert")).toBeNull();
   });
@@ -636,7 +636,7 @@ describe("SettingsPage", () => {
     await userEvent.click(within(screen.getByRole("region", { name: "保存先" })).getByRole("button", { name: "保存" }));
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ library: "/music" });
     expect(onChanged).toHaveBeenCalled();
-    expect(await screen.findByText("保存先を保存した")).toBeInTheDocument();
+    expect(await screen.findByText("保存先を保存しました")).toBeInTheDocument();
   });
 
   it("保存に失敗したら、400 の理由を画面に出す", async () => {
@@ -668,7 +668,7 @@ describe("SettingsPage", () => {
   it("今の通知先が使っている秘密を消すときは、確かめで通知先を「なし」にすると伝え、通知先も一緒に送る（確かめに答えたときだけ）", async () => {
     const calls = mockApi(base);
     renderPage();
-    const del = await screen.findByRole("button", { name: "Discord の Webhook の URLを消す" });
+    const del = await screen.findByRole("button", { name: "Discord の Webhook の URLを削除" });
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
     await userEvent.click(del);
     expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(0);
@@ -686,7 +686,7 @@ describe("SettingsPage", () => {
     });
     renderPage();
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    await userEvent.click(await screen.findByRole("button", { name: "SMTP のパスワードを消す" }));
+    await userEvent.click(await screen.findByRole("button", { name: "SMTP のパスワードを削除" }));
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ notify: { channel: "none", smtp: { password: "" } } });
   });
 
@@ -697,7 +697,7 @@ describe("SettingsPage", () => {
     await userEvent.click(await screen.findByRole("combobox", { name: "通知先" }));
     await userEvent.click(await screen.findByRole("option", { name: "Slack", hidden: true }));
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    await userEvent.click(await screen.findByRole("button", { name: "Slack の Webhook の URLを消す" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Slack の Webhook の URLを削除" }));
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ notify: { slack_webhook: "" } });
   });
 
@@ -709,8 +709,8 @@ describe("SettingsPage", () => {
     });
     renderPage();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    await userEvent.click(await screen.findByRole("button", { name: "Jellyfin の API キーを消す" }));
-    expect(confirm.mock.calls[0][0]).toContain("Jellyfin との連携をやめて");
+    await userEvent.click(await screen.findByRole("button", { name: "Jellyfin の API キーを削除" }));
+    expect(confirm.mock.calls[0][0]).toContain("Jellyfin との連携を解除して");
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ jellyfin: { url: "", library: "", api_key: "" } });
   });
 
@@ -719,7 +719,7 @@ describe("SettingsPage", () => {
     renderPage();
     await userEvent.click(await screen.findByRole("switch", { name: "Jellyfin と連携する" }));
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    await userEvent.click(screen.getByRole("button", { name: "Jellyfin の API キーを消す" }));
+    await userEvent.click(screen.getByRole("button", { name: "Jellyfin の API キーを削除" }));
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ jellyfin: { api_key: "" } });
   });
 
@@ -727,7 +727,7 @@ describe("SettingsPage", () => {
     mockApi(base, () => ({ status: 400, body: { error: "消せない" } }));
     renderPage();
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    await userEvent.click(await screen.findByRole("button", { name: "Discord の Webhook の URLを消す" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Discord の Webhook の URLを削除" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("消せない");
   });
 
@@ -743,7 +743,7 @@ describe("SettingsPage", () => {
     );
     void calls;
     await userEvent.click(within(screen.getByRole("region", { name: "保存先" })).getByRole("button", { name: "保存" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("保存先を保存できなかった。通信を確かめてほしい");
+    expect(await screen.findByRole("alert")).toHaveTextContent("保存先を保存できませんでした。通信を確かめてください。");
   });
 
   it("最初の設定を読めなかったら、その理由を出す", async () => {
@@ -767,7 +767,7 @@ describe("SettingsPage", () => {
       unreadable_secrets: ["notify.discord_webhook"],
     });
     renderPage();
-    expect(await screen.findByText("復号できないので、未設定として扱っている")).toBeInTheDocument();
+    expect(await screen.findByText("保存してある値を読み取れないため、未設定として扱っています。")).toBeInTheDocument();
   });
 
   it("通知先をメールにすると SMTP の欄を出し、送るときに宛先を分ける", async () => {
@@ -803,35 +803,35 @@ describe("SettingsPage", () => {
     expect(screen.getByLabelText("Jellyfin の URL")).toBeInTheDocument();
   });
 
-  it("詳しい設定で、チャプターを入れるか（chapters）を切り替えて送れる", async () => {
+  it("詳細設定で、チャプターを入れるか（chapters）を切り替えて送れる", async () => {
     const calls = mockApi(base);
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "詳しい設定" }));
+    await userEvent.click(await screen.findByRole("button", { name: "詳細設定" }));
     // Collapse は開き始めるまで中身を隠している（React の Activity）ので、見えるようになるのを待ってから押す。
     // Switch の label は説明の文も含むので、前方一致で探す。
     const sw = await screen.findByLabelText(/^タイムフリーの録音にチャプターを入れる/);
     await waitFor(() => expect(sw).toBeVisible());
     expect(sw).toBeChecked();
     await userEvent.click(sw);
-    const region = screen.getByRole("region", { name: "詳しい設定" });
+    const region = screen.getByRole("region", { name: "詳細設定" });
     await userEvent.click(region.querySelector("button")!);
     expect(calls.find((c) => c.method === "PATCH")!.body).toMatchObject({ chapters: false });
   });
 
-  it("詳しい設定は畳んであり、開くと keyword_max_pending などを送れる。番組表のキャッシュは再起動が要ると出す", async () => {
+  it("詳細設定は畳んであり、開くと keyword_max_pending などを送れる。番組表のキャッシュは再起動が要ると出す", async () => {
     const calls = mockApi(base);
     renderPage();
-    const toggle = await screen.findByRole("button", { name: "詳しい設定" });
+    const toggle = await screen.findByRole("button", { name: "詳細設定" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("保存しても、serve を再起動するまで効かない")).toBeInTheDocument();
+    expect(screen.getByText("保存しても、サーバーを再起動するまで効きません。")).toBeInTheDocument();
     const kw = screen.getByLabelText("キーワードごとの、録音を終えていない放送回の上限");
     // Collapse は開き始めるまで中身を隠している（React の Activity）ので、見えるようになるのを待ってから打つ。
     await waitFor(() => expect(kw).toBeVisible());
     await userEvent.clear(kw);
     await userEvent.type(kw, "5");
-    const region = screen.getByRole("region", { name: "詳しい設定" });
+    const region = screen.getByRole("region", { name: "詳細設定" });
     await userEvent.click(region.querySelector("button")!);
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({
       muxer: "ffmpeg",
@@ -893,7 +893,7 @@ describe("SettingsPage のバックアップ", () => {
     mockBackupApi();
     renderPage();
     const region = await screen.findByRole("region", { name: "バックアップ" });
-    expect(region).toHaveTextContent("この PC にファイルとして保存する。秘密の鍵は含まない");
+    expect(region).toHaveTextContent("この PC にファイルとして保存します。秘密の鍵は含みません。");
     expect(screen.getByRole("button", { name: "ダウンロード" })).toBeInTheDocument();
   });
 
@@ -902,7 +902,7 @@ describe("SettingsPage のバックアップ", () => {
     const saved = captureDownloads();
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "ダウンロード" }));
-    expect(await screen.findByText("バックアップ（rajikura-20261018-120405.db）をダウンロードした")).toBeInTheDocument();
+    expect(await screen.findByText("バックアップ（rajikura-20261018-120405.db）をダウンロードしました")).toBeInTheDocument();
     expect(urls).toContain("/api/backup");
     expect(saved).toHaveLength(1);
     expect(saved[0].name).toBe("rajikura-20261018-120405.db");
@@ -926,12 +926,12 @@ describe("SettingsPage のバックアップ", () => {
     captureDownloads();
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "ダウンロード" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("バックアップをダウンロードできなかった。通信を確かめてほしい");
+    expect(await screen.findByRole("alert")).toHaveTextContent("バックアップをダウンロードできませんでした。通信を確かめてください。");
   });
 });
 
 describe("SettingsPage の自動のバックアップ", () => {
-  it("取る先と残す数を出し、最後に自動で取れた日時を出す（取れていなければ、まだ取れていないと出す）", async () => {
+  it("取る先と残す数を出し、最後に自動で取れた日時を出す（取れていなければ、まだ取れていませんと出す）", async () => {
     mockApi({ ...base, last_backup_at: "2026-10-18T03:05:00Z" });
     renderPage();
     const region = await screen.findByRole("region", { name: "バックアップ" });
@@ -940,11 +940,11 @@ describe("SettingsPage の自動のバックアップ", () => {
     expect(region).toHaveTextContent("最後に自動で取れた日時: 10/18(日) 12:05");
   });
 
-  it("まだ取れていなければ「まだ取れていない」と出す", async () => {
+  it("まだ取れていなければ「まだ取れていません」と出す", async () => {
     mockApi(base);
     renderPage();
     const region = await screen.findByRole("region", { name: "バックアップ" });
-    expect(region).toHaveTextContent("最後に自動で取れた日時: まだ取れていない");
+    expect(region).toHaveTextContent("最後に自動で取れた日時: まだ取れていません");
   });
 
   it("取る先と残す数を変えて保存すると、backup_dir と backup_keep を送る", async () => {
@@ -960,7 +960,7 @@ describe("SettingsPage の自動のバックアップ", () => {
     await userEvent.click(within(region).getByRole("button", { name: "保存" }));
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ backup_dir: "/mnt/backups", backup_keep: 3 });
     expect(onChanged).toHaveBeenCalled();
-    expect(await screen.findByText("バックアップの設定を保存した")).toBeInTheDocument();
+    expect(await screen.findByText("バックアップの設定を保存しました")).toBeInTheDocument();
   });
 
   it("取る先を空にして保存すると、空の backup_dir を送る（自動では取らない）", async () => {
@@ -991,7 +991,7 @@ describe("SettingsPage の自動のバックアップ", () => {
       }),
     );
     await userEvent.click(within(region).getByRole("button", { name: "保存" }));
-    expect(await within(region).findByRole("alert")).toHaveTextContent("バックアップの設定を保存できなかった。通信を確かめてほしい");
+    expect(await within(region).findByRole("alert")).toHaveTextContent("バックアップの設定を保存できませんでした。通信を確かめてください。");
   });
 });
 
@@ -1344,13 +1344,13 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
 describe("SettingsPage のテスト通知", () => {
   const sentBody = { sent: true, sentAt: "2026-10-15T04:00:00Z", notification: { id: 3, kind: "test", message: "", createdAt: "2026-10-15T04:00:00Z", failed: false, read: true } };
 
-  it("「通知」の区切りの、通知先の欄の下に、ボタンと「保存した通知先に送る」を出す", async () => {
+  it("「通知」の区切りの、通知先の欄の下に、ボタンと「保存した通知先に送ります。」を出す", async () => {
     mockApi(base);
     renderPage();
     const region = await screen.findByRole("region", { name: "通知" });
     const select = within(region).getByRole("combobox", { name: "通知先" });
     const button = within(region).getByRole("button", { name: "テスト通知を送る" });
-    expect(within(region).getByText("保存した通知先に送る")).toBeInTheDocument();
+    expect(within(region).getByText("保存した通知先に送ります。")).toBeInTheDocument();
     expect(select.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -1369,9 +1369,9 @@ describe("SettingsPage のテスト通知", () => {
     renderPage(vi.fn(), onTestSent);
     const region = await screen.findByRole("region", { name: "通知" });
     await userEvent.click(within(region).getByRole("button", { name: "テスト通知を送る" }));
-    expect(await within(region).findByRole("button", { name: "送っている…" })).toBeDisabled();
+    expect(await within(region).findByRole("button", { name: "送っています…" })).toBeDisabled();
     release();
-    expect(await within(region).findByText("送れた（10/15(木) 13:00）。通知先に届いたかを確かめて。")).toBeInTheDocument();
+    expect(await within(region).findByText("送りました（10/15(木) 13:00）。通知先に届いたかを確かめてください。")).toBeInTheDocument();
     expect(within(region).getByRole("button", { name: "テスト通知を送る" })).toBeEnabled();
     expect(calls.filter((c) => c.method === "POST /api/notifications/test")).toHaveLength(1);
     expect(onTestSent).toHaveBeenCalledTimes(1);
@@ -1383,7 +1383,7 @@ describe("SettingsPage のテスト通知", () => {
     renderPage(vi.fn(), onTestSent);
     const region = await screen.findByRole("region", { name: "通知" });
     await userEvent.click(within(region).getByRole("button", { name: "テスト通知を送る" }));
-    expect(await within(region).findByRole("alert")).toHaveTextContent("送れなかった: slack: 状態 404 が返った");
+    expect(await within(region).findByRole("alert")).toHaveTextContent(`送れませんでした。通知先の設定を確かめてください。slack: 状態 404 が返った`);
     expect(onTestSent).toHaveBeenCalledTimes(1);
   });
 
@@ -1396,12 +1396,12 @@ describe("SettingsPage のテスト通知", () => {
     renderPage(vi.fn(), onTestSent);
     const region = await screen.findByRole("region", { name: "通知" });
     await userEvent.click(within(region).getByRole("button", { name: "テスト通知を送る" }));
-    expect(await within(region).findByRole("alert")).toHaveTextContent(`送れなかった: ${error}`);
+    expect(await within(region).findByRole("alert")).toHaveTextContent(`送れませんでした。通知先の設定を確かめてください。${error}`);
     expect(within(region).getByRole("button", { name: "テスト通知を送る" })).toBeEnabled();
     expect(onTestSent).not.toHaveBeenCalled();
   });
 
-  it("例外のメッセージが空でも、「送れなかった: 」だけにしない", async () => {
+  it("例外のメッセージが空でも、見出しの文だけにせず、原因は不明ですと添える", async () => {
     mockApi(base);
     const f = globalThis.fetch as unknown as (url: string, init?: RequestInit) => Promise<Response>;
     vi.stubGlobal(
@@ -1414,16 +1414,16 @@ describe("SettingsPage のテスト通知", () => {
     renderPage();
     const region = await screen.findByRole("region", { name: "通知" });
     await userEvent.click(within(region).getByRole("button", { name: "テスト通知を送る" }));
-    expect(await within(region).findByRole("alert")).toHaveTextContent("送れなかった: 原因は分からない");
+    expect(await within(region).findByRole("alert")).toHaveTextContent("送れませんでした。通知先の設定を確かめてください。原因は不明です。");
   });
 
-  it("通知先なしの結果（noChannel）は「履歴に入れた」と出す", async () => {
+  it("通知先なしの結果（noChannel）は「履歴に追加しました」と出す", async () => {
     mockApi(base, undefined, undefined, undefined, () => ({ status: 200, body: { sent: false, noChannel: true, notification: {} } }));
     const onTestSent = vi.fn();
     renderPage(vi.fn(), onTestSent);
     const region = await screen.findByRole("region", { name: "通知" });
     await userEvent.click(within(region).getByRole("button", { name: "テスト通知を送る" }));
-    expect(await within(region).findByRole("status")).toHaveTextContent("履歴に入れた。トレイには 1 分以内に届く。");
+    expect(await within(region).findByRole("status")).toHaveTextContent("履歴に追加しました。トレイには 1 分以内に届きます。");
     expect(within(region).queryByRole("alert")).toBeNull();
     expect(onTestSent).toHaveBeenCalledTimes(1);
   });
@@ -1435,7 +1435,7 @@ describe("SettingsPage のテスト通知", () => {
     await userEvent.click(within(region).getByRole("combobox", { name: "通知先" }));
     await userEvent.click(await screen.findByRole("option", { name: "Slack", hidden: true }));
     await userEvent.click(within(region).getByRole("button", { name: "テスト通知を送る" }));
-    await within(region).findByText(/送れた/);
+    await within(region).findByText(/送りました/);
     expect(calls.filter((c) => !c.method.startsWith("GET"))).toEqual([{ method: "POST /api/notifications/test", body: undefined }]);
   });
 });

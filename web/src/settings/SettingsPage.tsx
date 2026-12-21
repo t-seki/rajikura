@@ -17,7 +17,7 @@ const tocItems = [
   { id: "notify", title: "通知" },
   { id: "jellyfin", title: "Jellyfin との連携" },
   { id: "backup", title: "バックアップ" },
-  { id: "advanced", title: "詳しい設定" },
+  { id: "advanced", title: "詳細設定" },
   { id: "idp", title: "IdP のログイン" },
   { id: "password", title: "Web UI のパスワード" },
 ];
@@ -33,7 +33,7 @@ function hashId(): string | null {
   return tocItems.some((t) => t.id === id) ? id : null;
 }
 
-// 設定の画面。区切りは「保存先」「radiko の会員種別」「通知」「Jellyfin との連携」「バックアップ」「詳しい設定」「IdP のログイン」「Web UI のパスワード」。「IdP のログイン」は IdpSection（設定の API ではなく IdP の専用の口を使い、区切りの中で保存する）。「Web UI のパスワード」は ChangePasswordForm をそのまま出し、「保存」は付けない（フォームのボタンで送る）。ほかの区切りは区切りごとに保存し、
+// 設定の画面。区切りは「保存先」「radiko の会員種別」「通知」「Jellyfin との連携」「バックアップ」「詳細設定」「IdP のログイン」「Web UI のパスワード」。「IdP のログイン」は IdpSection（設定の API ではなく IdP の専用の口を使い、区切りの中で保存する）。「Web UI のパスワード」は ChangePasswordForm をそのまま出し、「保存」は付けない（フォームのボタンで送る）。ほかの区切りは区切りごとに保存し、
 // 保存したらすぐに効く（番組表のキャッシュの大きさだけは、serve の再起動まで効かない）。「radiko の会員種別」は会員種別と、
 // 非会員でないときの radiko のログインに使うログイン情報（メールアドレスとパスワード）を保存する。「バックアップ」は自動のバックアップの取る先と残す数を保存し、最後に自動で取れた日時を出す。DB の写しをダウンロードもさせる。
 // 秘密の欄は値を返さない。空のまま保存したら変えず、「消す」を押したときだけ空の文字列を送る。
@@ -43,7 +43,7 @@ export function SettingsPage({ onChanged, onTestSent }: { onChanged: (view: Sett
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchSettings().then(setView, (e) => setError(e instanceof Error ? e.message : "設定を読めなかった"));
+    fetchSettings().then(setView, (e) => setError(e instanceof Error ? e.message : "設定を読み込めませんでした。通信を確かめてください。"));
   }, []);
 
   // 今いる区切り。画面の上の方（ヘッダーの下）に見えている区切り。区切りへ進んだとき（目次のリンク・URL のハッシュ・戻る・進む）は、進んだ区切り。
@@ -78,7 +78,7 @@ export function SettingsPage({ onChanged, onTestSent }: { onChanged: (view: Sett
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [idpLoaded, setIdpLoaded] = useState(false);
   const markIdpLoaded = useCallback(() => setIdpLoaded(true), []);
-  // 「詳しい設定」の畳みが開いた後にもう一度進むタイマー。次に進むときと、画面を閉じるときに止める。
+  // 「詳細設定」の畳みが開いた後にもう一度進むタイマー。次に進むときと、画面を閉じるときに止める。
   const again = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(again.current), []);
   useEffect(() => {
@@ -266,12 +266,12 @@ function useSaver(onChanged: (view: SettingsView) => void, what: string) {
     setBusy(true);
     setError(null);
     try {
-      const v = await patchSettings(patch);
+      const v = await patchSettings(patch, `${what}を保存できませんでした。`);
       onChanged(v);
-      notifySuccess(`${what}を保存した`);
+      notifySuccess(`${what}を保存しました`);
       return v;
     } catch (e) {
-      setError(e instanceof SettingsApiError ? e.message : `${what}を保存できなかった。通信を確かめてほしい`);
+      setError(e instanceof SettingsApiError ? e.message : `${what}を保存できませんでした。通信を確かめてください。`);
       return null;
     } finally {
       setBusy(false);
@@ -347,14 +347,14 @@ function SecretField({
         label={label}
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
-        placeholder={unreadable ? "復号できない。入れ直して" : state?.set ? "設定済み（変えるときだけ入れる）" : "未設定"}
-        description={unreadable ? "復号できないので、未設定として扱っている" : state?.set ? "設定済み" : "未設定"}
+        placeholder={unreadable ? "読み取れません。もう一度入力してください" : state?.set ? "設定済み（変更するときだけ入力してください）" : "未設定"}
+        description={unreadable ? "保存してある値を読み取れないため、未設定として扱っています。" : state?.set ? "設定済み" : "未設定"}
         autoComplete="off"
         style={{ flex: 1 }}
       />
       {state?.set && (
-        <Button variant="default" color="red" onClick={onClear} disabled={busy} aria-label={`${label}を消す`}>
-          消す
+        <Button variant="default" color="red" onClick={onClear} disabled={busy} aria-label={`${label}を削除`}>
+          削除
         </Button>
       )}
     </Group>
@@ -403,7 +403,7 @@ function LibrarySection({ view, onChanged }: SectionProps) {
     <Section
       id="library"
       title="保存先"
-      hint="録音したファイルを置くフォルダ（絶対パス）。保存するときに、フォルダを作り、書けることを確かめる。決めるまで、録音は待たされる。"
+      hint="録音したファイルを置くフォルダ（絶対パス）です。決めるまで、録音は待機します。"
       error={error}
     >
       <FolderField label="保存先のフォルダ" value={library} onChange={setLibrary} placeholder="/library" />
@@ -426,9 +426,9 @@ const membershipOptions = [
 // 保存の時点の radiko のログインの結果（radiko_login）ごとの、保存したことと並べて出す警告（ADR 0034）。ok と null は出さない。
 const radikoLoginWarnings: Record<string, string> = {
   unchecked:
-    "保存したが、radiko に届かず、ログインできるかを確かめられなかった。次に録音・番組表で radiko の認証が要るときに radiko にログインする（拒まれたら通知で知らせる）。",
+    "保存しましたが、radiko に接続できず、ログインできるかは確認できませんでした。次に radiko の認証が必要になったときにログインを試し、拒まれたら通知します。",
   mismatch:
-    "保存した。radiko のログインは通ったが、radiko の応答のエリアフリーの値が、選んだ会員種別と食い違う。会員種別と radiko の契約を確かめる。",
+    "保存しました。radiko にはログインできましたが、エリアフリーの契約の状態が、選んだ会員種別と一致しません。会員種別と radiko の契約を確かめてください。",
 };
 
 // 会員種別と、radiko のログインに使うログイン情報。非会員でないときだけ、ログイン情報の欄を出す（そろっていなければサーバーが断る）。
@@ -461,8 +461,8 @@ function MembershipSection({ view, onChanged }: SectionProps) {
   async function clearPassword() {
     const inUse = (view.settings.membership ?? "free") !== "free";
     const msg = inUse
-      ? `${secretLabels["radiko.password"]}を消しますか。会員種別がログイン情報を使っているので、会員種別を非会員にして消します。`
-      : `${secretLabels["radiko.password"]}を消しますか。`;
+      ? `${secretLabels["radiko.password"]}を削除しますか。会員種別がログイン情報を使っているため、会員種別を非会員にして削除します。`
+      : `${secretLabels["radiko.password"]}を削除しますか。`;
     if (!window.confirm(msg)) return;
     if (await save(inUse ? { membership: "free", radiko: { password: "" } } : { radiko: { password: "" } })) {
       if (inUse) setMembership("free");
@@ -473,7 +473,7 @@ function MembershipSection({ view, onChanged }: SectionProps) {
     <Section
       id="membership"
       title="radiko の会員種別"
-      hint="radiko と契約している会員種別。非会員でなければ、radiko のアカウントのメールアドレスとパスワードで radiko にログインして録る。保存するときに radiko にログインを試し、拒まれたら保存しない。録っている間に radiko にログインを拒まれたら、非会員として録り、通知で知らせる。"
+      hint="radiko と契約している会員種別です。非会員以外では、radiko のメールアドレスとパスワードでログインして録音します。"
       error={error}
       warning={warning}
     >
@@ -529,7 +529,7 @@ function TestNotification({ onSent }: { onSent?: () => void }) {
       );
       onSent?.();
     } catch (e) {
-      setResult({ sent: false, error: (e instanceof Error && e.message) || "原因は分からない" });
+      setResult({ sent: false, error: (e instanceof Error && e.message) || "原因は不明です。" });
     } finally {
       setSending(false);
     }
@@ -539,23 +539,28 @@ function TestNotification({ onSent }: { onSent?: () => void }) {
     <Stack gap="xs">
       <Group>
         <Button variant="default" onClick={send} disabled={sending}>
-          {sending ? "送っている…" : "テスト通知を送る"}
+          {sending ? "送っています…" : "テスト通知を送る"}
         </Button>
-        <Text size="sm">保存した通知先に送る</Text>
+        <Text size="sm">保存した通知先に送ります。</Text>
       </Group>
       {result && "noChannel" in result && (
         <Alert color="blue" role="status">
-          履歴に入れた。トレイには 1 分以内に届く。
+          履歴に追加しました。トレイには 1 分以内に届きます。
         </Alert>
       )}
       {result && "sent" in result && result.sent && (
         <Alert color="green" role="status">
-          送れた（{formatDateTime(result.at)}）。通知先に届いたかを確かめて。
+          送りました（{formatDateTime(result.at)}）。通知先に届いたかを確かめてください。
         </Alert>
       )}
       {result && "sent" in result && !result.sent && (
         <Alert color="red" role="alert">
-          送れなかった: {result.error}
+          送れませんでした。通知先の設定を確かめてください。
+          {result.error !== "" && (
+            <Text size="xs" c="dimmed">
+              {result.error}
+            </Text>
+          )}
         </Alert>
       )}
     </Stack>
@@ -602,8 +607,8 @@ function NotifySection({ view, onChanged, onTestSent }: SectionProps & { onTestS
   async function clearSecret(name: string, usedBy: string, secret: NonNullable<SettingsValues["notify"]>) {
     const inUse = n?.channel === usedBy;
     const msg = inUse
-      ? `${secretLabels[name]}を消しますか。今の通知先がこの秘密を使っているので、通知先を「なし」にして消します。`
-      : `${secretLabels[name]}を消しますか。`;
+      ? `${secretLabels[name]}を削除しますか。今の通知先が使っているため、通知先を「なし」にして削除します。`
+      : `${secretLabels[name]}を削除しますか。`;
     if (!window.confirm(msg)) return;
     if (await save({ notify: inUse ? { channel: "none", ...secret } : secret })) {
       if (inUse) setChannel("none");
@@ -611,7 +616,7 @@ function NotifySection({ view, onChanged, onTestSent }: SectionProps & { onTestS
   }
 
   return (
-    <Section id="notify" title="通知" hint="録音の結果などの通知を送る先。通知は、どの通知先でも履歴には残る。" error={error}>
+    <Section id="notify" title="通知" hint="録音の結果などを通知する先です。通知は、通知先に関わらず履歴に残ります。" error={error}>
       <Select label="通知先" data={channelOptions} value={channel} onChange={(v) => v && setChannel(v)} allowDeselect={false} />
       <TestNotification onSent={onTestSent} />
       <Switch label="録音済みの通知を送る" checked={success} onChange={(e) => setSuccess(e.currentTarget.checked)} />
@@ -651,7 +656,7 @@ function NotifySection({ view, onChanged, onTestSent }: SectionProps & { onTestS
           <TextInput label="送り元のアドレス" value={from} onChange={(e) => setFrom(e.currentTarget.value)} />
           <Textarea
             label="宛先のアドレス"
-            description="複数なら、改行かカンマで区切る"
+            description="複数の場合は、改行かカンマで区切ります。"
             value={to}
             onChange={(e) => setTo(e.currentTarget.value)}
             rows={2}
@@ -687,7 +692,7 @@ function JellyfinSection({ view, onChanged }: SectionProps) {
     <Section
       id="jellyfin"
       title="Jellyfin との連携"
-      hint="任意。使うと、録音を保存するたびに、指定したライブラリだけを Jellyfin に再スキャンさせる。"
+      hint="任意の設定です。使うと、録音を保存するたびに、指定したライブラリの再スキャンを Jellyfin に頼みます。"
       error={error}
     >
       <Switch label="Jellyfin と連携する" checked={enabled} onChange={(e) => setEnabled(e.currentTarget.checked)} />
@@ -704,8 +709,8 @@ function JellyfinSection({ view, onChanged }: SectionProps) {
               // 保存してある連携（URL がある）は API キーが要るので、連携をやめて消す。連携を使っていなければ、API キーだけを消す
               const inUse = (j?.url ?? "") !== "";
               const msg = inUse
-                ? `${secretLabels["jellyfin.api_key"]}を消しますか。連携が API キーを使っているので、Jellyfin との連携をやめて消します。`
-                : `${secretLabels["jellyfin.api_key"]}を消しますか。`;
+                ? `${secretLabels["jellyfin.api_key"]}を削除しますか。連携が API キーを使っているため、Jellyfin との連携を解除して削除します。`
+                : `${secretLabels["jellyfin.api_key"]}を削除しますか。`;
               if (!window.confirm(msg)) return;
               if (await save({ jellyfin: inUse ? { url: "", library: "", api_key: "" } : { api_key: "" } }) && inUse) {
                 setEnabled(false);
@@ -741,9 +746,9 @@ function BackupSection({ view, onChanged }: SectionProps) {
     setDownloadError(null);
     try {
       const name = await downloadBackup();
-      notifySuccess(`バックアップ（${name}）をダウンロードした`);
+      notifySuccess(`バックアップ（${name}）をダウンロードしました`);
     } catch (e) {
-      setDownloadError(e instanceof BackupApiError ? e.message : "バックアップをダウンロードできなかった。通信を確かめてほしい");
+      setDownloadError(e instanceof BackupApiError ? e.message : "バックアップをダウンロードできませんでした。通信を確かめてください。");
     } finally {
       setBusy(false);
     }
@@ -753,19 +758,19 @@ function BackupSection({ view, onChanged }: SectionProps) {
     <Section
       id="backup"
       title="バックアップ"
-      hint="動いたまま取る DB の写し。番組・設定・ジョブの記録などを含み、ログインのセッションは含まない。戻すときは、serve を止めてデータのフォルダの DB をこれで置き換える。"
+      hint="動かしたまま取る DB の写しです。番組・設定・ジョブの記録などを含みます。戻すときは、サーバーを止めて、データのフォルダの DB を置き換えてください。"
       error={error}
     >
       <FolderField
         label="自動のバックアップを取る先のフォルダ"
-        description="絶対パス。空なら自動では取らない。保存するときに、フォルダを作り、書けることを確かめる。1 時間ごとに見て、前に取ってから 24 時間が過ぎていれば取る"
+        description="絶対パスで指定します。空の場合は自動で取らず、設定すると 24 時間ごとに取ります。"
         value={dir}
         onChange={setDir}
         placeholder="/backups"
       />
-      <NumberInput label="残す数" description="取る先に、新しいものからこの数だけ残す（1 以上）" value={keep} onChange={setKeep} min={1} hideControls />
+      <NumberInput label="残す数" description="新しいものからこの数だけ残します（1 以上）。" value={keep} onChange={setKeep} min={1} hideControls />
       <Text size="sm">
-        最後に自動で取れた日時: {view.last_backup_at ? formatDateTime(view.last_backup_at) : "まだ取れていない"}
+        最後に自動で取れた日時: {view.last_backup_at ? formatDateTime(view.last_backup_at) : "まだ取れていません"}
       </Text>
       <Group>
         <Button
@@ -780,7 +785,7 @@ function BackupSection({ view, onChanged }: SectionProps) {
         <Button onClick={download} loading={busy}>
           ダウンロード
         </Button>
-        <Text size="sm">この PC にファイルとして保存する。秘密の鍵は含まない</Text>
+        <Text size="sm">この PC にファイルとして保存します。秘密の鍵は含みません。</Text>
       </Group>
     </Section>
   );
@@ -796,35 +801,38 @@ function AdvancedSection({ view, onChanged, open, setOpen }: SectionProps & { op
   const [maxAttempts, setMaxAttempts] = useState<number | string>(s.max_attempts_free ?? 10);
   const [keywordMax, setKeywordMax] = useState<number | string>(s.keyword_max_pending ?? 10);
   const [cacheMB, setCacheMB] = useState<number | string>(s.radiko?.program_cache_mb ?? 64);
-  const { busy, error, save } = useSaver(onChanged, "詳しい設定");
+  const { busy, error, save } = useSaver(onChanged, "詳細設定");
 
   return (
     <Stack gap="xs">
       <Group>
         <Button variant="subtle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          詳しい設定
+          詳細設定
         </Button>
       </Group>
       <Collapse expanded={open}>
-        <Section id="advanced" title="詳しい設定" error={error}>
+        <Section id="advanced" title="詳細設定" error={error}>
           <Select
-            label="m4a への格納"
-            description="builtin が既定で、ffmpeg・ffprobe を使わない。ffmpeg を選ぶと、ffmpeg・ffprobe が要る"
-            data={["builtin", "ffmpeg"]}
+            label="m4a ファイルの作り方"
+            description="内蔵が既定で、ffmpeg と ffprobe は使いません。ffmpeg を選ぶと、ffmpeg と ffprobe が必要です。"
+            data={[
+              { value: "builtin", label: "内蔵" },
+              { value: "ffmpeg", label: "ffmpeg" },
+            ]}
             value={muxer}
             onChange={(v) => v && setMuxer(v)}
             allowDeselect={false}
           />
-          <TextInput label="ffmpeg のパス" description="空なら PATH から探す" value={ffmpeg} onChange={(e) => setFfmpeg(e.currentTarget.value)} />
-          <TextInput label="ffprobe のパス" description="空なら PATH から探す" value={ffprobe} onChange={(e) => setFfprobe(e.currentTarget.value)} />
-          <Switch label="出演者を 250 バイトに切り詰める" checked={truncate} onChange={(e) => setTruncate(e.currentTarget.checked)} />
+          <TextInput label="ffmpeg のパス" description="空の場合は、インストール済みの ffmpeg を自動で探します。" value={ffmpeg} onChange={(e) => setFfmpeg(e.currentTarget.value)} />
+          <TextInput label="ffprobe のパス" description="空の場合は、インストール済みの ffprobe を自動で探します。" value={ffprobe} onChange={(e) => setFfprobe(e.currentTarget.value)} />
+          <Switch label="出演者が長いときは短くして保存する" checked={truncate} onChange={(e) => setTruncate(e.currentTarget.checked)} />
           <Switch
             label="タイムフリーの録音にチャプターを入れる"
-            description="radiko が放送の後に作るチャプターを取って m4a に入れる。取れなければチャプター無しで保存し、まだできていないだけなら、最後の放送回の終了から 6 時間まで待ち、できたら音声は取り直さず、保存したファイルに書き込む"
+            description="radiko が放送の後に作るチャプターを、m4a に入れます。取れなかったときはチャプターなしで保存し、最後の放送回の終了から 6 時間までは、できたかを確かめて追加します。"
             checked={chapters}
             onChange={(e) => setChapters(e.currentTarget.checked)}
           />
-          <NumberInput label="非会員の試行回数の上限" value={maxAttempts} onChange={setMaxAttempts} min={1} hideControls />
+          <NumberInput label="非会員の録音を試す回数の上限" value={maxAttempts} onChange={setMaxAttempts} min={1} hideControls />
           <NumberInput
             label="キーワードごとの、録音を終えていない放送回の上限"
             description="1 以上"
@@ -835,7 +843,7 @@ function AdvancedSection({ view, onChanged, open, setOpen }: SectionProps & { op
           />
           <NumberInput
             label="番組表のキャッシュの大きさ（MB）"
-            description="保存しても、serve を再起動するまで効かない"
+            description="保存しても、サーバーを再起動するまで効きません。"
             value={cacheMB}
             onChange={setCacheMB}
             min={1}
