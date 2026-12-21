@@ -104,7 +104,7 @@ describe("番組表から番組の画面を開く", () => {
     await expectEditing("朝の番組");
 
     // 一度開いたら覚えない（ナビで開き直しても、編集は開かない）
-    await user.click(within(screen.getByRole("dialog", { name: "番組を編集する" })).getByRole("button", { name: "やめる" }));
+    await user.click(within(screen.getByRole("dialog", { name: "番組を編集する" })).getByRole("button", { name: "キャンセル" }));
     await user.click(screen.getByText("番組表"));
     await screen.findByTestId("guide-list");
     await user.click(screen.getByText("番組"));
@@ -132,7 +132,7 @@ describe("番組表から番組の画面を開く", () => {
     renderShell();
     const dialog = await openAiring(user, /番組R/);
     await user.click(await within(dialog).findByRole("button", { name: "番組の設定を開く" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("番組「朝の番組」が見つからない");
+    expect(await screen.findByRole("alert")).toHaveTextContent("番組「朝の番組」が見つかりませんでした。");
     expect(screen.queryByRole("dialog", { name: "番組を編集する" })).toBeNull();
   });
 
@@ -152,7 +152,7 @@ describe("番組表から番組の画面を開く", () => {
     renderShell();
     const dialog = await openAiring(user, /番組R/);
     await user.click(await within(dialog).findByRole("button", { name: "番組の設定を開く" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("番組の一覧を読めませんでした。");
+    expect(await screen.findByRole("alert")).toHaveTextContent("番組の一覧を読み込めませんでした。");
 
     await user.click(screen.getByText("番組表"));
     await screen.findByTestId("guide-list");

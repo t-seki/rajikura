@@ -3,6 +3,7 @@ import { useDisclosure } from "@mantine/hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { navigate, usePathname, useSearch } from "wouter/use-browser-location";
+import { ApiError } from "./api";
 import { SourceLink } from "./SourceLink";
 import { ShowsPage } from "./shows/ShowsPage";
 import { KeywordsPage } from "./keywords/KeywordsPage";
@@ -160,8 +161,8 @@ export function Shell({ onLogout, version }: { onLogout: () => Promise<void>; ve
     setError(null);
     try {
       await onLogout();
-    } catch {
-      setError("ログアウトできなかった。通信を確かめてほしい");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "ログアウトできませんでした。");
     }
   }
 
@@ -205,7 +206,7 @@ export function Shell({ onLogout, version }: { onLogout: () => Promise<void>; ve
             }}
           />
         ))}
-        {/* ログアウトはナビの項目（NavLink）にしない。版の上に置く */}
+        {/* ログアウトはナビの項目（NavLink）にしない。バージョンの上に置く */}
         <Button variant="default" size="xs" mt="auto" mx="sm" onClick={() => {
             // 押したらメニューを閉じてから、失敗の Alert を見せる（狭い画面でメニューが Main を覆うかは未確認）
             close();
@@ -215,7 +216,7 @@ export function Shell({ onLogout, version }: { onLogout: () => Promise<void>; ve
           ログアウト
         </Button>
         {version && (
-          <Text size="xs" c="dimmed" mt="sm" px="sm" aria-label="rajikura の版">
+          <Text size="xs" c="dimmed" mt="sm" px="sm" aria-label="rajikura のバージョン">
             {version}
           </Text>
         )}

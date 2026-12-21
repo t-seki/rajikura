@@ -107,7 +107,7 @@ describe("NotificationsPage", () => {
     });
     renderPage();
     const items = await screen.findAllByTestId("notification");
-    expect(within(items[0]).getByText("当たらない日")).toBeInTheDocument();
+    expect(within(items[0]).getByText("予約に合う放送回がない日")).toBeInTheDocument();
   });
 
   it("スリープから起こせない・再スキャンの失敗の異常を、それぞれの言葉で出す", async () => {
@@ -126,7 +126,7 @@ describe("NotificationsPage", () => {
     renderPage();
     const items = await screen.findAllByTestId("notification");
     expect(within(items[0]).getByText("再スキャンの失敗")).toBeInTheDocument();
-    expect(within(items[1]).getByText("スリープから起こせない")).toBeInTheDocument();
+    expect(within(items[1]).getByText("スリープから起こせなかった")).toBeInTheDocument();
   });
 
   it("通知が無ければそう出す", async () => {
@@ -135,7 +135,7 @@ describe("NotificationsPage", () => {
       "POST /api/notifications/read": () => ({ status: 200, body: { marked: 0 } }),
     });
     renderPage();
-    expect(await screen.findByText("通知は無い。")).toBeInTheDocument();
+    expect(await screen.findByText("通知はありません。")).toBeInTheDocument();
   });
 
   it("一覧を読めなければエラーを出し、既読にしない", async () => {
@@ -156,7 +156,7 @@ describe("NotificationsPage", () => {
     });
     const onRead = vi.fn();
     renderPage(onRead);
-    expect(await screen.findByRole("alert")).toHaveTextContent("通知を既読にできなかった");
+    expect(await screen.findByRole("alert")).toHaveTextContent("通知を既読にできませんでした。再読み込みしてください。");
     expect(screen.getAllByTestId("notification")).toHaveLength(1);
     expect(onRead).not.toHaveBeenCalled();
   });
@@ -221,6 +221,6 @@ describe("テスト通知のカード", () => {
     expect(screen.queryByTestId("test-notification")).toBeNull();
     expect(screen.queryByRole("button", { name: "テスト通知を送る" })).toBeNull();
     expect(calls).not.toContain("GET /api/notifications/status");
-    expect(screen.getByText(/録音の結果・サービスの異常・テスト通知を新しい順に出す/)).toBeInTheDocument();
+    expect(screen.getByText(/録音の結果・サービスの異常・テスト通知を、新しい順に表示します/)).toBeInTheDocument();
   });
 });

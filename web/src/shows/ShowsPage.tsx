@@ -93,7 +93,7 @@ export function ShowsPage({
     try {
       setShows(await listShows());
     } catch (e) {
-      setError(message(e, "番組の一覧を読めない"));
+      setError(message(e, "番組の一覧を読み込めませんでした。"));
     } finally {
       setLoaded(true);
     }
@@ -146,7 +146,7 @@ export function ShowsPage({
     const target = shows.find((s) => s.name === openName);
     if (target) setEditing(target);
     else {
-      setError(`番組「${openName}」が見つからない`);
+      setError(`番組「${openName}」が見つかりませんでした。`);
       missingRef.current?.();
     }
   }, [routed, openName, loaded]);
@@ -163,7 +163,7 @@ export function ShowsPage({
   async function save(show: Show) {
     if (editing === undefined) await createShow(show);
     else if (editing) await replaceShow(editing.name, show);
-    notifySuccess(editing === undefined ? `番組「${show.name}」を作った` : `番組「${show.name}」を保存した`);
+    notifySuccess(editing === undefined ? `番組「${show.name}」を作成しました。` : `番組「${show.name}」を保存しました。`);
     closeForm();
     setError(null);
     await reload();
@@ -177,15 +177,15 @@ export function ShowsPage({
       setDisabling(null);
       notifySuccess(
         enabled
-          ? "有効にした。番組表を展開して、今日から先の録音予定のジョブを作る"
+          ? "有効にしました。今日から先の録音予定のジョブを作成します。"
           : count === null
-            ? "無効にした。録音予定のジョブを消す"
-            : `無効にした。録音予定のジョブ ${count} 件を消す`,
+            ? "無効にしました。録音予定のジョブを削除しました。"
+            : `無効にしました。録音予定のジョブ ${count} 件を削除しました。`,
       );
       await reload();
     } catch (e) {
       setDisabling(null);
-      setError(message(e, "有効／無効を変えられない"));
+      setError(message(e, "有効・無効を切り替えられませんでした。"));
     } finally {
       setBusy(false);
     }
@@ -217,11 +217,11 @@ export function ShowsPage({
     try {
       await deleteShow(deleting.name);
       setDeleting(null);
-      notifySuccess(`番組「${deleting.name}」を消した`);
+      notifySuccess(`番組「${deleting.name}」を削除しました。`);
       await reload();
     } catch (e) {
       setDeleting(null);
-      setError(message(e, "番組を消せない"));
+      setError(message(e, "番組を削除できませんでした。"));
     } finally {
       setBusy(false);
     }
@@ -241,7 +241,7 @@ export function ShowsPage({
       {shows === null ? (
         !error && <Loader />
       ) : shows.length === 0 ? (
-        <Text c="dimmed">番組がまだ無い。</Text>
+        <Text c="dimmed">番組はまだありません。</Text>
       ) : (
         ([false, true] as const).map((idleGroup) => {
           const rows = (sorted ?? []).filter((r) => idle.has(r.name) === idleGroup);
@@ -258,7 +258,7 @@ export function ShowsPage({
             onClick={() => setShowIdle((v) => !v)}
             aria-expanded={showIdle}
           >
-            {showIdle ? "▾" : "▸"} 予約の無い番組（{rows.length} 件）
+            {showIdle ? "▾" : "▸"} 予約していない番組（{rows.length} 件）
           </Button>
         )}
         {(!idleGroup || showIdle) && (
@@ -290,7 +290,7 @@ export function ShowsPage({
                   <Table.Td>
                     {s.weekly.length === 0 ? (
                       <Text c="dimmed" size="sm">
-                        {onceCounts[s.name] ? `1 回の予約 ${onceCounts[s.name]} 件` : "予約が無い"}
+                        {onceCounts[s.name] ? `1 回の予約が ${onceCounts[s.name]} 件` : "なし"}
                       </Text>
                     ) : (
                       weeklySummaries(s.weekly, stations ?? []).map((text, i) => (
@@ -341,7 +341,7 @@ export function ShowsPage({
                         color="red"
                         disabled={checking}
                         onClick={() => setDeleting(s)}
-                        aria-label={`${s.name} を消す`}
+                        aria-label={`${s.name} を削除`}
                       >
                         削除
                       </Button>
@@ -376,19 +376,19 @@ export function ShowsPage({
         )}
       </Modal>
 
-      <Modal opened={disabling !== null} onClose={() => setDisabling(null)} title="番組を無効にする">
+      <Modal opened={disabling !== null} onClose={() => setDisabling(null)} title="番組を無効化">
         <Stack>
           <Text>
-            番組「{disabling?.show.name}」を無効にする。
+            番組「{disabling?.show.name}」を無効にしますか。
             {disabling?.count === null
-              ? "録音予定のジョブが消える。"
+              ? "録音予定のジョブが削除されます。"
               : disabling?.count === 0
-                ? "消える録音予定のジョブは 0 件。"
-                : `録音予定のジョブ ${disabling?.count} 件が消える。`}
+                ? "削除される録音予定のジョブはありません。"
+                : `録音予定のジョブ ${disabling?.count} 件が削除されます。`}
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setDisabling(null)}>
-              やめる
+              キャンセル
             </Button>
             <Button
               color="red"
@@ -401,18 +401,18 @@ export function ShowsPage({
         </Stack>
       </Modal>
 
-      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title="番組を消す">
+      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title="番組を削除">
         <Stack>
           <Text>
-            番組「{deleting?.name}」とその予約・1 回の予約を消す。ジョブと保存済みのファイルは消さない。まだ一度も試していない録音予定
-            のジョブは、消した直後の展開で消える。
+            番組「{deleting?.name}」と、その予約を削除しますか。
+            {"保存済みのファイルとジョブは残りますが、まだ試していない録音予定のジョブは削除されます。"}
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setDeleting(null)}>
-              やめる
+              キャンセル
             </Button>
             <Button color="red" loading={busy} onClick={remove}>
-              消す
+              削除
             </Button>
           </Group>
         </Stack>

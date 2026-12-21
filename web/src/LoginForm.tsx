@@ -1,6 +1,6 @@
 import { Alert, Button, Card, Center, Divider, Group, Image, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useEffect, useState } from "react";
-import { LoginLimitedError, fetchIdpLoginOption, login, setupPassword, type AuthState, type IdpLoginOption } from "./api";
+import { ApiError, fetchIdpLoginOption, login, setupPassword, type AuthState, type IdpLoginOption } from "./api";
 import { idpErrorMessage, takeQuery } from "./settings/idpApi";
 import { SourceLink } from "./SourceLink";
 
@@ -56,11 +56,11 @@ export function LoginForm({ onState }: { onState: (s: AuthState) => void }) {
     setError(null);
     try {
       const s = await login(password);
-      if (s === "unauthenticated") setError("パスワードが違う");
+      if (s === "unauthenticated") setError("パスワードが違います。");
       else onState(s);
     } catch (err) {
       // 続けて間違えて受け付けを止めているときは、あと何秒待てばよいかを出す
-      setError(err instanceof LoginLimitedError ? err.message : "ログインできなかった。通信を確かめてほしい");
+      setError(err instanceof ApiError ? err.message : "ログインできませんでした。");
     } finally {
       setBusy(false);
     }
@@ -110,7 +110,7 @@ export function SetupForm({ locked, onState }: { locked: boolean; onState: (s: A
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (password !== confirm) {
-      setError("2 つのパスワードが違う");
+      setError("2 つのパスワードが一致しません。");
       return;
     }
     setBusy(true);
@@ -122,7 +122,7 @@ export function SetupForm({ locked, onState }: { locked: boolean; onState: (s: A
           onState("authenticated");
           break;
         case "wrong":
-          setError(`セットアップコードが違う（あと ${r.remaining} 回）`);
+          setError(`セットアップコードが違います（あと ${r.remaining} 回）。`);
           break;
         case "locked":
           onState("setupLocked");
@@ -135,8 +135,8 @@ export function SetupForm({ locked, onState }: { locked: boolean; onState: (s: A
           setError(r.message);
           break;
       }
-    } catch {
-      setError("パスワードを決められなかった。通信を確かめてほしい");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "パスワードを決められませんでした。");
     } finally {
       setBusy(false);
     }
@@ -146,7 +146,7 @@ export function SetupForm({ locked, onState }: { locked: boolean; onState: (s: A
     return (
       <AuthCard onSubmit={(e) => e.preventDefault()}>
         <Alert color="red" role="alert">
-          セットアップコードを 5 回続けて間違えたので、受け付けを止めた。rajikura（serve）を起動し直すと、新しいセットアップコードで決め直せる
+          セットアップコードを 5 回続けて間違えたため、受け付けを止めました。サーバーを起動し直すと、新しいセットアップコードで決め直せます。
         </Alert>
       </AuthCard>
     );
@@ -155,7 +155,7 @@ export function SetupForm({ locked, onState }: { locked: boolean; onState: (s: A
   return (
     <AuthCard onSubmit={submit}>
       <Text size="sm">
-        パスワードがまだ決まっていない。rajikura（serve）のデータのフォルダの setup-code.txt か、起動したときのログにあるセットアップコードを入れて、パスワードを決める。
+        パスワードを決めます。セットアップコードは、データのフォルダにあるファイルか、サーバーを起動したときのログで確かめられます。
       </Text>
       {error && (
         <Alert color="red" role="alert">
