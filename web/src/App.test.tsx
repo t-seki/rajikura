@@ -879,11 +879,11 @@ describe("画面ごとの URL", () => {
     expect(screen.getByRole("dialog", { name: "ジョブ" })).toBeInTheDocument();
   });
 
-  it("/shows/{名前} で番組の一覧を読めませんでした。ときは、エラーを出して編集を開かず、URL はそのまま", async () => {
+  it("/shows/{名前} で番組の一覧を読み込めませんでした。ときは、エラーを出して編集を開かず、URL はそのまま", async () => {
     window.history.replaceState(null, "", `/shows/${enc(show.name)}`);
     mockApi({ ...routes, "GET /api/shows": () => ({ status: 500, body: { error: "内部エラー" } }) });
     renderApp();
-    expect(await screen.findByRole("alert")).toHaveTextContent("番組の一覧を読めませんでした。");
+    expect(await screen.findByRole("alert")).toHaveTextContent("番組の一覧を読み込めませんでした。");
     await new Promise((r) => setTimeout(r, 100));
     expect(screen.queryByRole("dialog", { name: "番組を編集する" })).toBeNull();
     expect(here()).toBe(`/shows/${enc(show.name)}`);
@@ -916,7 +916,7 @@ describe("画面ごとの URL", () => {
     const before = window.history.length;
     mockApi(routes);
     renderApp();
-    expect(await screen.findByRole("alert")).toHaveTextContent("番組「無い番組」が見つからない");
+    expect(await screen.findByRole("alert")).toHaveTextContent("番組「無い番組」が見つかりませんでした。");
     await waitFor(() => expect(here()).toBe("/shows"));
     expect(screen.queryByRole("dialog", { name: "番組を編集する" })).toBeNull();
     expect(window.history.length).toBe(before);

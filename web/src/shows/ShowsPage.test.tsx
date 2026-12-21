@@ -189,17 +189,17 @@ describe("format", () => {
 
   it("当たらない日は、枠とその時刻を含む放送回の 1 行と、番組名の合う放送回の 1 行にする（時刻は放送日の時刻）", () => {
     expect(unmatchedDayLines(unmatched)).toEqual([
-      "10/19(月) 17:40 は放送回が無い。その時刻は「辛坊治郎 ズーム そこまで言うか！」（15:30〜18:00）",
+      "10/19(月) 17:40 開始の放送回は、番組表にありません。その時刻は「辛坊治郎 ズーム そこまで言うか！」（15:30〜18:00）の放送中です。",
       "番組名の合う放送回: 19:00〜19:30",
     ]);
-    expect(unmatchedDayLines(unmatchedLate)).toEqual(["10/19(月) 25:00 は放送回が無い。その時刻を含む放送回も番組表に無い", "番組名の合う放送回は無い"]);
+    expect(unmatchedDayLines(unmatchedLate)).toEqual(["10/19(月) 25:00 開始の放送回は、番組表にありません。その時刻を含む放送回も、番組表にありません。", "番組名の合う放送回はありません。"]);
   });
 
   it("次の放送予定（日本時間）。無ければ、7 日先まで番組表に無いと出す", () => {
     expect(nextAiringLabel("2026-10-11T23:30:00Z")).toBe("10/12(月) 08:30");
     // 放送回の開始なので、深夜は暦の翌日ではなく放送日と放送日の時刻で書く（ADR 0012）。
     expect(nextAiringLabel("2026-10-21T03:40:00+09:00")).toBe("10/20(火) 27:40");
-    expect(nextAiringLabel(undefined)).toBe("7 日先まで番組表に無い");
+    expect(nextAiringLabel(undefined)).toBe("7 日先まで番組表にありません。");
     expect(nextAiringLabel("2026-10-11T23:30:00Z", false)).toMatch(/^無効/);
   });
 });
@@ -217,9 +217,8 @@ describe("ShowsPage", () => {
     expect(within(row).getByText(/10\/12.*08:30/)).toBeInTheDocument();
     expect(within(row).getByRole("switch")).toBeChecked();
     const row2 = screen.getByText("無効な番組").closest("tr")!;
-    expect(within(row2).getByText("無効")).toBeInTheDocument();
-    expect(within(row2).getByText(/^無効（番組表の同期で当てない）/)).toBeInTheDocument();
-    expect(within(row2).queryByText("7 日先まで番組表に無い")).not.toBeInTheDocument();
+    expect(within(row2).getAllByText("無効")).toHaveLength(2);
+    expect(within(row2).queryByText("7 日先まで番組表にありません。")).not.toBeInTheDocument();
     expect(within(row2).getByRole("switch")).not.toBeChecked();
   });
 
@@ -234,12 +233,12 @@ describe("ShowsPage", () => {
     renderPage();
     const row = (await screen.findByText(withNext.name)).closest("tr")!;
     const cell = within(row).getByText(/10\/12.*08:30/).closest("td")!;
-    expect(cell.textContent).toMatch(/10\/12.*08:30.*10\/19\(月\) 17:40 は放送回が無い.*19:00〜19:30.*10\/19\(月\) 25:00 は放送回が無い/);
+    expect(cell.textContent).toMatch(/10\/12.*08:30.*10\/19\(月\) 17:40 開始の放送回は、番組表にありません。.*19:00〜19:30.*10\/19\(月\) 25:00 開始の放送回は、番組表にありません。/);
     const row2 = screen.getByText(noNext.name).closest("tr")!;
-    expect(within(row2).getByText("7 日先まで番組表に無い")).toBeInTheDocument();
-    expect(within(row2).getByText(/^10\/19\(月\) 17:40 は放送回が無い。その時刻は「辛坊治郎/)).toBeInTheDocument();
+    expect(within(row2).getByText("7 日先まで番組表にありません。")).toBeInTheDocument();
+    expect(within(row2).getByText(/^10\/19\(月\) 17:40 開始の放送回は、番組表にありません。その時刻は「辛坊治郎/)).toBeInTheDocument();
     const row3 = screen.getByText(off.name).closest("tr")!;
-    expect(within(row3).queryByText(/放送回が無い/)).not.toBeInTheDocument();
+    expect(within(row3).queryByText(/放送回は、番組表にありません/)).not.toBeInTheDocument();
   });
 
   it("一覧は保存された順にかかわらず並べて出し、編集のフォームは開いたときに 1 回だけ並べる（分割番組の設定で変わらない）", async () => {
@@ -274,15 +273,15 @@ describe("ShowsPage", () => {
     await user.click(await screen.findByRole("button", { name: `${a.name} を編集` }));
     const first = await screen.findByLabelText("予約 1");
     // 1 回の予約の欄の下に、足し方をいつも出す（1 回の予約が無くても、あっても）。
-    expect(screen.getByText("番組表の「この回を録音」で足す。録音済みになると消える。")).toBeInTheDocument();
+    expect(screen.getByText("番組表の「この回を録音」で追加します。録音が済むと自動で削除されます。")).toBeInTheDocument();
     const starts = () =>
       [1, 2, 3].map(
-        (n) => (within(screen.getByLabelText(`予約 ${n}`)).getByLabelText(/開始（HH:MM）/) as HTMLInputElement).value,
+        (n) => (within(screen.getByLabelText(`予約 ${n}`)).getByLabelText(/開始時刻（HH:MM）/) as HTMLInputElement).value,
       );
     // 開始時刻の欄は放送日の時刻で出す（API の 01:00 は 25:00）。
     expect(starts()).toEqual(["08:30", "10:00", "25:00"]);
     // 編集中は並べ直さない: 1 行目の時刻を変えても行は動かない。
-    fireEvent.change(within(first).getByLabelText(/開始（HH:MM）/), { target: { value: "23:00" } });
+    fireEvent.change(within(first).getByLabelText(/開始時刻（HH:MM）/), { target: { value: "23:00" } });
     expect(starts()).toEqual(["23:00", "10:00", "25:00"]);
     // 1 枚目のカードは月・火の 2 曜日を、曜日ボタンの押した状態で出す。
     const pressed = within(first)
@@ -309,7 +308,7 @@ describe("ShowsPage", () => {
     // 有効にするときは確かめず、起きることをトーストで知らせる
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(calls.some((c) => c.key.startsWith("GET /api/jobs"))).toBe(false);
-    expect(await screen.findByText(/有効にした。番組表を展開して、今日から先の録音予定のジョブを作る/)).toBeInTheDocument();
+    expect(await screen.findByText(/有効にしました。今日から先の録音予定のジョブを作成します。/)).toBeInTheDocument();
   });
 
   const waitingJob = (showName: string, id: number) => ({ id, showName, state: "waiting" });
@@ -328,8 +327,8 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("switch", { name: `${flat.name} を有効にする` }));
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent(`番組「${flat.name}」を無効にする。録音予定のジョブ 2 件が消える`);
-    await user.click(within(dialog).getByRole("button", { name: "やめる" }));
+    expect(dialog).toHaveTextContent(`番組「${flat.name}」を無効にしますか。録音予定のジョブ 2 件が削除されます`);
+    await user.click(within(dialog).getByRole("button", { name: "キャンセル" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(calls.some((c) => c.key.endsWith("/enabled"))).toBe(false);
     expect(screen.getByRole("switch")).toBeChecked();
@@ -350,9 +349,9 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("switch", { name: `${flat.name} を有効にする` }));
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("消える録音予定のジョブは 0 件");
+    expect(dialog).toHaveTextContent("削除される録音予定のジョブはありません。");
     await user.click(within(dialog).getByRole("button", { name: "無効にする" }));
-    expect(await screen.findByText("無効にした。録音予定のジョブ 0 件を消す")).toBeInTheDocument();
+    expect(await screen.findByText("無効にしました。録音予定のジョブ 0 件を削除しました。")).toBeInTheDocument();
     expect(calls.find((c) => c.key === `PUT ${flatEnabledPath}`)?.body).toEqual({ enabled: false });
     await waitFor(() => expect(screen.getByRole("switch")).not.toBeChecked());
   });
@@ -368,10 +367,10 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("switch", { name: `${flat.name} を有効にする` }));
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("録音予定のジョブが消える");
+    expect(dialog).toHaveTextContent("録音予定のジョブが削除されます。");
     expect(dialog.textContent).not.toMatch(/\d+ 件/);
     await user.click(within(dialog).getByRole("button", { name: "無効にする" }));
-    expect(await screen.findByText("無効にした。録音予定のジョブを消す")).toBeInTheDocument();
+    expect(await screen.findByText("無効にしました。録音予定のジョブを削除しました。")).toBeInTheDocument();
     expect(calls.some((c) => c.key === `PUT ${flatEnabledPath}`)).toBe(true);
   });
 
@@ -386,8 +385,8 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("switch", { name: `${flat.name} を有効にする` }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "無効にする" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("有効／無効を変えられませんでした。内部エラー");
-    expect(screen.queryByText(/無効にした。/)).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("有効・無効を切り替えられませんでした。内部エラー");
+    expect(screen.queryByText(/無効にしました。/)).not.toBeInTheDocument();
   });
 
   it("件数を取っている間は、スイッチ・編集・削除を押せず、取得は 1 回で、押した番組の確かめだけが出る", async () => {
@@ -412,10 +411,10 @@ describe("ShowsPage", () => {
     await user.click(screen.getByRole("switch", { name: "別の番組 を有効にする" }));
     await user.click(screen.getByRole("switch", { name: `${flat.name} を有効にする` }));
     expect(screen.getByRole("button", { name: `${flat.name} を編集` })).toBeDisabled();
-    expect(screen.getByRole("button", { name: `${flat.name} を消す` })).toBeDisabled();
+    expect(screen.getByRole("button", { name: `${flat.name} を削除` })).toBeDisabled();
     release();
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent(`番組「${flat.name}」を無効にする。録音予定のジョブ 1 件が消える`);
+    expect(dialog).toHaveTextContent(`番組「${flat.name}」を無効にしますか。録音予定のジョブ 1 件が削除されます`);
     expect(calls.filter((c) => c.key.startsWith("GET /api/jobs"))).toHaveLength(1);
   });
 
@@ -480,10 +479,10 @@ describe("ShowsPage", () => {
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
     await screen.findByLabelText(/番組の名前/);
     await user.click(screen.getByRole("button", { name: "保存" }));
-    expect(await screen.findByText(`番組「${flat.name}」を保存した`)).toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: `${flat.name} を消す` }));
-    await user.click(await screen.findByRole("button", { name: "消す" }));
-    expect(await screen.findByText(`番組「${flat.name}」を消した`)).toBeInTheDocument();
+    expect(await screen.findByText(`番組「${flat.name}」を保存しました。`)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: `${flat.name} を削除` }));
+    await user.click(await screen.findByRole("button", { name: "削除" }));
+    expect(await screen.findByText(`番組「${flat.name}」を削除しました。`)).toBeInTheDocument();
   });
 
   it("分割番組のチェックがオンのときだけ「パートを 1 つのファイルにつなぐ」を出し、2 つのチェックから split を決める", async () => {
@@ -499,7 +498,7 @@ describe("ShowsPage", () => {
       await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
       await screen.findByLabelText(/番組の名前/);
       return {
-        split: () => screen.getByRole("checkbox", { name: "分割番組（1 回の放送が番組表で複数のパートに分かれて載る）" }),
+        split: () => screen.getByRole("checkbox", { name: "分割番組" }),
         join: () => screen.queryByRole("checkbox", { name: "パートを 1 つのファイルにつなぐ" }),
         save: async () => {
           const n = calls.filter((c) => c.key.startsWith("PUT ")).length;
@@ -513,7 +512,7 @@ describe("ShowsPage", () => {
     let form = await saved();
     expect(form.split()).toBeChecked();
     expect(form.join()).toBeChecked();
-    expect(screen.getByText("オフなら、パートごとに -1・-2 のファイルにする")).toBeInTheDocument();
+    expect(screen.getByText("オフなら、パートごとに別のファイルにします。")).toBeInTheDocument();
     await user.click(form.join()!);
     expect(await form.save()).toBe("separate");
     // 親を外すと子は消え、"none"。
@@ -541,17 +540,17 @@ describe("ShowsPage", () => {
     expect(await screen.findByRole("heading", { name: "番組" })).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "番組を作る" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText(/番組の名前（保存先のフォルダ名になる）/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("checkbox", { name: "分割番組（1 回の放送が番組表で複数のパートに分かれて載る）" })).not.toBeChecked();
+    expect(within(dialog).getByLabelText(/^番組の名前/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("checkbox", { name: "分割番組" })).not.toBeChecked();
     expect(
-      within(dialog).getByText("同じ日のパートを 1 回の放送として扱う。オフなら、同じ日に 2 回当たっても別々のファイルにする"),
+      within(dialog).getByText("1 回の放送が、番組表で複数のパートに分かれて載る番組です。オンなら、同じ日のパートを 1 回の放送として扱います。"),
     ).toBeInTheDocument();
     // 「パートを 1 つのファイルにつなぐ」は、分割番組のときだけ出す。
     expect(within(dialog).queryByRole("checkbox", { name: "パートを 1 つのファイルにつなぐ" })).toBeNull();
     expect(within(dialog).getByRole("checkbox", { name: "番組名が変わった回は録らない" })).toBeInTheDocument();
-    expect(within(dialog).getByText("録音の通知にも番組名の食い違いを添える。毎週の予約だけに当たる回が対象")).toBeInTheDocument();
+    expect(within(dialog).getByText("番組名が食い違う放送回は録音せず、通知で知らせます。対象は、毎週の予約だけで対象になった放送回です（1 回の予約の放送回は確かめません）。")).toBeInTheDocument();
     expect(within(dialog).getByText("毎週の予約")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "毎週の予約を足す" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "毎週の予約を追加" })).toBeInTheDocument();
     expect(within(dialog).queryByText(/開始日（放送日）を入れると/)).toBeNull();
     expect(dialog.textContent).not.toMatch(/join|split|check_title|ルール|単発予約/);
   });
@@ -573,7 +572,7 @@ describe("ShowsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole("button", { name: "番組を作る" }));
-    await user.click(await screen.findByRole("button", { name: "毎週の予約を足す" }));
+    await user.click(await screen.findByRole("button", { name: "毎週の予約を追加" }));
     const weekly = screen.getByLabelText("予約 1");
     // 足せる予約は「毎週の予約」だけで、種類を選ぶ欄と「番組名で探す」は無い。
     expect(screen.queryByRole("button", { name: "「番組名で探す」を足す" })).toBeNull();
@@ -585,20 +584,20 @@ describe("ShowsPage", () => {
     await user.click(within(weekly).getByRole("button", { name: "月" }));
 
     // 見つからなければそう出し、名前は空のまま。
-    await user.type(within(weekly).getByLabelText(/開始（HH:MM）/), "09:00");
+    await user.type(within(weekly).getByLabelText(/開始時刻（HH:MM）/), "09:00");
     await user.click(within(weekly).getByRole("button", { name: "番組表から名前を入れる" }));
     // 案内の番組表の日付は、曜日付きの 10/12(月) の形（今年なので年は付かない）。
     expect(await within(weekly).findByRole("status")).toHaveTextContent(
-      /^10\/12\(月\) の番組表に、開始時刻が 09:00 の放送回が無い。名前は手で打ってほしい$/,
+      /^10\/12\(月\) の番組表に、開始時刻が 09:00 の放送回はありません。名前は手で入力してください。$/,
     );
     expect(screen.getByLabelText(/番組の名前/)).toHaveValue("");
 
-    await user.clear(within(weekly).getByLabelText(/開始（HH:MM）/));
-    await user.type(within(weekly).getByLabelText(/開始（HH:MM）/), "08:30");
+    await user.clear(within(weekly).getByLabelText(/開始時刻（HH:MM）/));
+    await user.type(within(weekly).getByLabelText(/開始時刻（HH:MM）/), "08:30");
     await user.click(within(weekly).getByRole("button", { name: "番組表から名前を入れる" }));
     await waitFor(() => expect(screen.getByLabelText(/番組の名前/)).toHaveValue("パンサー向井のふらっと"));
     expect(within(weekly).getByRole("status")).toHaveTextContent(
-      /^10\/12\(月\) の番組表の「パンサー向井のふらっと（１）」から名前を入れた。直してよい$/,
+      /^10\/12\(月\) の番組表の「パンサー向井のふらっと（１）」から名前を入れました。必要なら直してください。$/,
     );
 
     await user.click(screen.getByRole("button", { name: "保存" }));
@@ -624,17 +623,17 @@ describe("ShowsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole("button", { name: "番組を作る" }));
-    await user.click(await screen.findByRole("button", { name: "毎週の予約を足す" }));
+    await user.click(await screen.findByRole("button", { name: "毎週の予約を追加" }));
     const weekly = screen.getByLabelText("予約 1");
     await user.click(within(weekly).getByRole("combobox", { name: "局" }));
     await user.click(await screen.findByRole("option", { name: "ニッポン放送（LFR）", hidden: true }));
     await user.click(within(weekly).getByRole("button", { name: "土" }));
-    await user.type(within(weekly).getByLabelText(/開始（HH:MM）/), "01:00");
+    await user.type(within(weekly).getByLabelText(/開始時刻（HH:MM）/), "01:00");
     await user.click(within(weekly).getByRole("button", { name: "番組表から名前を入れる" }));
-    expect(await within(weekly).findByRole("status")).toHaveTextContent("前の曜日の 24:00〜28:59 で入れる");
+    expect(await within(weekly).findByRole("status")).toHaveTextContent("前の曜日の 24:00〜28:59 で入力してください");
     expect(calls.some((c) => c.key.startsWith("GET /api/show-name"))).toBe(false);
-    await user.clear(within(weekly).getByLabelText(/開始（HH:MM）/));
-    await user.type(within(weekly).getByLabelText(/開始（HH:MM）/), "25:00");
+    await user.clear(within(weekly).getByLabelText(/開始時刻（HH:MM）/));
+    await user.type(within(weekly).getByLabelText(/開始時刻（HH:MM）/), "25:00");
     await user.click(within(weekly).getByRole("button", { name: "番組表から名前を入れる" }));
     await waitFor(() => expect(screen.getByLabelText(/番組の名前/)).toHaveValue("オードリーのオールナイトニッポン"));
   });
@@ -652,15 +651,15 @@ describe("ShowsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole("button", { name: "番組を作る" }));
-    await user.click(await screen.findByRole("button", { name: "毎週の予約を足す" }));
+    await user.click(await screen.findByRole("button", { name: "毎週の予約を追加" }));
     const weekly = screen.getByLabelText("予約 1");
     await user.click(within(weekly).getByRole("combobox", { name: "局" }));
     await user.click(await screen.findByRole("option", { name: "TBSラジオ（TBS）", hidden: true }));
     await user.click(within(weekly).getByRole("button", { name: "金" }));
-    await user.type(within(weekly).getByLabelText(/開始（HH:MM）/), "08:30");
+    await user.type(within(weekly).getByLabelText(/開始時刻（HH:MM）/), "08:30");
     await user.click(within(weekly).getByRole("button", { name: "番組表から名前を入れる" }));
     expect(await within(weekly).findByRole("status")).toHaveTextContent(
-      /^2027\/1\/1\(金\) の番組表に、開始時刻が 08:30 の放送回が無い。名前は手で打ってほしい$/,
+      /^2027\/1\/1\(金\) の番組表に、開始時刻が 08:30 の放送回はありません。名前は手で入力してください。$/,
     );
   });
 
@@ -675,11 +674,11 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
     const name = await screen.findByLabelText(/番組の名前/);
-    expect(screen.queryByText(/新しい名前のフォルダ・ファイル名へ移し/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/保存済みのファイルも新しい名前のフォルダへ移りますが/)).not.toBeInTheDocument();
     await user.clear(name);
     await user.type(name, "ふらっと（新）");
-    expect(screen.getByText(/保存済みのファイルも、rajikura が新しい名前のフォルダ・ファイル名へ移し/)).toBeInTheDocument();
-    expect(screen.getByText(/録音済みを含む全部のジョブが、新しい名前に付け替わって残る/)).toBeInTheDocument();
+    expect(screen.getByText(/保存済みのファイルも新しい名前のフォルダへ移りますが/)).toBeInTheDocument();
+    expect(screen.getByText(/録音済みを含む全部のジョブが、新しい名前に付け替わります/)).toBeInTheDocument();
     expect(screen.queryByText(/古い名前のフォルダに残る/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "保存" }));
     await waitFor(() => expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(true));
@@ -764,11 +763,11 @@ describe("ShowsPage", () => {
     fireEvent.change(within(first).getByLabelText(/開始日/), { target: { value: "2099-10-19" } });
     fireEvent.change(within(first).getByLabelText(/終了日/), { target: { value: "2099-10-18" } });
     await user.click(screen.getByRole("button", { name: "保存" }));
-    expect(await within(first).findByText("終了日は開始日と同じ日か、それより後にする")).toBeInTheDocument();
+    expect(await within(first).findByText("終了日は、開始日と同じ日かそれより後の日にしてください。")).toBeInTheDocument();
     expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(false);
     // 同じ日に直せば保存する。
     fireEvent.change(within(first).getByLabelText(/終了日/), { target: { value: "2099-10-19" } });
-    expect(within(first).queryByText("終了日は開始日と同じ日か、それより後にする")).toBeNull();
+    expect(within(first).queryByText("終了日は、開始日と同じ日かそれより後の日にしてください。")).toBeNull();
     await user.click(screen.getByRole("button", { name: "保存" }));
     await waitFor(() => expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(true));
     const sent = calls.find((c) => c.key.startsWith("PUT"))?.body as Show;
@@ -814,7 +813,7 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
     const second = await screen.findByLabelText("予約 2");
-    fireEvent.change(within(second).getByLabelText(/開始（HH:MM）/), { target: { value: "25:00" } });
+    fireEvent.change(within(second).getByLabelText(/開始時刻（HH:MM）/), { target: { value: "25:00" } });
     await user.click(screen.getByRole("button", { name: "保存" }));
     await waitFor(() => expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(true));
     const sent = calls.find((c) => c.key.startsWith("PUT"))?.body as Show;
@@ -836,21 +835,21 @@ describe("ShowsPage", () => {
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
     // 案内の文は、曜日が放送日の曜日で、開始が 05:00〜28:59 であることを書く。
     expect(
-      await screen.findByText("曜日は 5 時で区切った放送日の曜日で、開始は 05:00〜28:59（深夜 1 時の放送は前の曜日の 25:00）。"),
+      await screen.findByText("曜日は放送日の曜日です。開始時刻は 05:00〜28:59 で、深夜 1 時の放送は前の曜日の 25:00 です。"),
     ).toBeInTheDocument();
     const second = screen.getByLabelText("予約 2");
-    const start = within(second).getByLabelText(/開始（HH:MM）/);
+    const start = within(second).getByLabelText(/開始時刻（HH:MM）/);
     fireEvent.change(start, { target: { value: "01:00" } });
     await user.click(screen.getByRole("button", { name: "保存" }));
     expect(
-      await within(second).findByText("深夜 0〜4 時台の放送は、前の曜日の 24:00〜28:59 で入れる（例: 月曜の深夜 1 時 → 日 25:00）"),
+      await within(second).findByText("深夜 0〜4 時台の放送は、前の曜日の 24:00〜28:59 で入力してください（例: 月曜の深夜 1 時は、日曜の 25:00）。"),
     ).toBeInTheDocument();
     expect(start).toHaveAttribute("aria-invalid", "true");
     expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(false);
     // 29:00 のように 05:00〜28:59 の外も保存しない。
     fireEvent.change(start, { target: { value: "29:00" } });
     await user.click(screen.getByRole("button", { name: "保存" }));
-    expect(await within(second).findByText("開始は 05:00〜28:59 の HH:MM で入れてほしい")).toBeInTheDocument();
+    expect(await within(second).findByText("開始時刻は 05:00〜28:59 の HH:MM で入力してください。")).toBeInTheDocument();
     expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(false);
   });
 
@@ -865,9 +864,9 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
     await screen.findByLabelText("予約 1");
-    await user.click(screen.getByRole("button", { name: "毎週の予約を足す" }));
+    await user.click(screen.getByRole("button", { name: "毎週の予約を追加" }));
     const added = screen.getByLabelText("予約 3");
-    fireEvent.change(within(added).getByLabelText(/開始（HH:MM）/), { target: { value: "12:00" } });
+    fireEvent.change(within(added).getByLabelText(/開始時刻（HH:MM）/), { target: { value: "12:00" } });
     await user.click(screen.getByRole("button", { name: "保存" }));
     expect(await within(added).findByRole("alert")).toHaveTextContent("曜日を 1 つ以上選んで");
     expect(within(screen.getByLabelText("予約 1")).queryByRole("alert")).toBeNull();
@@ -886,9 +885,9 @@ describe("ShowsPage", () => {
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
     // 2 枚目（月 10:00）の時刻を 1 枚目（月 08:30）と同じにすると、月が重なる。
     const second = await screen.findByLabelText("予約 2");
-    fireEvent.change(within(second).getByLabelText(/開始（HH:MM）/), { target: { value: "08:30" } });
+    fireEvent.change(within(second).getByLabelText(/開始時刻（HH:MM）/), { target: { value: "08:30" } });
     await user.click(screen.getByRole("button", { name: "保存" }));
-    expect(await within(second).findByRole("alert")).toHaveTextContent("同じ局・曜日・開始の予約が重なっている");
+    expect(await within(second).findByRole("alert")).toHaveTextContent("同じ局・曜日・開始時刻の予約が重なっています。");
     expect(calls.some((c) => c.key.startsWith("PUT"))).toBe(false);
   });
 
@@ -903,9 +902,9 @@ describe("ShowsPage", () => {
     await user.click(await screen.findByRole("button", { name: "番組を作る" }));
     await user.type(await screen.findByLabelText(/番組の名前/), "x");
     // 局の一覧を取れなければ、局 ID を手で打つ。
-    await user.click(screen.getByRole("button", { name: "毎週の予約を足す" }));
+    await user.click(screen.getByRole("button", { name: "毎週の予約を追加" }));
     await user.type(screen.getByLabelText(/局 ID/), "TBS");
-    await user.type(screen.getByLabelText(/開始（HH:MM）/), "08:30");
+    await user.type(screen.getByLabelText(/開始時刻（HH:MM）/), "08:30");
     await user.click(screen.getByRole("button", { name: "月" }));
     await user.click(screen.getByRole("button", { name: "保存" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("同じ名前の番組がもうある");
@@ -923,7 +922,7 @@ describe("ShowsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole("switch", { name: "無効な番組 を有効にする" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("有効／無効を変えられませんでした。番組が無い");
+    expect(await screen.findByRole("alert")).toHaveTextContent("有効・無効を切り替えられませんでした。番組が無い");
     expect(screen.getByRole("switch")).not.toBeChecked();
   });
 
@@ -935,9 +934,9 @@ describe("ShowsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: `${flat.name} を消す` }));
-    await user.click(await screen.findByRole("button", { name: "消す" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("番組を消せませんでした。内部エラー");
+    await user.click(await screen.findByRole("button", { name: `${flat.name} を削除` }));
+    await user.click(await screen.findByRole("button", { name: "削除" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("番組を削除できませんでした。内部エラー");
     expect(screen.getByText(flat.name)).toBeInTheDocument();
   });
 
@@ -953,14 +952,14 @@ describe("ShowsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    const del = await screen.findByRole("button", { name: `${flat.name} を消す` });
+    const del = await screen.findByRole("button", { name: `${flat.name} を削除` });
     expect(del).toHaveAttribute("data-variant", "outline");
     await user.click(del);
-    expect(await screen.findByText("番組を消す")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "やめる" })).toBeInTheDocument();
+    expect(await screen.findByText("番組を削除")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "キャンセル" })).toBeInTheDocument();
     expect(calls.some((c) => c.key.startsWith("DELETE"))).toBe(false);
-    await user.click(await screen.findByRole("button", { name: "消す" }));
-    expect(await screen.findByText("番組がまだ無い。")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "削除" }));
+    expect(await screen.findByText("番組はまだありません。")).toBeInTheDocument();
     expect(calls.some((c) => c.key.startsWith("DELETE"))).toBe(true);
   });
 
@@ -992,11 +991,11 @@ describe("ShowsPage", () => {
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
     const list = await screen.findByLabelText("1 回の予約");
     expect(await within(list).findByText(/10\/7.*水.*13:00 TBSラジオ すっぴん/)).toBeInTheDocument();
-    expect(within(list).getAllByText("番組表に無い")).toHaveLength(1);
+    expect(within(list).getAllByText("番組表になし")).toHaveLength(1);
     // 有効な番組には、当たらないという知らせを出さない。
     expect(within(list).queryByRole("status")).not.toBeInTheDocument();
 
-    await user.click(within(list).getByRole("button", { name: /^1 回の予約 10\/7.*13:00 TBSラジオ を消す$/ }));
+    await user.click(within(list).getByRole("button", { name: /^1 回の予約 10\/7.*13:00 TBSラジオ を削除$/ }));
     await waitFor(() => expect(within(list).queryByText(/すっぴん/)).not.toBeInTheDocument());
     expect(calls.some((c) => c.key === `DELETE ${flatPath}/onces/7`)).toBe(true);
     expect(within(list).getByText(/10\/8/)).toBeInTheDocument();
@@ -1030,7 +1029,7 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
     const list = await screen.findByLabelText("1 回の予約");
-    expect(await within(list).findAllByText("キーワード『向井 ゲスト』が足した")).toHaveLength(1);
+    expect(await within(list).findAllByText("キーワード『向井 ゲスト』で追加")).toHaveLength(1);
   });
 
   it("予約の無い番組（毎週も 1 回も無い）は分けて畳み、開くと出る。1 回の予約だけある番組は一覧に残る", async () => {
@@ -1044,13 +1043,13 @@ describe("ShowsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    const toggle = await screen.findByRole("button", { name: /予約の無い番組（1 件）/ });
+    const toggle = await screen.findByRole("button", { name: /予約していない番組（1 件）/ });
     expect(screen.getByText(flat.name)).toBeInTheDocument();
     expect(screen.getByText(onlyOnce.name)).toBeInTheDocument();
     expect(screen.queryByText(empty.name)).not.toBeInTheDocument();
     await user.click(toggle);
     expect(await screen.findByText(empty.name)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /予約の無い番組（1 件）/ }));
+    await user.click(screen.getByRole("button", { name: /予約していない番組（1 件）/ }));
     expect(screen.queryByText(empty.name)).not.toBeInTheDocument();
   });
 
@@ -1063,7 +1062,7 @@ describe("ShowsPage", () => {
     });
     renderPage();
     expect(await screen.findByText(empty.name)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /予約の無い番組/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /予約していない番組/ })).not.toBeInTheDocument();
   });
 
   it("予約の無い番組だけのとき、行の無い表は出さず、見出しの下に畳む", async () => {
@@ -1075,7 +1074,7 @@ describe("ShowsPage", () => {
       [`GET /api/shows/${encodeURIComponent(empty.name)}`]: () => ({ status: 200, body: empty }),
     });
     renderPage();
-    const toggle = await screen.findByRole("button", { name: /予約の無い番組（1 件）/ });
+    const toggle = await screen.findByRole("button", { name: /予約していない番組（1 件）/ });
     expect(screen.queryAllByRole("table")).toHaveLength(0);
     await user.click(toggle);
     expect(await screen.findAllByRole("table")).toHaveLength(1);
@@ -1096,14 +1095,14 @@ describe("ShowsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    expect(await screen.findByText("1 回の予約 1 件")).toBeInTheDocument();
+    expect(await screen.findByText("1 回の予約が 1 件")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: `${solo.name} を編集` }));
     const list = await screen.findByLabelText("1 回の予約");
-    await user.click(await within(list).findByRole("button", { name: /を消す$/ }));
+    await user.click(await within(list).findByRole("button", { name: /を削除$/ }));
     await waitFor(() => expect(within(list).queryByText(/すっぴん/)).not.toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: "やめる" }));
-    expect(await screen.findByRole("button", { name: /予約の無い番組（1 件）/ })).toBeInTheDocument();
-    expect(screen.queryByText("1 回の予約 1 件")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "キャンセル" }));
+    expect(await screen.findByRole("button", { name: /予約していない番組（1 件）/ })).toBeInTheDocument();
+    expect(screen.queryByText("1 回の予約が 1 件")).not.toBeInTheDocument();
   });
 
   it("無効な番組には、1 回の予約も当たらないことを知らせる", async () => {
@@ -1117,7 +1116,7 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("button", { name: `${stopped.name} を編集` }));
     const list = await screen.findByLabelText("1 回の予約");
-    expect(await within(list).findByRole("status")).toHaveTextContent("1 回の予約も放送回に当たらない");
+    expect(await within(list).findByRole("status")).toHaveTextContent("1 回の予約も、有効にするまで放送回の対象になりません。");
   });
 
   it("1 回の予約が無ければそう出す。読めなければエラーを出す", async () => {
@@ -1130,10 +1129,10 @@ describe("ShowsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
-    expect(await screen.findByText("1 回の予約は無い。")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "やめる" }));
+    expect(await screen.findByText("1 回の予約はありません。")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "キャンセル" }));
     await user.click(await screen.findByRole("button", { name: `${stopped.name} を編集` }));
-    expect(await screen.findByText(/番組を読めませんでした。取れない/)).toBeInTheDocument();
+    expect(await screen.findByText(/番組を読み込めませんでした。取れない/)).toBeInTheDocument();
   });
 
   it("1 回の予約を消せなければ、エラーを出して一覧に残す", async () => {
@@ -1147,8 +1146,8 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("button", { name: `${flat.name} を編集` }));
     const list = await screen.findByLabelText("1 回の予約");
-    await user.click(await within(list).findByRole("button", { name: /を消す$/ }));
-    expect(await within(list).findByRole("alert")).toHaveTextContent("1 回の予約を消せませんでした。1 回の予約が無い");
+    await user.click(await within(list).findByRole("button", { name: /を削除$/ }));
+    expect(await within(list).findByRole("alert")).toHaveTextContent("1 回の予約を削除できませんでした。1 回の予約が無い");
     expect(within(list).getByText(/すっぴん/)).toBeInTheDocument();
   });
 });
@@ -1186,7 +1185,7 @@ describe("自分のエリアの外の局", () => {
     status: 200,
     body: { own: "JP13", switchable, pastDays: 7, areas: [{ id: "JP13", name: "東京都" }] },
   });
-  const message = "エリアフリー・ダブルプランでないので、自分のエリアの外の局（MBSラジオ（大阪府））の放送回には当てない。";
+  const message = "エリアフリー・ダブルプランではないので、自分のエリアの外の局（MBSラジオ（大阪府））の放送回は対象になりません。";
 
   it("format: 局の名前にエリアの名前を添えるのは自分のエリアの外の局だけ。当てない局は重ねずに返す", () => {
     expect(weeklySummaries(osaka.weekly, areaStations)).toEqual(["MBSラジオ（大阪府） 月・火 08:30", "TBSラジオ 水 08:30"]);
@@ -1218,7 +1217,7 @@ describe("自分のエリアの外の局", () => {
     expect(await screen.findAllByRole("option", { name: "MBSラジオ（大阪府）（MBS）", hidden: true })).not.toHaveLength(0);
     expect(screen.getAllByRole("option", { name: "TBSラジオ（TBS）", hidden: true })).not.toHaveLength(0);
     expect(screen.getAllByRole("option", { name: "HBCラジオ（HBC）", hidden: true })).not.toHaveLength(0);
-    await user.click(within(dialog).getByRole("button", { name: "やめる" }));
+    await user.click(within(dialog).getByRole("button", { name: "キャンセル" }));
 
     // 1 回の予約だけが自分のエリアの外の局でも、ダイアログに出す。
     await user.click(screen.getByRole("button", { name: `${onlyOnce.name} を編集` }));
@@ -1239,7 +1238,7 @@ describe("自分のエリアの外の局", () => {
       expect(await screen.findByText("MBSラジオ（大阪府） 月・火 08:30")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: `${osaka.name} を編集` }));
       const dialog = await screen.findByRole("dialog");
-      expect(await within(dialog).findByText("1 回の予約は無い。")).toBeInTheDocument();
+      expect(await within(dialog).findByText("1 回の予約はありません。")).toBeInTheDocument();
       expect(screen.queryByTestId("not-area-free")).toBeNull();
       unmount();
       vi.unstubAllGlobals();

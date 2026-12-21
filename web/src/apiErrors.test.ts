@@ -66,7 +66,7 @@ describe("サーバーが error を返したとき", () => {
   it("操作の名前（what）の後ろに、サーバーの文を 2 文目として続ける", async () => {
     respond(400, JSON.stringify({ error: "名前が重なっています。" }));
     const e = await listShows().catch((x: unknown) => x);
-    expect((e as ApiError).message).toBe("番組の一覧を読めませんでした。名前が重なっています。");
+    expect((e as ApiError).message).toBe("番組の一覧を読み込めませんでした。名前が重なっています。");
     expect((e as ApiError).detail).toBe("HTTP 400");
   });
 });

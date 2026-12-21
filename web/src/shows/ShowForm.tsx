@@ -112,7 +112,7 @@ function OnceList({
         if (live) setItems(s.onces ?? []);
       },
       (e) => {
-        if (live) setError(e instanceof Error ? e.message : "1 回の予約を読めない");
+        if (live) setError(e instanceof Error ? e.message : "1 回の予約を読み込めませんでした。");
       },
     );
     return () => {
@@ -126,7 +126,7 @@ function OnceList({
       await deleteOnce(showName, o.id);
       setItems((xs) => (xs ?? []).filter((x) => x.id !== o.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "1 回の予約を消せない");
+      setError(e instanceof Error ? e.message : "1 回の予約を削除できませんでした。");
     }
   }
 
@@ -143,34 +143,34 @@ function OnceList({
       )}
       {!enabled && items && items.length > 0 && (
         <Alert color="yellow" role="status">
-          この番組は無効なので、1 回の予約も放送回に当たらない（有効にすると当たる）。
+          この番組は無効です。1 回の予約も、有効にするまで放送回の対象になりません。
         </Alert>
       )}
       {items === null ? (
         !error && <Loader size="sm" />
       ) : items.length === 0 ? (
         <Text size="sm" c="dimmed">
-          1 回の予約は無い。
+          1 回の予約はありません。
         </Text>
       ) : (
         items.map((o) => (
           <Group key={o.id} justify="space-between" wrap="nowrap">
             <Text size="sm">
-              {label(o)} {o.title} {o.missing && <Badge color="yellow">番組表に無い</Badge>}{" "}
+              {label(o)} {o.title} {o.missing && <Badge color="yellow">番組表になし</Badge>}{" "}
               {o.keywordId !== undefined && (
                 <Badge color="indigo" variant="light">
-                  キーワード『{o.keywordWords}』が足した
+                  キーワード『{o.keywordWords}』で追加
                 </Badge>
               )}
             </Text>
-            <Button size="xs" variant="subtle" color="red" onClick={() => remove(o)} aria-label={`1 回の予約 ${label(o)} を消す`}>
-              消す
+            <Button size="xs" variant="subtle" color="red" onClick={() => remove(o)} aria-label={`1 回の予約 ${label(o)} を削除`}>
+              削除
             </Button>
           </Group>
         ))
       )}
       <Text size="xs" c="dimmed">
-        番組表の「この回を録音」で足す。録音済みになると消える。
+        番組表の「この回を録音」で追加します。録音が済むと自動で削除されます。
       </Text>
     </Stack>
   );
@@ -251,11 +251,11 @@ export function ShowForm({
     cards.forEach((c, i) => {
       const got = fromBroadcastClock(c.start);
       if (!got.ok) starts[i] = broadcastClockErrors[got.reason];
-      if (c.from && c.until && c.until < c.from) untils[i] = "終了日は開始日と同じ日か、それより後にする";
+      if (c.from && c.until && c.until < c.from) untils[i] = "終了日は、開始日と同じ日かそれより後の日にしてください。";
     });
     cards.forEach((c, i) => {
       if (c.weekdays.length === 0) {
-        errors[i] = "曜日を 1 つ以上選んでほしい";
+        errors[i] = "曜日を 1 つ以上選んでください。";
         return;
       }
       const clash = cards.slice(0, i).some(
@@ -266,7 +266,7 @@ export function ShowForm({
           (o.until || "") === (c.until || "") &&
           o.weekdays.some((w) => c.weekdays.includes(w)),
       );
-      if (clash) errors[i] = "同じ局・曜日・開始の予約が重なっている";
+      if (clash) errors[i] = "同じ局・曜日・開始時刻の予約が重なっています。";
     });
     setCardErrors(errors);
     setStartErrors(starts);
@@ -277,11 +277,11 @@ export function ShowForm({
   async function findName(i: number, r: WeeklyGroup) {
     setSuggest(null);
     if (r.weekdays.length === 0) {
-      setSuggest({ index: i, text: "曜日を選んでほしい", color: "yellow" });
+      setSuggest({ index: i, text: "曜日を選んでください。", color: "yellow" });
       return;
     }
     if (!r.station || !/^\d\d:\d\d$/.test(r.start)) {
-      setSuggest({ index: i, text: "局と開始時刻（HH:MM）を入れてほしい", color: "yellow" });
+      setSuggest({ index: i, text: "局と開始時刻（HH:MM）を入力してください。", color: "yellow" });
       return;
     }
     const start = fromBroadcastClock(r.start);
@@ -293,16 +293,16 @@ export function ShowForm({
       const got = await suggestShowName(r.station, r.weekdays[0], start.start);
       if (got.found && got.name) {
         setShow((s) => ({ ...s, name: got.name! }));
-        setSuggest({ index: i, text: `${dayLabel(got.day)} の番組表の「${got.title}」から名前を入れた。直してよい`, color: "blue" });
+        setSuggest({ index: i, text: `${dayLabel(got.day)} の番組表の「${got.title}」から名前を入れました。必要なら直してください。`, color: "blue" });
       } else {
         setSuggest({
           index: i,
-          text: `${dayLabel(got.day)} の番組表に、開始時刻が ${r.start} の放送回が無い。名前は手で打ってほしい`,
+          text: `${dayLabel(got.day)} の番組表に、開始時刻が ${r.start} の放送回はありません。名前は手で入力してください。`,
           color: "yellow",
         });
       }
     } catch (e) {
-      setSuggest({ index: i, text: e instanceof Error ? e.message : "番組表を探せない", color: "red" });
+      setSuggest({ index: i, text: e instanceof Error ? e.message : "番組表を検索できませんでした。", color: "red" });
     }
   }
 
@@ -319,7 +319,7 @@ export function ShowForm({
       });
       await onSubmit({ ...show, name: show.name.trim(), weekly: ungroupWeekly(toApi) });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "保存できなかった");
+      setError(err instanceof Error ? err.message : "保存できませんでした。");
     } finally {
       setBusy(false);
     }
@@ -336,8 +336,8 @@ export function ShowForm({
           </Alert>
         )}
         <TextInput
-          label="番組の名前（保存先のフォルダ名になる）"
-          description="radiko の番組表の番組名を写し、番組名の末尾の印と放送回ごとに変わる副題だけを落とす"
+          label="番組の名前"
+          description="保存先のフォルダ名になります。radiko の番組表の番組名から、末尾の記号と放送回ごとの副題を除いた名前にします。"
           value={show.name}
           onChange={(e) => {
             const name = e.currentTarget.value;
@@ -346,12 +346,13 @@ export function ShowForm({
           required
         />
         {renamed && (
-          <Alert color="yellow" title="名前を変える">
-            録音済みを含む全部のジョブが、新しい名前に付け替わって残る。保存済みのファイルも、rajikura が新しい名前のフォルダ・ファイル名へ移し、アルバムの名前も新しい名前にする（移し先に同じ名前のファイルがあるときなどは移さず、ジョブの詳細の「保存先の移しの履歴」に理由が出る）。
+          <Alert color="yellow" title="名前の変更">
+            録音済みを含む全部のジョブが、新しい名前に付け替わります。保存済みのファイルも新しい名前のフォルダへ移りますが、移せなかったときは、ジョブの詳細の「保存先の移しの履歴」に理由が出ます。
           </Alert>
         )}
         <Switch
-          label="有効（無効にすると、番組表の同期で放送回に当てない）"
+          label="有効"
+          description="無効の間は、どの予約も放送回の対象になりません。"
           checked={show.enabled}
           onChange={(e) => {
             const enabled = e.currentTarget.checked;
@@ -361,8 +362,8 @@ export function ShowForm({
         <Group>
           <Stack gap={4}>
             <Checkbox
-              label="分割番組（1 回の放送が番組表で複数のパートに分かれて載る）"
-              description="同じ日のパートを 1 回の放送として扱う。オフなら、同じ日に 2 回当たっても別々のファイルにする"
+              label="分割番組"
+              description="1 回の放送が、番組表で複数のパートに分かれて載る番組です。オンなら、同じ日のパートを 1 回の放送として扱います。"
               checked={show.split !== "none"}
               onChange={(e) => {
                 const split = e.currentTarget.checked ? "join" : "none";
@@ -373,7 +374,7 @@ export function ShowForm({
               <Checkbox
                 ml="xl"
                 label="パートを 1 つのファイルにつなぐ"
-                description="オフなら、パートごとに -1・-2 のファイルにする"
+                description="オフなら、パートごとに別のファイルにします。"
                 checked={show.split === "join"}
                 onChange={(e) => {
                   const split = e.currentTarget.checked ? "join" : "separate";
@@ -384,7 +385,7 @@ export function ShowForm({
           </Stack>
           <Checkbox
             label="番組名が変わった回は録らない"
-            description="録音の通知にも番組名の食い違いを添える。毎週の予約だけに当たる回が対象"
+            description="番組名が食い違う放送回は録音せず、通知で知らせます。対象は、毎週の予約だけで対象になった放送回です（1 回の予約の放送回は確かめません）。"
             checked={show.check_title}
             onChange={(e) => {
               const check_title = e.currentTarget.checked;
@@ -395,7 +396,7 @@ export function ShowForm({
 
         <Text fw={500}>毎週の予約</Text>
         <Text size="sm" c="dimmed">
-          曜日は 5 時で区切った放送日の曜日で、開始は 05:00〜28:59（深夜 1 時の放送は前の曜日の 25:00）。
+          曜日は放送日の曜日です。開始時刻は 05:00〜28:59 で、深夜 1 時の放送は前の曜日の 25:00 です。
         </Text>
         {cards.map((r, i) => (
           <Card key={i} withBorder padding="sm" aria-label={`予約 ${i + 1}`}>
@@ -421,7 +422,7 @@ export function ShowForm({
               </Stack>
               <Group grow align="flex-end">
                 <TextInput
-                  label="開始（HH:MM）"
+                  label="開始時刻（HH:MM）"
                   value={r.start}
                   placeholder="08:30"
                   onChange={(e) => setCard(i, { ...r, start: e.currentTarget.value })}
@@ -430,14 +431,14 @@ export function ShowForm({
                 />
                 <TextInput
                   label="開始日（放送日）"
-                  description="空なら制限なし。入れると、それより前の放送日の放送回には当たらない"
+                  description="空欄なら制限しません。入力すると、この日より前の放送日の放送回は対象になりません。"
                   type="date"
                   value={r.from ?? ""}
                   onChange={(e) => setCard(i, { ...r, from: e.currentTarget.value })}
                 />
                 <TextInput
                   label="終了日（放送日）"
-                  description="空なら制限なし。入れると、それより後の放送日の放送回には当たらない（終了日の放送日は当たる）"
+                  description="空欄なら制限しません。入力すると、この日より後の放送日の放送回は対象になりません（この日の放送回は対象です）。"
                   type="date"
                   value={r.until ?? ""}
                   onChange={(e) => setCard(i, { ...r, until: e.currentTarget.value })}
@@ -472,7 +473,7 @@ export function ShowForm({
                     setCards((cs) => cs.filter((_, k) => k !== i));
                   }}
                 >
-                  予約を消す
+                  予約を削除
                 </Button>
               </Group>
             </Stack>
@@ -480,7 +481,7 @@ export function ShowForm({
         ))}
         <Group>
           <Button variant="default" size="xs" onClick={() => setCards((cs) => [...cs, newCard(firstStation)])}>
-            毎週の予約を足す
+            毎週の予約を追加
           </Button>
         </Group>
 
@@ -501,7 +502,7 @@ export function ShowForm({
 
         <Group justify="flex-end">
           <Button variant="default" onClick={onCancel}>
-            やめる
+            キャンセル
           </Button>
           <Button type="submit" loading={busy}>
             保存
