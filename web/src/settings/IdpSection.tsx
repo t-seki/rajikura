@@ -34,7 +34,7 @@ export function IdpSection({ Section, onLoaded }: { Section: SectionComponent; o
     >
       {linked && (
         <Alert color="green" role="status">
-          IdP と連携しました
+          IdP と連携しました。
         </Alert>
       )}
       {view && <IdpBody view={view} onChanged={setView} setError={setError} />}
@@ -63,7 +63,7 @@ function IdpBody({ view, onChanged, setError }: BodyProps) {
       const v = await saveIdp(clearSecret ? { ...values, client_secret: "" } : secret !== "" ? { ...values, client_secret: secret } : values);
       onChanged(v);
       setSecret("");
-      notifySuccess("IdP の設定を保存しました");
+      notifySuccess("IdP の設定を保存しました。");
     } catch (err) {
       setError(err instanceof IdpApiError ? err.message : "IdP の設定を保存できませんでした。通信を確かめてください。");
     } finally {
@@ -89,7 +89,7 @@ function IdpBody({ view, onChanged, setError }: BodyProps) {
               value={secret}
               onChange={(e) => setSecret(e.currentTarget.value)}
               placeholder={unreadable ? "復号できません。入れ直してください" : view.client_secret_set ? "設定済み（変えるときだけ入力）" : "未設定（省略すると secret を送りません）"}
-              description={unreadable ? "復号できないため、未設定として扱っています" : view.client_secret_set ? "設定済み" : "未設定"}
+              description={unreadable ? "復号できないため、未設定として扱っています。" : view.client_secret_set ? "設定済み" : "未設定"}
               autoComplete="off"
               style={{ flex: 1 }}
             />
@@ -101,7 +101,7 @@ function IdpBody({ view, onChanged, setError }: BodyProps) {
           </Group>
           <TextInput
             label="Web UI の URL"
-            description="ブラウザで Web UI を開く URL です。パスは付けません（例: https://rajikura.example）"
+            description="ブラウザで Web UI を開く URL です。パスは付けません（例: https://rajikura.example）。"
             value={webUrl}
             onChange={(e) => setWebUrl(e.currentTarget.value)}
             autoComplete="off"
@@ -169,7 +169,7 @@ function LinkPart({ view, onChanged, setError }: BodyProps) {
     setError(null);
     try {
       onChanged(await unlinkIdp());
-      notifySuccess("連携を解除しました");
+      notifySuccess("連携を解除しました。");
     } catch (err) {
       setError(err instanceof IdpApiError ? err.message : "連携を解除できませんでした。通信を確かめてください。");
     } finally {

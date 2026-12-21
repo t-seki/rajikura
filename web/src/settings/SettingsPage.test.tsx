@@ -1219,6 +1219,16 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       expect(await within(region).findByRole("alert")).toHaveTextContent("issuer が URL ではない");
     });
 
+    it("IdP の設定を読めなかった（API の答えではない失敗）ときは、英語のエラー文でなく固定の文を出す", async () => {
+      mockApi(base, undefined, undefined, () => {
+        throw new TypeError("Failed to fetch");
+      });
+      renderPage();
+      const region = await screen.findByRole("region", { name: "IdP のログイン" });
+      expect(await within(region).findByRole("alert")).toHaveTextContent("IdP の設定を読み込めませんでした。通信を確かめてください。");
+      expect(within(region).queryByText(/Failed to fetch/)).toBeNull();
+    });
+
     it("Web UI の URL の名前が 許すホスト名に入っていなければ知らせる", async () => {
       mockApi(base, undefined, undefined, () => ({ status: 200, body: { ...configured, web_host_allowed: false } }));
       renderPage();
@@ -1326,7 +1336,7 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       mockApi(base);
       renderPage();
       const region = await screen.findByRole("region", { name: "IdP のログイン" });
-      expect(within(region).getByRole("status")).toHaveTextContent("IdP と連携しました");
+      expect(within(region).getByRole("status")).toHaveTextContent("IdP と連携しました。");
       expect(window.location.pathname + window.location.search).toBe("/settings?x=1");
     });
 
