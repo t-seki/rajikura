@@ -23,7 +23,7 @@ import {
 
 const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
-/** キーワードが足した放送回（新しい順）。押すと番組を開く。 */
+/** キーワードが追加した放送回（新しい順）。押すと番組を開く。 */
 function AddedAirings({ keyword, onOpenShow }: { keyword: Keyword; onOpenShow: (name: string) => void }) {
   const [items, setItems] = useState<KeywordAiring[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +32,7 @@ function AddedAirings({ keyword, onOpenShow }: { keyword: Keyword; onOpenShow: (
     let live = true;
     listKeywordAirings(keyword.id).then(
       (a) => live && setItems(a),
-      (e) => live && setError(message(e, "足した放送回を読めない")),
+      (e) => live && setError(message(e, "追加した放送回を読み込めませんでした。")),
     );
     return () => {
       live = false;
@@ -40,7 +40,7 @@ function AddedAirings({ keyword, onOpenShow }: { keyword: Keyword; onOpenShow: (
   }, [keyword.id]);
 
   return (
-    <Stack gap={4} aria-label="足した放送回">
+    <Stack gap={4} aria-label="追加した放送回">
       {error && (
         <Alert color="red" role="alert">
           {error}
@@ -50,7 +50,7 @@ function AddedAirings({ keyword, onOpenShow }: { keyword: Keyword; onOpenShow: (
         !error && <Loader size="sm" />
       ) : items.length === 0 ? (
         <Text size="sm" c="dimmed">
-          まだ足した放送回は無い。
+          追加した放送回はありません。
         </Text>
       ) : (
         items.map((a) => (
@@ -70,7 +70,7 @@ function AddedAirings({ keyword, onOpenShow }: { keyword: Keyword; onOpenShow: (
 }
 
 /**
- * キーワードの画面。一覧・作る・変える・消す・有効／無効、足した放送回。
+ * キーワードの画面。一覧・作成・編集・削除・有効／無効、追加した放送回。
  * draftWords があれば、一覧を読んだ後にその語を入れた作るダイアログを開き、onDraftHandled を呼ぶ（番組表の検索の「このキーワードで録音」から来たとき）。
  */
 export function KeywordsPage({
@@ -99,7 +99,7 @@ export function KeywordsPage({
     try {
       setKeywords(await listKeywords());
     } catch (e) {
-      setError(message(e, "キーワードの一覧を読めない"));
+      setError(message(e, "キーワードの一覧を読み込めませんでした。"));
     }
   }, []);
 
@@ -128,7 +128,7 @@ export function KeywordsPage({
     const creating = editing === undefined;
     if (creating) await createKeyword(input);
     else if (editing) await updateKeyword(editing.id, input);
-    notifySuccess(creating ? `キーワード「${input.words}」を作った` : `キーワード「${input.words}」を保存した`);
+    notifySuccess(creating ? `キーワード「${input.words}」を作成しました` : `キーワード「${input.words}」を保存しました`);
     setEditing(null);
     setError(null);
     await reload();
@@ -138,10 +138,10 @@ export function KeywordsPage({
     setError(null);
     try {
       await updateKeyword(k.id, { words: k.words, exclude: k.exclude, stations: k.stations, enabled });
-      notifySuccess(enabled ? `キーワード「${k.words}」を有効にした` : `キーワード「${k.words}」を無効にした`);
+      notifySuccess(enabled ? `キーワード「${k.words}」を有効にしました` : `キーワード「${k.words}」を無効にしました`);
       await reload();
     } catch (e) {
-      setError(message(e, "有効／無効を変えられない"));
+      setError(message(e, "有効／無効を切り替えられませんでした。"));
     }
   }
 
@@ -153,11 +153,11 @@ export function KeywordsPage({
       await deleteKeyword(deleting.id);
       setDeleting(null);
       if (shown === deleting.id) setShown(null);
-      notifySuccess(`キーワード「${deleting.words}」を消した`);
+      notifySuccess(`キーワード「${deleting.words}」を削除しました`);
       await reload();
     } catch (e) {
       setDeleting(null);
-      setError(message(e, "キーワードを消せない"));
+      setError(message(e, "キーワードを削除できませんでした。"));
     } finally {
       setBusy(false);
     }
@@ -173,11 +173,11 @@ export function KeywordsPage({
             setEditing(undefined);
           }}
         >
-          キーワードを作る
+          キーワードを作成
         </Button>
       </Group>
       <Text size="sm" c="dimmed">
-        番組表を探して、当たったまだ始まっていない放送回を、番組名から決まる番組の 1 回の予約として足す（キーワードで録音）。
+        キーワードで録音は、番組表から対象になる放送回を探し、1 回の予約として自動で追加します。追加先は、放送回の番組名から決まる番組です。
       </Text>
       {error && (
         <Alert color="red" role="alert">
@@ -187,7 +187,7 @@ export function KeywordsPage({
       {keywords === null ? (
         !error && <Loader />
       ) : keywords.length === 0 ? (
-        <Text c="dimmed">キーワードがまだ無い。</Text>
+        <Text c="dimmed">キーワードはありません。</Text>
       ) : (
         keywords.map((k) => (
           <Card key={k.id} withBorder padding="sm" data-testid="keyword">
@@ -206,7 +206,7 @@ export function KeywordsPage({
                     </Text>
                   )}
                   <Text size="sm" c="dimmed">
-                    局: {k.stations.length === 0 ? "エリアの全局" : k.stations.map(stationName).join("・")}
+                    局: {k.stations.length === 0 ? "自分のエリアの全局" : k.stations.map(stationName).join("・")}
                   </Text>
                   {areaFree === false && outOfAreaLabels(k.stations, stations).length > 0 && (
                     <Text size="sm" c="yellow.8" data-testid="not-area-free">
@@ -214,19 +214,19 @@ export function KeywordsPage({
                     </Text>
                   )}
                   <Text size="sm" c="dimmed">
-                    録音を終えていない足した放送回: {k.pending} 件
+                    録音が終わっていない追加した放送回: {k.pending} 件
                   </Text>
                 </Stack>
                 <Group gap="xs" wrap="nowrap">
                   <Switch aria-label={`${k.words} を有効にする`} checked={k.enabled} onChange={(e) => toggle(k, e.currentTarget.checked)} />
-                  <Button size="xs" variant="default" onClick={() => setShown(shown === k.id ? null : k.id)} aria-label={`${k.words} の足した放送回`}>
-                    足した放送回
+                  <Button size="xs" variant="default" onClick={() => setShown(shown === k.id ? null : k.id)} aria-label={`${k.words} が追加した放送回`}>
+                    追加した放送回
                   </Button>
                   <Group gap="xl" wrap="nowrap">
                     <Button size="xs" variant="default" onClick={() => setEditing(k)} aria-label={`${k.words} を編集`}>
                       編集
                     </Button>
-                    <Button size="xs" variant="outline" color="red" onClick={() => setDeleting(k)} aria-label={`${k.words} を消す`}>
+                    <Button size="xs" variant="outline" color="red" onClick={() => setDeleting(k)} aria-label={`${k.words} を削除`}>
                       削除
                     </Button>
                   </Group>
@@ -238,7 +238,7 @@ export function KeywordsPage({
         ))
       )}
 
-      <Modal opened={editing !== null} onClose={() => setEditing(null)} title={editing === undefined ? "キーワードを作る" : "キーワードを変える"} size="lg">
+      <Modal opened={editing !== null} onClose={() => setEditing(null)} title={editing === undefined ? "キーワードを作成" : "キーワードを編集"} size="lg">
         {editing !== null && (
           <KeywordForm
             key={editing?.id ?? "new"}
@@ -252,15 +252,15 @@ export function KeywordsPage({
         )}
       </Modal>
 
-      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title="キーワードを消す">
+      <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title="キーワードを削除">
         <Stack>
-          <Text>キーワード「{deleting?.words}」を消す。足した 1 回の予約と、作った番組は残す。</Text>
+          <Text>キーワード「{deleting?.words}」を削除しますか。追加済みの 1 回の予約と、作成された番組は残ります。</Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setDeleting(null)}>
-              やめる
+              キャンセル
             </Button>
             <Button color="red" loading={busy} onClick={remove}>
-              消す
+              削除
             </Button>
           </Group>
         </Stack>

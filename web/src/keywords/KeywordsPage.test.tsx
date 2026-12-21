@@ -76,7 +76,7 @@ describe("KeywordsPage", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "キーワード" })).toBeInTheDocument();
   });
 
-  it("一覧に、語・除外する語・局・有効／無効・録音を終えていない数を出す", async () => {
+  it("一覧に、語・除外する語・局・有効／無効・録音が終わっていない数を出す", async () => {
     mockApi({ ...baseRoutes, ...listRoute([mukai, other]) });
     renderPage();
     const items = await screen.findAllByTestId("keyword");
@@ -84,18 +84,18 @@ describe("KeywordsPage", () => {
     expect(within(items[0]).getByText("向井 ゲスト")).toBeInTheDocument();
     expect(within(items[0]).getByText("除外: 再放送")).toBeInTheDocument();
     expect(within(items[0]).getByText("局: TBSラジオ")).toBeInTheDocument();
-    expect(within(items[0]).getByText(/足した放送回: 3 件/)).toBeInTheDocument();
-    expect(within(items[1]).getByText("局: エリアの全局")).toBeInTheDocument();
+    expect(within(items[0]).getByText(/追加した放送回: 3 件/)).toBeInTheDocument();
+    expect(within(items[1]).getByText("局: 自分のエリアの全局")).toBeInTheDocument();
     expect(within(items[1]).getByText("無効")).toBeInTheDocument();
   });
 
   it("キーワードが無ければそう出す", async () => {
     mockApi({ ...baseRoutes, ...listRoute([]) });
     renderPage();
-    expect(await screen.findByText("キーワードがまだ無い。")).toBeInTheDocument();
+    expect(await screen.findByText("キーワードはありません。")).toBeInTheDocument();
   });
 
-  it("作るダイアログで、語を入れると当たるまだ始まっていない放送回が件数つきで出て、作れる", async () => {
+  it("作るダイアログで、語を入れると対象になる、まだ始まっていない放送回が件数つきで出て、作れる", async () => {
     let list: Keyword[] = [];
     const calls = mockApi({
       ...baseRoutes,
@@ -108,14 +108,14 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "キーワードを作る" }));
+    await user.click(await screen.findByRole("button", { name: "キーワードを作成" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: /^語/ }), "向井");
-    expect(await within(dialog).findByText(/当たるまだ始まっていない放送回: 2 件/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/対象になる、まだ始まっていない放送回: 2 件/)).toBeInTheDocument();
     const rows = within(dialog).getAllByTestId("preview-airing");
     // 放送日の時刻（深夜 1 時は 25:00）
     expect(rows[1]).toHaveTextContent("25:00〜26:00");
-    await user.click(within(dialog).getByRole("button", { name: "作る" }));
+    await user.click(within(dialog).getByRole("button", { name: "作成" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(calls.find((c) => c.key === "POST /api/keywords")?.body).toEqual({ words: "向井", exclude: "", stations: [], enabled: true });
     expect(await screen.findByText("向井")).toBeInTheDocument();
@@ -129,10 +129,10 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "キーワードを作る" }));
+    await user.click(await screen.findByRole("button", { name: "キーワードを作成" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: /^語/ }), "朝");
-    expect(await within(dialog).findByText(/500 件を超えたので、語を絞って/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/対象が 500 件を超えました。語句を絞って/)).toBeInTheDocument();
   });
 
   it("番組表の検索から来た語を、作るダイアログの語の欄に入れて開く", async () => {
@@ -146,7 +146,7 @@ describe("KeywordsPage", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("textbox", { name: /^語/ })).toHaveValue("ふらっと");
     expect(handled).toHaveBeenCalled();
-    expect(await within(dialog).findByText(/当たるまだ始まっていない放送回: 0 件/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/対象になる、まだ始まっていない放送回: 0 件/)).toBeInTheDocument();
   });
 
   it("変えるダイアログは今の値で開き、保存で PUT する。局は複数選べる", async () => {
@@ -178,10 +178,10 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "キーワードを作る" }));
+    await user.click(await screen.findByRole("button", { name: "キーワードを作成" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: /^語/ }), "朝");
-    await user.click(within(dialog).getByRole("button", { name: "作る" }));
+    await user.click(within(dialog).getByRole("button", { name: "作成" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("同じ語のキーワードがある");
   });
 
@@ -192,15 +192,15 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    const del = await screen.findByRole("button", { name: "向井 ゲスト を消す" });
+    const del = await screen.findByRole("button", { name: "向井 ゲスト を削除" });
     expect(del).toHaveAttribute("data-variant", "outline");
     await user.click(del);
-    expect(await screen.findByText("キーワードを消す")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "やめる" })).toBeInTheDocument();
+    expect(await screen.findByText("キーワードを削除")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "キャンセル" })).toBeInTheDocument();
     expect(calls.some((c) => c.key.startsWith("DELETE"))).toBe(false);
   });
 
-  it("有効／無効のスイッチで PUT し、消すと DELETE する", async () => {
+  it("有効／無効のスイッチで PUT し、削除すると DELETE する", async () => {
     let list = [mukai];
     const calls = mockApi({
       ...baseRoutes,
@@ -220,11 +220,11 @@ describe("KeywordsPage", () => {
     expect(await screen.findByText("無効")).toBeInTheDocument();
     expect(calls.find((c) => c.key === "PUT /api/keywords/1")?.body).toEqual({ words: "向井 ゲスト", exclude: "再放送", stations: ["TBS"], enabled: false });
 
-    await user.click(screen.getByRole("button", { name: "向井 ゲスト を消す" }));
+    await user.click(screen.getByRole("button", { name: "向井 ゲスト を削除" }));
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("足した 1 回の予約と、作った番組は残す");
-    await user.click(within(dialog).getByRole("button", { name: "消す" }));
-    expect(await screen.findByText("キーワードがまだ無い。")).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("追加済みの 1 回の予約と、作成された番組は残ります");
+    await user.click(within(dialog).getByRole("button", { name: "削除" }));
+    expect(await screen.findByText("キーワードはありません。")).toBeInTheDocument();
     expect(calls.some((c) => c.key === "DELETE /api/keywords/1")).toBe(true);
   });
 
@@ -242,7 +242,7 @@ describe("KeywordsPage", () => {
     expect(screen.getByRole("switch", { name: "向井 ゲスト を有効にする" })).toBeChecked();
   });
 
-  it("消せなかったら、ダイアログを閉じてエラーを出し、キーワードは一覧に残る", async () => {
+  it("削除できなかったら、ダイアログを閉じてエラーを出し、キーワードは一覧に残る", async () => {
     mockApi({
       ...baseRoutes,
       ...listRoute([mukai]),
@@ -250,15 +250,15 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "向井 ゲスト を消す" }));
+    await user.click(await screen.findByRole("button", { name: "向井 ゲスト を削除" }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "消す" }));
+    await user.click(within(dialog).getByRole("button", { name: "削除" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("キーワードが無い");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByTestId("keyword")).toBeInTheDocument();
   });
 
-  it("足した放送回を、番組名・放送日の時刻と局・足した先の番組・状態つきで出し、番組を開ける", async () => {
+  it("追加した放送回を、番組名・放送日の時刻と局・追加先の番組・状態つきで出し、番組を開ける", async () => {
     mockApi({
       ...baseRoutes,
       ...listRoute([mukai]),
@@ -276,7 +276,7 @@ describe("KeywordsPage", () => {
     const onOpenShow = vi.fn();
     const user = userEvent.setup();
     renderPage({ onOpenShow });
-    await user.click(await screen.findByRole("button", { name: "向井 ゲスト の足した放送回" }));
+    await user.click(await screen.findByRole("button", { name: "向井 ゲスト が追加した放送回" }));
     const items = await screen.findAllByTestId("added-airing");
     expect(items).toHaveLength(3);
     expect(items[0]).toHaveTextContent("深夜の回");
@@ -288,7 +288,7 @@ describe("KeywordsPage", () => {
     expect(onOpenShow).toHaveBeenCalledWith("深夜の番組");
   });
 
-  it("足した放送回の録らない予定と録らなかったを出し分ける", async () => {
+  it("追加した放送回の録らない予定と録らなかったを出し分ける", async () => {
     mockApi({
       ...baseRoutes,
       ...listRoute([mukai]),
@@ -304,7 +304,7 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "向井 ゲスト の足した放送回" }));
+    await user.click(await screen.findByRole("button", { name: "向井 ゲスト が追加した放送回" }));
     const items = await screen.findAllByTestId("added-airing");
     expect(within(items[0]).getByText("録らない予定")).toBeInTheDocument();
     expect(within(items[1]).getByText("録らなかった")).toBeInTheDocument();
@@ -347,20 +347,20 @@ describe("KeywordsPage", () => {
       expect(await within(dialog).findByTestId("preview-airing")).toHaveTextContent("MBSラジオ（大阪府） 大阪の回");
     });
 
-    it("エリアフリー・ダブルプランでないとき、一覧と変えるダイアログに、自分のエリアの外の局には当てない旨を出す", async () => {
+    it("エリアフリー・ダブルプランでないとき、一覧と変えるダイアログに、自分のエリアの外の局が対象にならない旨を出す", async () => {
       mockApi(routes(false));
       const user = userEvent.setup();
       renderPage();
       const [item] = await screen.findAllByTestId("keyword");
       expect(await within(item).findByTestId("not-area-free")).toHaveTextContent(
-        "エリアフリー・ダブルプランでないので、自分のエリアの外の局（MBSラジオ（大阪府））には当てない。",
+        "エリアフリー・ダブルプランでないため、自分のエリアの外の局（MBSラジオ（大阪府））は対象になりません。",
       );
       await user.click(screen.getByRole("button", { name: "向井 を編集" }));
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).getByTestId("not-area-free")).toHaveTextContent("MBSラジオ（大阪府）");
     });
 
-    it("自分のエリアの外の局か分からない局には、名前を添えず、当てない旨も出さない", async () => {
+    it("自分のエリアの外の局か分からない局には、名前を添えず、対象にならない旨も出さない", async () => {
       mockApi(routes(false, [{ id: "TBS", name: "TBSラジオ", areaName: "東京都" }, { id: "MBS", name: "MBSラジオ", areaName: "大阪府" }]));
       renderPage();
       const [item] = await screen.findAllByTestId("keyword");

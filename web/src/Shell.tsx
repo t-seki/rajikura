@@ -106,7 +106,7 @@ export function Shell({ onLogout, version }: { onLogout: () => Promise<void>; ve
   useEffect(() => {
     if (!known) navigate("/", { replace: true });
   }, [known]);
-  // 番組表の「番組を開く」「番組の設定を開く」と、キーワードの「足した放送回」の番組の名前は、その番組の編集の URL へ移る。
+  // 番組表の「番組を開く」「番組の設定を開く」と、キーワードの「追加した放送回」の番組の名前は、その番組の編集の URL へ移る。
   const openShowPage = useCallback((name: string) => go(`/shows/${encodeURIComponent(name)}`), [go]);
   // 番組表の検索の「このキーワードで録音」で、キーワードの画面の作るダイアログに入れる語。開いたら null に戻す。
   // URL には載せない（再読み込みすると下書きは消える）。
