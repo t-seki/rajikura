@@ -21,15 +21,15 @@ export function NotificationBanners({ status, onOpenHistory }: { status: Notific
         </Alert>
       ))}
       {status.failed > 0 && (
-        <Alert color="orange" title="通知先に送れなかった通知がある" role="status">
+        <Alert color="orange" title="通知先に送れなかった通知があります" role="status">
           <Text size="sm">
-            {status.failed} 件の通知を通知先に送れなかった。{" "}
+            {status.failed} 件の通知を通知先に送れませんでした。{" "}
             <Anchor component="button" type="button" size="sm" onClick={onOpenHistory}>
               通知の履歴を開く
             </Anchor>
           </Text>
           <Text size="xs" c="dimmed">
-            この帯は、次の通知を通知先に送れたら消える（設定の「通知」のテスト通知で、すぐに確かめられる）。
+            次の通知を通知先に送れると、このバナーは消えます。設定の「通知」のテスト通知で、すぐに確かめられます。
           </Text>
         </Alert>
       )}

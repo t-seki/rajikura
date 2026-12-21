@@ -47,7 +47,7 @@ export function App() {
         </Center>
       );
     case "failed":
-      return <Message color="red">サーバーにつながらない。再読み込みしてほしい</Message>;
+      return <Message color="red">サーバーにつながりませんでした。再読み込みしてください。</Message>;
     case "setup":
     case "setupLocked":
       return <SetupForm locked={state === "setupLocked"} onState={onAuthState} />;

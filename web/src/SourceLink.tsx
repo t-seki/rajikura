@@ -13,7 +13,7 @@ export function SourceLink({ style }: { style?: React.CSSProperties }) {
       href={SOURCE_URL}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="ソース（GitHub のリポジトリ）"
+      aria-label="GitHub"
       underline="never"
       style={{ display: "flex", color: "light-dark(var(--mantine-color-black), var(--mantine-color-white))", ...style }}
     >

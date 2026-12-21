@@ -13,12 +13,12 @@ export function TokensPage() {
   // 発行した直後のトークン。そのものを見せるのはこの 1 回だけ。
   const [created, setCreated] = useState<CreatedApiToken | null>(null);
 
-  const reload = useCallback(async (prefix = "") => {
+  const reload = useCallback(async (afterRevoke = false) => {
     try {
       setTokens(await listTokens());
       setError(null);
     } catch (e) {
-      setError(prefix + (e instanceof Error ? e.message : "API トークンを読めなかった"));
+      setError(afterRevoke ? "失効しましたが、一覧を読み直せませんでした。再読み込みしてください。" : e instanceof Error ? e.message : "API トークンを読めませんでした。再読み込みしてください。");
     }
   }, []);
 
@@ -34,32 +34,32 @@ export function TokensPage() {
       setName("");
       await reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "API トークンを発行できなかった");
+      setError(e instanceof Error ? e.message : "API トークンを発行できませんでした。");
     } finally {
       setBusy(false);
     }
   }
 
   async function revoke(t: ApiToken) {
-    if (!window.confirm(`API トークン「${t.name}」を失効しますか。このトークンを使う CLI や AI は、以後 API を呼べなくなります。`)) return;
+    if (!window.confirm(`API トークン「${t.name}」を失効しますか。このトークンを使っている CLI や AI は、API を使えなくなります。`)) return;
     setError(null);
     try {
       await deleteToken(t.id);
       if (created?.id === t.id) setCreated(null);
-      notifySuccess(`API トークン「${t.name}」を失効した`);
+      notifySuccess(`API トークン「${t.name}」を失効しました。`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "API トークンを失効できなかった");
+      setError(e instanceof Error ? e.message : "API トークンを失効できませんでした。");
       return;
     }
     // 失効は済んでいる。読み直しの失敗は、失効の失敗と区別して出す。
-    await reload("失効したが、一覧を読み直せなかった: ");
+    await reload(true);
   }
 
   return (
     <Stack>
       <Title order={2}>API トークン</Title>
       <Text size="sm" c="dimmed">
-        CLI や AI が Web UI を通さずに API を使うための鍵。どのトークンも Web UI でできることは全部できる。リクエストの <Code>Authorization: Bearer</Code> に入れて使う。
+        CLI や AI が Web UI を通さずに API を使うためのトークンです。どのトークンも、Web UI でできることは全部できます。リクエストの <Code>Authorization: Bearer</Code> に入れて使います。
       </Text>
       <Group align="flex-end" wrap="nowrap">
         <TextInput
@@ -79,9 +79,9 @@ export function TokensPage() {
         </Alert>
       )}
       {created && (
-        <Alert color="yellow" title={`「${created.name}」を発行した`}>
+        <Alert color="yellow" title={`「${created.name}」を発行しました`}>
           <Stack gap="xs">
-            <Text size="sm">このトークンは今だけ表示する。あとでは見られないので、いま控えてほしい。</Text>
+            <Text size="sm">このトークンは今だけ表示します。あとで見られないので、控えてください。</Text>
             <Code block data-testid="new-token">
               {created.token}
             </Code>
@@ -94,7 +94,7 @@ export function TokensPage() {
         </Alert>
       )}
       {tokens === null && !error && <Loader size="sm" />}
-      {tokens?.length === 0 && <Text c="dimmed">発行した API トークンは無い。</Text>}
+      {tokens?.length === 0 && <Text c="dimmed">発行した API トークンはありません。</Text>}
       {tokens?.map((t) => (
         <Card key={t.id} withBorder padding="sm" data-testid="token">
           <Group justify="space-between" wrap="nowrap" align="flex-start">
@@ -104,7 +104,7 @@ export function TokensPage() {
               </Text>
               <Text size="sm">発行 {formatDateTime(t.createdAt)}</Text>
               <Text size="sm" c="dimmed">
-                最後に使った日時 {t.lastUsedAt ? formatDateTime(t.lastUsedAt) : "まだ使っていない"}
+                最後に使った日時 {t.lastUsedAt ? formatDateTime(t.lastUsedAt) : "未使用"}
               </Text>
             </Stack>
             <Button size="compact-sm" color="red" variant="default" onClick={() => revoke(t)} aria-label={`${t.name}を失効`}>

@@ -179,8 +179,8 @@ groups:
   - 番組の名前を変えたら、その番組を指す通知の `link` も新しい名前になる。
   - 指す先のジョブ・番組が今もあるかは確かめない（無ければ開いた画面が一覧に移す。[web-ui.md の「ナビと URL」](web-ui.md#ナビと-url)）。
 - `POST /api/notifications/read`: 未読の通知を全部既読にする。200 と `{"marked": <既読にした数>}`。通知の画面が呼ぶ。
-- `POST /api/notifications/{id}/read`: その 1 件だけを既読にする。204。もう既読でも 204。通知が無い、または `{id}` が整数でないなら 404。トーストから通知が指す画面を開いたとき、Web UI が URL の `notification=<id>` で呼ぶ（[web-ui.md の「通知の画面と帯」](web-ui.md#通知の画面と帯)）。
-- `GET /api/notifications/status`: ナビの未読の数と帯の元と通知先の種類。`{"unread": <未読の数>, "failed": <送れなかった通知の数>, "anomalies": [{kind, message, since}], "channel": <notify.channel の値>}`。`failed` と `anomalies` の決め方は [web-ui.md の「通知の画面と帯」](web-ui.md#通知の画面と帯)。`channel` は `discord`・`slack`・`email`・`none` などの種類の名前だけで、Webhook の URL は返さない。
+- `POST /api/notifications/{id}/read`: その 1 件だけを既読にする。204。もう既読でも 204。通知が無い、または `{id}` が整数でないなら 404。トーストから通知が指す画面を開いたとき、Web UI が URL の `notification=<id>` で呼ぶ（[web-ui.md の「通知の画面とバナー」](web-ui.md#通知の画面とバナー)）。
+- `GET /api/notifications/status`: ナビの未読の数とバナーの元と通知先の種類。`{"unread": <未読の数>, "failed": <送れなかった通知の数>, "anomalies": [{kind, message, since}], "channel": <notify.channel の値>}`。`failed` と `anomalies` の決め方は [web-ui.md の「通知の画面とバナー」](web-ui.md#通知の画面とバナー)。`channel` は `discord`・`slack`・`email`・`none` などの種類の名前だけで、Webhook の URL は返さない。
 - `POST /api/notifications/test`: テスト通知をその場で通知先に送り、結果を付けた行を書く。送れても送れなくても 200 と `{"sent": <送れたか>, "sentAt": <送れた時刻>, "error": <送れなかったときの通知先のエラー>, "notification": <書いた行。履歴と同じ形>}`（`sentAt` は送れたときだけ、`error` は送れなかったときだけ付く）。通知先が `none` なら送らずに行だけ書き、200 と `{"sent": false, "noChannel": true, "notification": <書いた行>}`（`noChannel` は `none` のときだけ付き、`sentAt` と `error` は付かない）。決め方は [web-ui.md の「テスト通知」](web-ui.md#テスト通知)。
 
 ### 設定

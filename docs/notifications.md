@@ -1,6 +1,6 @@
 # 通知
 
-`rajikura serve` は、録音の結果や異常を通知として DB に 1 件ずつ書き、通知先があればそこにも送る（[ADR 0010](adr/0010-per-event-notifications-and-metrics.md)・[ADR 0011](adr/0011-notifications-written-to-db-then-delivered.md)）。DB の通知は、Web UI の通知の画面と帯にも出る（[web-ui.md の「通知の画面と帯」](web-ui.md#通知の画面と帯)）。用語は [GLOSSARY.md](../GLOSSARY.md) に従う。
+`rajikura serve` は、録音の結果や異常を通知として DB に 1 件ずつ書き、通知先があればそこにも送る（[ADR 0010](adr/0010-per-event-notifications-and-metrics.md)・[ADR 0011](adr/0011-notifications-written-to-db-then-delivered.md)）。DB の通知は、Web UI の通知の画面とバナーにも出る（[web-ui.md の「通知の画面とバナー」](web-ui.md#通知の画面とバナー)）。用語は [GLOSSARY.md](../GLOSSARY.md) に従う。
 
 - [通知先](#通知先)
 - [メール](#メール)

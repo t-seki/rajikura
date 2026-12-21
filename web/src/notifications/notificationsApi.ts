@@ -1,5 +1,7 @@
 // 通知の API（internal/server/notifications.go）を呼ぶ。
 
+import { apiErrorOf, apiFetch } from "../api";
+
 export interface AppNotification {
   id: number;
   // 足したら直す: 通知の種類
@@ -58,45 +60,35 @@ export interface TestNotificationResult {
   notification: AppNotification;
 }
 
-export class NotificationsApiError extends Error {}
-
-async function call(method: string, url: string): Promise<Response> {
-  const res = await fetch(url, { method, credentials: "same-origin" });
-  if (!res.ok) {
-    let msg = `${url} が ${res.status} を返した`;
-    try {
-      const b = (await res.json()) as { error?: string };
-      if (b.error) msg = b.error;
-    } catch {
-      // 本文が JSON でなければ、上の既定の文のまま
-    }
-    throw new NotificationsApiError(msg);
-  }
+/** what は、失敗したときの 1 文目（「〜できませんでした。」）。サーバーが理由を返したら、その後ろに続ける。 */
+async function call(method: string, url: string, what: string): Promise<Response> {
+  const res = await apiFetch(url, { method, credentials: "same-origin" });
+  if (!res.ok) throw await apiErrorOf(res, what);
   return res;
 }
 
 export async function listNotifications(): Promise<AppNotification[]> {
-  return ((await (await call("GET", "/api/notifications")).json()) as NotificationList).notifications;
+  return ((await (await call("GET", "/api/notifications", "通知を読めませんでした。")).json()) as NotificationList).notifications;
 }
 
 /** 未読の通知を全部既読にする。 */
 export async function markNotificationsRead(): Promise<void> {
-  await call("POST", "/api/notifications/read");
+  await call("POST", "/api/notifications/read", "通知を既読にできませんでした。");
 }
 
-/** 通知 1 件を既読にする（トーストから通知が指す画面を開いたとき）。通知が無ければ NotificationsApiError。 */
+/** 通知 1 件を既読にする（トーストから通知が指す画面を開いたとき）。通知が無ければ ApiError。 */
 export async function markNotificationRead(id: number): Promise<void> {
-  await call("POST", `/api/notifications/${id}/read`);
+  await call("POST", `/api/notifications/${id}/read`, "通知を既読にできませんでした。");
 }
 
 export async function fetchNotificationStatus(): Promise<NotificationStatus> {
-  const b = (await (await call("GET", "/api/notifications/status")).json()) as Partial<NotificationStatus>;
+  const b = (await (await call("GET", "/api/notifications/status", "通知の状態を読めませんでした。")).json()) as Partial<NotificationStatus>;
   return { unread: b.unread ?? 0, failed: b.failed ?? 0, anomalies: b.anomalies ?? [], channel: b.channel ?? "none" };
 }
 
 /** テスト通知をその場で通知先に送る。送れなかったときと、通知先が none（履歴にだけ入れる）のときも結果を返す（例外にしない）。 */
 export async function sendTestNotification(): Promise<TestNotificationResult> {
-  return (await (await call("POST", "/api/notifications/test")).json()) as TestNotificationResult;
+  return (await (await call("POST", "/api/notifications/test", "")).json()) as TestNotificationResult;
 }
 
 // 足したら直す: 通知の種類
@@ -112,12 +104,12 @@ const kindLabels: Record<string, string> = {
   out_of_area: "エリア外",
   login: "radiko のログインの失敗",
   backup: "バックアップの失敗",
-  wake: "スリープから起こせない",
+  wake: "スリープから起こせなかった",
   rescan: "再スキャンの失敗",
   recovered: "復旧",
   keyword_added: "キーワードで録音予定にした",
   keyword_limit: "キーワードの上限で止めた",
-  unmatched_day: "当たらない日",
+  unmatched_day: "予約に合う放送回がない日",
   area_changed: "自分のエリアが変わった",
   test: "テスト",
 };

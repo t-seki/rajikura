@@ -115,7 +115,7 @@ describe("App", () => {
       "GET /api/settings": () => ({ status: 200, body: { settings: {}, secrets: {} } }),
     });
     renderApp();
-    expect(await screen.findByText(/録音の結果・サービスの異常・テスト通知を新しい順に出す/)).toBeInTheDocument();
+    expect(await screen.findByText(/録音の結果・サービスの異常・テスト通知を、新しい順に表示します/)).toBeInTheDocument();
   });
 
   // トーストから開く URL の notification=<id>は、どの画面でも、その 1 件を既読にし、URL からそのキーだけを消す。
@@ -266,7 +266,7 @@ describe("App", () => {
     await user.type(pw, "secret");
     await user.type(again, "secret");
     await user.click(screen.getByRole("button", { name: "パスワードを決める" }));
-    expect(await screen.findByLabelText("rajikura の版")).toHaveTextContent("v1.2.3");
+    expect(await screen.findByLabelText("rajikura のバージョン")).toHaveTextContent("v1.2.3");
     expect(screen.getByRole("button", { name: "ログアウト" })).toBeInTheDocument();
     expect(sent).toEqual({ code: "ABCD-EFGH", password: "secret" });
   });
@@ -280,7 +280,7 @@ describe("App", () => {
     await user.type(pw, "secret");
     await user.type(again, "other");
     await user.click(screen.getByRole("button", { name: "パスワードを決める" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("2 つのパスワードが違う");
+    expect(await screen.findByRole("alert")).toHaveTextContent("2 つのパスワードが一致しません。");
     expect(calls).not.toContain("POST /api/setup");
   });
 
@@ -296,7 +296,7 @@ describe("App", () => {
     await user.type(pw, "secret");
     await user.type(again, "secret");
     await user.click(screen.getByRole("button", { name: "パスワードを決める" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("セットアップコードが違う（あと 3 回）");
+    expect(await screen.findByRole("alert")).toHaveTextContent("セットアップコードが違います（あと 3 回）。");
   });
 
   it("5 回続けて間違えたら、起動し直すまで受け付けないと出す", async () => {
@@ -329,7 +329,7 @@ describe("App", () => {
     await user.type(pw, "secret");
     await user.type(again, "secret");
     await user.click(screen.getByRole("button", { name: "パスワードを決める" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("パスワードを決められなかった。通信を確かめてほしい");
+    expect(await screen.findByRole("alert")).toHaveTextContent("サーバーにつながりませんでした。通信を確かめてください。");
     expect(screen.getByLabelText(/セットアップコード/)).toBeInTheDocument();
   });
 
@@ -345,7 +345,7 @@ describe("App", () => {
     await user.type(pw, "secret");
     await user.type(again, "secret");
     await user.click(screen.getByRole("button", { name: "パスワードを決める" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("パスワードを決められなかった");
+    expect(await screen.findByRole("alert")).toHaveTextContent("パスワードを決められませんでした。内部エラー");
   });
 
   it("開いたときにもう締めていれば（locked）、入れる欄を出さない", async () => {
@@ -395,7 +395,7 @@ describe("App", () => {
     const isOpen = () => burger.matches("[data-opened]") || burger.querySelector("[data-opened]") !== null;
     expect(isOpen()).toBe(true);
     await user.click(screen.getByRole("button", { name: "ログアウト" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("ログアウトできなかった");
+    expect(await screen.findByRole("alert")).toHaveTextContent("サーバーが処理できませんでした。時間をおいて、もう一度お試しください。");
     expect(isOpen()).toBe(false);
   });
 
@@ -427,7 +427,7 @@ describe("App", () => {
         },
       });
       const region = await openAndFill("old", "new", "new");
-      expect(await within(region).findByRole("status")).toHaveTextContent("パスワードを変えた");
+      expect(await within(region).findByRole("status")).toHaveTextContent("パスワードを変えました。");
       expect(sent).toEqual({ current: "old", password: "new" });
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       // ナビの項目にはしない
@@ -462,37 +462,37 @@ describe("App", () => {
   it("ログイン済みなら、ナビに /api/me の版を出す", async () => {
     mockApi({ "GET /api/me": () => ({ status: 200, body: { authenticated: true, version: "v1.2.3" } }), ...showsRoutes });
     renderApp();
-    expect(await screen.findByLabelText("rajikura の版")).toHaveTextContent("v1.2.3");
+    expect(await screen.findByLabelText("rajikura のバージョン")).toHaveTextContent("v1.2.3");
   });
 
-  it("ログイン済みなら、どの画面でもヘッダーにソース（GitHub のリポジトリ）のリンクを出す", async () => {
+  it("ログイン済みなら、どの画面でもヘッダーにGitHubのリンクを出す", async () => {
     window.history.replaceState(null, "", "/");
     mockApi({ "GET /api/me": () => ({ status: 200, body: { authenticated: true, version: "v1.2.3" } }), ...showsRoutes });
     renderApp();
-    const link = await screen.findByRole("link", { name: "ソース（GitHub のリポジトリ）" });
+    const link = await screen.findByRole("link", { name: "GitHub" });
     expect(link).toHaveAttribute("href", "https://github.com/t-seki/rajikura");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link.querySelector("svg path")).not.toBeNull();
     await userEvent.click(screen.getByRole("link", { name: "ジョブ" }));
     expect(await screen.findByRole("heading", { name: "ジョブ" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "ソース（GitHub のリポジトリ）" })).toHaveAttribute("href", "https://github.com/t-seki/rajikura");
+    expect(screen.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/t-seki/rajikura");
   });
 
-  it("ログインの画面（401）の右上に、ソース（GitHub のリポジトリ）のリンクを出す", async () => {
+  it("ログインの画面（401）の右上に、GitHubのリンクを出す", async () => {
     mockApi({ "GET /api/me": () => ({ status: 401, body: { version: "v1.2.3" } }) });
     renderApp();
     await screen.findByLabelText(/パスワード/);
-    const link = screen.getByRole("link", { name: "ソース（GitHub のリポジトリ）" });
+    const link = screen.getByRole("link", { name: "GitHub" });
     expect(link).toHaveAttribute("href", "https://github.com/t-seki/rajikura");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link.querySelector("svg path")).not.toBeNull();
   });
 
-  it("初期設定の画面（503 の setup）の右上に、ソース（GitHub のリポジトリ）のリンクを出す", async () => {
+  it("初期設定の画面（503 の setup）の右上に、GitHubのリンクを出す", async () => {
     mockApi({ "GET /api/me": () => ({ status: 503, body: { setup: true, locked: false } }) });
     renderApp();
     await screen.findByLabelText(/セットアップコード/);
-    const link = screen.getByRole("link", { name: "ソース（GitHub のリポジトリ）" });
+    const link = screen.getByRole("link", { name: "GitHub" });
     expect(link).toHaveAttribute("href", "https://github.com/t-seki/rajikura");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link.querySelector("svg path")).not.toBeNull();
@@ -594,14 +594,14 @@ describe("App", () => {
     const banners = await screen.findByTestId("notification-banners");
     expect(banners).toHaveTextContent("【番組表の同期の失敗】y");
     expect(banners).toHaveTextContent("10/15(木) 12:00 から");
-    expect(banners).toHaveTextContent("2 件の通知を通知先に送れなかった");
+    expect(banners).toHaveTextContent("2 件の通知を通知先に送れませんでした。");
     // ほかのページに移っても出る
     await user.click(screen.getByText("番組"));
     expect(await screen.findByRole("heading", { name: "番組" })).toBeInTheDocument();
     expect(screen.getByTestId("notification-banners")).toBeInTheDocument();
     // 帯のリンクで履歴を開く
     await user.click(screen.getByRole("button", { name: "通知の履歴を開く" }));
-    expect(await screen.findByText("通知は無い。")).toBeInTheDocument();
+    expect(await screen.findByText("通知はありません。")).toBeInTheDocument();
     // 履歴を開いて既読にしても、帯は消えない
     expect(screen.getByTestId("notification-banners")).toBeInTheDocument();
   });
@@ -652,7 +652,7 @@ describe("App", () => {
     renderApp();
     await user.type(await screen.findByLabelText(/パスワード/), "secret");
     await user.click(screen.getByRole("button", { name: "ログイン" }));
-    expect(await screen.findByLabelText("rajikura の版")).toHaveTextContent("v1.2.3");
+    expect(await screen.findByLabelText("rajikura のバージョン")).toHaveTextContent("v1.2.3");
   });
 
   it("ログインの後の /api/me の読み直しが失敗しても、ナビは出て版だけが出ない", async () => {
@@ -672,7 +672,7 @@ describe("App", () => {
     expect(await screen.findByRole("button", { name: "ログアウト" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "ナビゲーション" })).toBeInTheDocument();
     await waitFor(() => expect(meCalls).toBe(2));
-    expect(screen.queryByLabelText("rajikura の版")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("rajikura のバージョン")).not.toBeInTheDocument();
   });
 
   it("ログアウトに失敗したら、ログイン済みのまま、エラーを出す", async () => {
@@ -684,7 +684,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     await user.click(await screen.findByRole("button", { name: "ログアウト" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("ログアウトできなかった");
+    expect(await screen.findByRole("alert")).toHaveTextContent("サーバーが処理できませんでした。時間をおいて、もう一度お試しください。");
     expect(screen.getByRole("button", { name: "ログアウト" })).toBeInTheDocument();
   });
 
@@ -722,7 +722,7 @@ describe("App", () => {
     renderApp();
     await user.type(await screen.findByLabelText(/パスワード/), "bad");
     await user.click(screen.getByRole("button", { name: "ログイン" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("パスワードが違う");
+    expect(await screen.findByRole("alert")).toHaveTextContent("パスワードが違います。");
   });
 });
 
@@ -953,7 +953,7 @@ describe("画面ごとの URL", () => {
     expect(here()).toBe("/jobs/5");
 
     window.history.back();
-    expect(await screen.findByText(/録音の結果・サービスの異常・テスト通知を新しい順に出す/)).toBeInTheDocument();
+    expect(await screen.findByText(/録音の結果・サービスの異常・テスト通知を、新しい順に表示します/)).toBeInTheDocument();
     expect(here()).toBe("/notifications");
   });
 

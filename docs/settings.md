@@ -22,7 +22,7 @@ rajikura の設定（保存先・通知先・会員種別など、動かし方�
 
 設定の正本は DB にある（[ADR 0015](adr/0015-settings-and-secrets-in-db.md)）。
 
-- 人は、Web UI のナビの「設定」の画面で変える（[web-ui.md の「設定の画面と帯」](web-ui.md#設定の画面と帯)）。
+- 人は、Web UI のナビの「設定」の画面で変える（[web-ui.md の「設定の画面とバナー」](web-ui.md#設定の画面とバナー)）。
 - スクリプトや AI は、API トークンで、変えるキーだけを JSON で送る（口と本文の例は [api.md の「設定」](api.md#設定)）。書いていないキーは今の値のまま残る。今の値も API で読める（秘密の値は返らない）。
 - 保存したら、再起動しなくてもすぐに効く（`radiko.program_cache_mb` を除く。`membership` もすぐに効く）。
 - 走っている録音は、始めたときの設定（保存先など）のまま最後まで進める（1 つのジョブのファイルが 2 か所に分かれないように）。
@@ -205,7 +205,7 @@ radiko がタイムフリーの番組に付けるチャプター（用語集の�
 
 ## IdP のログイン
 
-Web UI に、パスワードのほかに、IdP（OpenID Connect）でもログインできるようにする。決定は [ADR 0042](adr/0042-idp-binding-shows-preferred-username.md)。画面の使い方は [web-ui.md の「設定の画面と帯」](web-ui.md#設定の画面と帯)。用語は [GLOSSARY.md](../GLOSSARY.md) の「IdP」「IdP のログイン」「紐づけ」。
+Web UI に、パスワードのほかに、IdP（OpenID Connect）でもログインできるようにする。決定は [ADR 0042](adr/0042-idp-binding-shows-preferred-username.md)。画面の使い方は [web-ui.md の「設定の画面とバナー」](web-ui.md#設定の画面とバナー)。用語は [GLOSSARY.md](../GLOSSARY.md) の「IdP」「IdP のログイン」「紐づけ」。
 
 - 設定する IdP は 1 つだけ。特定の IdP には縛らず、OpenID Connect の issuer の discovery に対応していれば使える（Authorization Code + PKCE）。
 - 設定は、Web UI の設定の画面の「IdP のログイン」で行う。スクリプトや AI の API トークンでは読めず、変えられない。設定の `GET`・`PATCH` にも出ない。
