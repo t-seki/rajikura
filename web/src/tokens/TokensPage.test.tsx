@@ -53,7 +53,7 @@ describe("TokensPage", () => {
     expect(within(items[0]).getByText("手元の CLI")).toBeInTheDocument();
     expect(within(items[0]).getByText(/発行 10\/12\(月\) 10:00/)).toBeInTheDocument();
     expect(within(items[0]).getByText(/最後に使った日時 10\/13\(火\) 12:30/)).toBeInTheDocument();
-    expect(within(items[1]).getByText(/まだ使っていない/)).toBeInTheDocument();
+    expect(within(items[1]).getByText(/未使用/)).toBeInTheDocument();
   });
 
   it("発行するとトークンそのものを 1 度だけ出す", async () => {
@@ -66,7 +66,7 @@ describe("TokensPage", () => {
       },
     });
     renderPage();
-    expect(await screen.findByText("発行した API トークンは無い。")).toBeInTheDocument();
+    expect(await screen.findByText("発行した API トークンはありません。")).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("名前"), "AI");
     await userEvent.click(screen.getByRole("button", { name: "発行" }));
     expect(await screen.findByTestId("new-token")).toHaveTextContent("rjk_secret");
@@ -82,7 +82,7 @@ describe("TokensPage", () => {
   it("名前が空なら発行できない", async () => {
     mockApi({ "GET /api/tokens": () => ({ status: 200, body: { tokens: [] } }) });
     renderPage();
-    await screen.findByText("発行した API トークンは無い。");
+    await screen.findByText("発行した API トークンはありません。");
     expect(screen.getByRole("button", { name: "発行" })).toBeDisabled();
   });
 
@@ -100,9 +100,9 @@ describe("TokensPage", () => {
     await userEvent.click(await screen.findByRole("button", { name: "手元の CLIを失効" }));
     expect(calls.some((c) => c.key.startsWith("DELETE"))).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "手元の CLIを失効" }));
-    expect(await screen.findByText("発行した API トークンは無い。")).toBeInTheDocument();
+    expect(await screen.findByText("発行した API トークンはありません。")).toBeInTheDocument();
     expect(calls.some((c) => c.key === "DELETE /api/tokens/2")).toBe(true);
-    expect(await screen.findByText("API トークン「手元の CLI」を失効した")).toBeInTheDocument();
+    expect(await screen.findByText("API トークン「手元の CLI」を失効しました。")).toBeInTheDocument();
     confirm.mockRestore();
   });
 
@@ -131,8 +131,8 @@ describe("TokensPage", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "手元の CLIを失効" }));
-    expect(await screen.findByText("API トークン「手元の CLI」を失効した")).toBeInTheDocument();
-    expect(await screen.findByText("失効したが、一覧を読み直せなかった: 内部エラー")).toBeInTheDocument();
+    expect(await screen.findByText("API トークン「手元の CLI」を失効しました。")).toBeInTheDocument();
+    expect(await screen.findByText("失効しましたが、一覧を読み直せませんでした。再読み込みしてください。")).toBeInTheDocument();
     confirm.mockRestore();
   });
 
@@ -149,7 +149,7 @@ describe("TokensPage", () => {
       "POST /api/tokens": () => ({ status: 500, body: { error: "内部エラー" } }),
     });
     renderPage();
-    await screen.findByText("発行した API トークンは無い。");
+    await screen.findByText("発行した API トークンはありません。");
     await userEvent.type(screen.getByLabelText("名前"), "x");
     await userEvent.click(screen.getByRole("button", { name: "発行" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("内部エラー");

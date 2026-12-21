@@ -56,11 +56,11 @@ export function LoginForm({ onState }: { onState: (s: AuthState) => void }) {
     setError(null);
     try {
       const s = await login(password);
-      if (s === "unauthenticated") setError("パスワードが違う");
+      if (s === "unauthenticated") setError("パスワードが違います。");
       else onState(s);
     } catch (err) {
       // 続けて間違えて受け付けを止めているときは、あと何秒待てばよいかを出す
-      setError(err instanceof LoginLimitedError ? err.message : "ログインできなかった。通信を確かめてほしい");
+      setError(err instanceof LoginLimitedError ? err.message : "ログインできませんでした。通信を確かめてください。");
     } finally {
       setBusy(false);
     }
@@ -110,7 +110,7 @@ export function SetupForm({ locked, onState }: { locked: boolean; onState: (s: A
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (password !== confirm) {
-      setError("2 つのパスワードが違う");
+      setError("2 つのパスワードが一致しません。");
       return;
     }
     setBusy(true);
@@ -122,7 +122,7 @@ export function SetupForm({ locked, onState }: { locked: boolean; onState: (s: A
           onState("authenticated");
           break;
         case "wrong":
-          setError(`セットアップコードが違う（あと ${r.remaining} 回）`);
+          setError(`セットアップコードが違います（あと ${r.remaining} 回）。`);
           break;
         case "locked":
           onState("setupLocked");
@@ -136,7 +136,7 @@ export function SetupForm({ locked, onState }: { locked: boolean; onState: (s: A
           break;
       }
     } catch {
-      setError("パスワードを決められなかった。通信を確かめてほしい");
+      setError("パスワードを決められませんでした。通信を確かめてください。");
     } finally {
       setBusy(false);
     }
@@ -155,7 +155,7 @@ export function SetupForm({ locked, onState }: { locked: boolean; onState: (s: A
   return (
     <AuthCard onSubmit={submit}>
       <Text size="sm">
-        パスワードがまだ決まっていない。rajikura（serve）のデータのフォルダの setup-code.txt か、起動したときのログにあるセットアップコードを入れて、パスワードを決める。
+        パスワードを決めます。セットアップコードは、データのフォルダにあるファイルか、サーバーを起動したときのログで確かめられます。
       </Text>
       {error && (
         <Alert color="red" role="alert">

@@ -40,7 +40,7 @@ describe("ChangePasswordForm", () => {
     const sent = mockPut(200, { changed: true });
     renderForm();
     await fill("old", "new", "new");
-    expect(await screen.findByRole("status")).toHaveTextContent("パスワードを変えた");
+    expect(await screen.findByRole("status")).toHaveTextContent("パスワードを変えました。");
     expect(sent).toEqual([{ current: "old", password: "new" }]);
   });
 
@@ -81,7 +81,7 @@ describe("ChangePasswordForm", () => {
     const sent = mockPut(200, {});
     renderForm();
     await fill("old", "new", "other");
-    expect(await screen.findByRole("alert")).toHaveTextContent("2 つの新しいパスワードが違う");
+    expect(await screen.findByRole("alert")).toHaveTextContent("2 つの新しいパスワードが一致しません。");
     expect(sent).toEqual([]);
   });
 });

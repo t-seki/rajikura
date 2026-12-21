@@ -42,7 +42,7 @@ export function TrayLinkPage({ search }: { search: string }) {
   if (!link) {
     return (
       <Alert color="red" role="alert">
-        連携の URL が正しくない。トレイのメニューから連携し直してほしい
+        連携の URL が正しくありません。トレイのメニューから連携し直してください。
       </Alert>
     );
   }
@@ -55,7 +55,7 @@ export function TrayLinkPage({ search }: { search: string }) {
       const created = await createToken(`トレイ（${link.name}）`);
       postToTray(link.port, created.token, link.state);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "トークンを発行できなかった");
+      setError(e instanceof Error ? e.message : "API トークンを発行できませんでした。");
       setBusy(false);
     }
   }
@@ -64,7 +64,7 @@ export function TrayLinkPage({ search }: { search: string }) {
     <Stack maw={480}>
       <Title order={3}>トレイとの連携</Title>
       <Text>
-        {link.name ? `「${link.name}」` : "この PC"}のトレイに、rajikura を読めるようにする API トークンを渡す。心当たりがなければ押さない。
+        {link.name ? `「${link.name}」` : "この PC"}のトレイに、rajikura を読むための API トークンを渡します。心当たりがなければ押さないでください。
       </Text>
       {error && (
         <Alert color="red" role="alert">

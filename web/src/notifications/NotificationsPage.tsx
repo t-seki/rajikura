@@ -68,14 +68,14 @@ export function NotificationsPage({ onRead, onOpenLink }: { onRead?: () => void;
         if (cancelled) return;
         setItems(ns);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "通知を読めなかった");
+        if (!cancelled) setError(e instanceof Error ? e.message : "通知を読めませんでした。再読み込みしてください。");
         return;
       }
       try {
         await markNotificationsRead();
         if (!cancelled) onRead?.();
       } catch (e) {
-        if (!cancelled) setError("通知を既読にできなかった: " + (e instanceof Error ? e.message : ""));
+        if (!cancelled) setError("通知を既読にできませんでした。再読み込みしてください。");
       }
     })();
     return () => {
@@ -88,7 +88,7 @@ export function NotificationsPage({ onRead, onOpenLink }: { onRead?: () => void;
     <Stack>
       <Title order={2}>通知</Title>
       <Text size="sm" c="dimmed">
-        録音の結果・サービスの異常・テスト通知を新しい順に出す。通知先に送れなかった通知には「送れなかった」の印を付ける。通知は 90 日で消える。
+        録音の結果・サービスの異常・テスト通知を、新しい順に表示します。通知は 90 日で削除されます。
       </Text>
       {error && (
         <Alert color="red" role="alert">
@@ -96,7 +96,7 @@ export function NotificationsPage({ onRead, onOpenLink }: { onRead?: () => void;
         </Alert>
       )}
       {items === null && !error && <Loader size="sm" />}
-      {items?.length === 0 && <Text c="dimmed">通知は無い。</Text>}
+      {items?.length === 0 && <Text c="dimmed">通知はありません。</Text>}
       {items?.map((n) => (
         <Card key={n.id} withBorder padding="sm" data-testid="notification">
           <Stack gap={4}>

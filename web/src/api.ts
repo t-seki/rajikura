@@ -148,7 +148,7 @@ export async function setupPassword(code: string, password: string): Promise<Set
   }
   if (res.status === 429) return { kind: "locked" };
   if (res.status === 409) return { kind: "decided" };
-  if (res.status === 400) return { kind: "invalid", message: await errorOf(res, "パスワードが使えない") };
+  if (res.status === 400) return { kind: "invalid", message: await errorOf(res, "このパスワードは使えません。") };
   throw await apiErrorOf(res);
 }
 

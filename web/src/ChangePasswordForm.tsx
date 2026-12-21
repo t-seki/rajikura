@@ -15,7 +15,7 @@ export function ChangePasswordForm() {
     e.preventDefault();
     setDone(false);
     if (password !== confirm) {
-      setError("2 つの新しいパスワードが違う");
+      setError("2 つの新しいパスワードが一致しません。");
       return;
     }
     setBusy(true);
@@ -28,7 +28,7 @@ export function ChangePasswordForm() {
       setConfirm("");
     } catch (err) {
       // API が断った理由（ApiError）はそのまま出し、通信の失敗などはまとめた文にする
-      setError(err instanceof ApiError ? err.message : "パスワードを変えられなかった。通信を確かめてほしい");
+      setError(err instanceof ApiError ? err.message : "パスワードを変えられませんでした。通信を確かめてください。");
     } finally {
       setBusy(false);
     }
@@ -44,7 +44,7 @@ export function ChangePasswordForm() {
         )}
         {done && (
           <Alert color="green" role="status">
-            パスワードを変えた
+            パスワードを変えました。
           </Alert>
         )}
         <PasswordInput
