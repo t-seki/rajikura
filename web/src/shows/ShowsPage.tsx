@@ -379,7 +379,7 @@ export function ShowsPage({
       <Modal opened={disabling !== null} onClose={() => setDisabling(null)} title="番組を無効化">
         <Stack>
           <Text>
-            番組「{disabling?.show.name}」を無効にします。
+            番組「{disabling?.show.name}」を無効にしますか。
             {disabling?.count === null
               ? "録音予定のジョブが削除されます。"
               : disabling?.count === 0

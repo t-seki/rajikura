@@ -148,7 +148,7 @@ export function airingStartLabel(start: string): string {
 /** 次の放送予定（開始時刻が今より後の放送回）。無効な番組は「無効」、無ければ 7 日先まで番組表に無いと出す。 */
 export function nextAiringLabel(next: string | undefined, enabled = true): string {
   if (!enabled) return "無効";
-  if (!next) return "7 日先まで番組表にありません";
+  if (!next) return "7 日先まで番組表にありません。";
   return airingStartLabel(next);
 }
 

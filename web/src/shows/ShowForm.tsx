@@ -385,7 +385,7 @@ export function ShowForm({
           </Stack>
           <Checkbox
             label="番組名が変わった回は録らない"
-            description="番組名が食い違う放送回は録音せず、通知で知らせます。対象は、毎週の予約で対象になった放送回です。"
+            description="番組名が食い違う放送回は録音せず、通知で知らせます。対象は、毎週の予約だけで対象になった放送回です（1 回の予約の放送回は確かめません）。"
             checked={show.check_title}
             onChange={(e) => {
               const check_title = e.currentTarget.checked;
