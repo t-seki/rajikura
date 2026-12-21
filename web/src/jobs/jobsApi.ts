@@ -184,7 +184,7 @@ export interface JobOutputMove {
   error: string;
 }
 
-/** 保存先の移しの結果の文（rajikura jobs <ID> の outputMoveResultText と同じ文）。 */
+/** 保存先の移しの結果の文（画面の文。CLI の `rajikura jobs <ID>` の outputMoveResultText とは別の文）。 */
 export const outputMoveResultLabels: Record<OutputMoveResult, string> = {
   moved: "移動しました",
   album_rewritten: "保存先は同じなので、アルバム名だけ書き換えました",
@@ -261,7 +261,7 @@ export const jobAudioUrl = (id: number) => `/api/jobs/${id}/audio`;
 
 /**
  * `<audio>` が再生できなかったときに、同じ URL を `Range: bytes=0-0` で読み直し、API が断った理由（`error`）を返す。
- * 応答が成功した・JSON でない・通信に失敗したなど、理由が取れなければ「再生できない」。
+ * 応答が成功した・JSON でない・通信に失敗したなど、理由が取れなければ「再生できませんでした。」。
  */
 export async function jobAudioError(id: number): Promise<string> {
   const fallback = "再生できませんでした。";
