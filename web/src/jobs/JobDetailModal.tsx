@@ -25,10 +25,10 @@ import { StateBadge } from "./StateBadge";
 
 /** skipped のジョブを、誰がなぜ録らないと決めたか（ADR 0019）。 */
 export function skipReason(job: JobDetail): string {
-  const what = viewState(job) === "skip_planned" ? "録らない予定にした" : "録らなかった";
-  if (job.byPerson) return `人が録らないと決めたので、${what}。`;
+  const what = viewState(job) === "skip_planned" ? "録らない予定です" : "録りませんでした";
+  if (job.byPerson) return `「録らない」の操作により、${what}。`;
   const titles = [...new Set(job.airings.map((a) => a.title))].map((t) => `「${t}」`).join("");
-  return `番組表の番組名${titles}が番組「${job.showName}」の名前で始まらないので、${what}。`;
+  return `番組表の番組名${titles}が番組「${job.showName}」の名前で始まらないため、${what}。`;
 }
 
 /** 「録り直す」を押したときの確かめの文。 */
@@ -105,7 +105,7 @@ interface Props {
   /** 開くジョブの ID。null なら閉じる。 */
   id: number | null;
   onClose: () => void;
-  /** 再試行・録らない・録る・録り直す・チャプターを入れ直す・保存先を移すをしたとき、一覧を読み直すために呼ぶ。 */
+  /** 再試行・録らない・録る・録り直す・チャプターを書き込み直す・保存先を移動をしたとき、一覧を読み直すために呼ぶ。 */
   onChanged: () => void;
   /** 局 ID ごとの局の名前（ジョブの画面が読んだ局の一覧）。放送回に出す。引けない局（一覧を読めない、一覧に無い）は局 ID を出す。 */
   stationNames?: Record<string, string>;
@@ -115,7 +115,7 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
   const [job, setJob] = useState<JobDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // 「保存先を移す」の移し先に選べる番組の名前（今ある番組。保存先を移せるジョブを開いたときに 1 度だけ読む）と、選んだ番組。
+  // 「保存先を移動」の移動先に選べる番組の名前（今ある番組。保存先を移せるジョブを開いたときに 1 度だけ読む）と、選んだ番組。
   const [showNames, setShowNames] = useState<string[] | null>(null);
   const [moveTo, setMoveTo] = useState<string | null>(null);
 
@@ -124,7 +124,7 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
       setJob(await getJob(jobId));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "ジョブを読めなかった");
+      setError(e instanceof Error ? e.message : "ジョブを読み込めませんでした。しばらくしてから、もう一度開いてください。");
     }
   }, []);
 
@@ -138,7 +138,7 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
   const movable = job?.movable ?? false;
   useEffect(() => {
     if (!movable || showNames !== null) return;
-    // 読めなければ、移し先はジョブの今の番組だけにする。
+    // 読めなければ、移動先はジョブの今の番組だけにする。
     listShows()
       .then((shows) => setShowNames(shows.map((s) => s.name)))
       .catch(() => setShowNames([]));
@@ -171,7 +171,7 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
       notifySuccess(done);
       onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "操作できなかった");
+      setError(e instanceof Error ? e.message : "操作できませんでした。もう一度試してください。");
     } finally {
       setBusy(false);
     }
@@ -210,32 +210,32 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
             )}
             {job.live && (
               <Text size="sm">
-                ライブ録音のジョブ（タイムフリーの対象外の放送回を含むので、放送中に録る。放送の時刻に rajikura が動いている必要がある）。
+                ライブ録音のジョブです。放送中に録るため、放送の時刻に rajikura が起動している必要があります。
               </Text>
             )}
             {job.state === "skipped" && <Text size="sm">{skipReason(job)}</Text>}
             {job.saveRetryUntil && (
-              <Text size="sm">録れた分を保存できなかったので、保存を自動でやり直している（{formatDateTime(job.saveRetryUntil)} まで）。</Text>
+              <Text size="sm">録れた分を保存できなかったため、{formatDateTime(job.saveRetryUntil)} まで自動で保存をやり直しています。</Text>
             )}
             {job.keepUntil && (
               <Text size="sm">
-                録れた分を {formatDateTime(job.keepUntil)} まで残している。保存先などの原因を直してから「手動で再試行」を押すと、保存からやり直す。
+                録れた分を {formatDateTime(job.keepUntil)} まで残しています。保存先などの原因を直してから「再試行」を押すと、保存からやり直します。
               </Text>
             )}
             {(job.retryable || job.skippable || job.recordable || job.rerecordable || job.chaptersRedoable || job.movable) && (
               <Group>
                 {job.retryable && (
-                  <Button disabled={busy} onClick={() => act(retryJob, "再試行を依頼した")}>
-                    手動で再試行
+                  <Button disabled={busy} onClick={() => act(retryJob, "再試行を受け付けました。")}>
+                    再試行
                   </Button>
                 )}
                 {job.recordable && !job.retryable && (
-                  <Button disabled={busy} onClick={() => act(recordJob, viewState(job) === "skip_planned" ? "録音予定に戻した" : "再試行を依頼した")}>
+                  <Button disabled={busy} onClick={() => act(recordJob, viewState(job) === "skip_planned" ? "録音予定に戻しました。" : "再試行を受け付けました。")}>
                     録る
                   </Button>
                 )}
                 {job.skippable && (
-                  <Button variant="default" disabled={busy} onClick={() => act(skipJob, "録らないにした")}>
+                  <Button variant="default" disabled={busy} onClick={() => act(skipJob, "録らないようにしました。")}>
                     録らない
                   </Button>
                 )}
@@ -246,7 +246,7 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
                     onClick={() => {
                       // 前のファイルを上書きしうる操作なので、確かめてから呼ぶ（ADR 0036）。
                       if (!window.confirm(rerecordConfirm)) return;
-                      void act(rerecordJob, "録り直しを依頼した");
+                      void act(rerecordJob, "録り直しを受け付けました。");
                     }}
                   >
                     録り直す
@@ -256,15 +256,15 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
                   <Button
                     variant="default"
                     disabled={busy}
-                    onClick={() => act(redoJobChapters, "チャプターの入れ直しを頼んだ（結果はチャプターの書き込みの履歴に出る）")}
+                    onClick={() => act(redoJobChapters, "チャプターの書き込み直しを受け付けました。結果は「チャプターの履歴」に表示されます。")}
                   >
-                    チャプターを入れ直す
+                    チャプターを書き込み直す
                   </Button>
                 )}
                 {job.movable && (
                   <Group align="flex-end" gap="xs">
                     <Select
-                      label="移し先の番組"
+                      label="移動先の番組"
                       size="sm"
                       data={[...new Set([job.showName, ...(showNames ?? [])])]}
                       value={moveTo ?? job.showName}
@@ -278,11 +278,11 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
                       onClick={() => {
                         // 今の番組なら番組を渡さない（ほかの番組なら、ジョブをその番組に付け替えてから移す。ADR 0039）。
                         const show = moveTo && moveTo !== job.showName ? moveTo : undefined;
-                        void act((jobId) => moveJob(jobId, show), "保存先の移しを頼んだ（結果は保存先の移しの履歴に出る）");
+                        void act((jobId) => moveJob(jobId, show), "保存先の移動を受け付けました。結果は「保存先の移動の履歴」に表示されます。");
                         setMoveTo(null);
                       }}
                     >
-                      保存先を移す
+                      保存先を移動
                     </Button>
                   </Group>
                 )}
@@ -296,8 +296,8 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
             {job.outputPath && <JobAudio key={`${job.id}:${job.outputPath}`} id={job.id} />}
             <Text size="sm">長さ: {job.durationSeconds > 0 ? formatDuration(job.durationSeconds) : "記録なし"}</Text>
             {job.chapters && <Text size="sm">チャプター: {chaptersLabels[job.chapters]}</Text>}
-            {job.chaptersRedoRequested && <Text size="sm">チャプターの入れ直しを待っている。</Text>}
-            {job.moveRequested && <Text size="sm">保存先の移しを待っている。</Text>}
+            {job.chaptersRedoRequested && <Text size="sm">チャプターの書き込み直しを待っています。</Text>}
+            {job.moveRequested && <Text size="sm">保存先の移動を待っています。</Text>}
 
             <Divider label="放送回" />
             {job.airings.map((a) => (
@@ -312,10 +312,10 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
               </Stack>
             ))}
 
-            <Divider label="試行の履歴" />
+            <Divider label="試した履歴" />
             {job.attemptLog.length === 0 && (
               <Text size="sm" c="dimmed">
-                試行はまだ無い。
+                まだ試していません。
               </Text>
             )}
             {job.attemptLog.map((a) => (
@@ -333,7 +333,7 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
 
             {(job.chapterWrites ?? []).length > 0 && (
               <>
-                <Divider label="チャプターの書き込みの履歴" />
+                <Divider label="チャプターの履歴" />
                 {(job.chapterWrites ?? []).map((w, i) => (
                   <Stack key={`${w.at}:${i}`} gap={0} data-testid="chapter-write">
                     <Text size="sm">
@@ -351,7 +351,7 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
 
             {(job.outputMoves ?? []).length > 0 && (
               <>
-                <Divider label="保存先の移しの履歴" />
+                <Divider label="保存先の移動の履歴" />
                 {(job.outputMoves ?? []).map((m, i) => (
                   <Stack key={`${m.at}:${i}`} gap={0} data-testid="output-move">
                     <Text size="sm">

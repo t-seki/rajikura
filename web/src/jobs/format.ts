@@ -44,11 +44,11 @@ export function truncate(s: string, max = 60): string {
   return chars.length > max ? `${chars.slice(0, max).join("")}…` : s;
 }
 
-/** 秒を「1時間30分」の形にする。 */
+/** 秒を「1 時間 30 分」の形にする。 */
 export function formatDuration(sec: number): string {
   const m = Math.round(sec / 60);
   const h = Math.floor(m / 60);
-  return h > 0 ? `${h}時間${m % 60}分` : `${m}分`;
+  return h > 0 ? `${h} 時間 ${m % 60} 分` : `${m} 分`;
 }
 
 /** 試行の段階（API の failedStage の値）の画面の言葉。 */
@@ -66,12 +66,12 @@ export function progressPercent(p: JobProgress): number | null {
 }
 
 /**
- * 進捗を文字にする。入手の間は「入手中 42分 / 60分（70%）」、検証・保存の段階は「検証中」「保存中」（秒数が無ければ入手も「入手中」だけ）。
+ * 進捗を文字にする。入手の間は「入手中 42 分 / 60 分（70%）」、検証・保存の段階は「検証中」「保存中」（秒数が無ければ入手も「入手中」だけ）。
  * 録れた分は切り捨て、合計は四捨五入の分にする。
  */
 export function progressText(p: JobProgress): string {
   const label = `${stageLabel(p.stage)}中`;
   const percent = progressPercent(p);
   if (p.fetchedSeconds === undefined || p.totalSeconds === undefined || percent === null) return label;
-  return `${label} ${Math.floor(p.fetchedSeconds / 60)}分 / ${Math.round(p.totalSeconds / 60)}分（${percent}%）`;
+  return `${label} ${Math.floor(p.fetchedSeconds / 60)} 分 / ${Math.round(p.totalSeconds / 60)} 分（${percent}%）`;
 }

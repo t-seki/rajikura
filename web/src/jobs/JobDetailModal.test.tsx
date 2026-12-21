@@ -66,13 +66,13 @@ describe("JobDetailModal のチャプターの書き込みの履歴", () => {
     });
     renderModal();
     const rows = await screen.findAllByTestId("chapter-write");
-    expect(screen.getByText("チャプターの書き込みの履歴")).toBeInTheDocument();
+    expect(screen.getByText("チャプターの履歴")).toBeInTheDocument();
     expect(rows).toHaveLength(3);
-    expect(within(rows[0]).getByText("10/11(日) 11:40 ・ チャプターの取り直し ・ 書き込めなかった（ファイルは前のまま）")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("10/11(日) 11:40 ・ チャプターの取り直し ・ 書き込めませんでした（ファイルは変わっていません）")).toBeInTheDocument();
     expect(within(rows[0]).getByText("保存先にファイルが無い")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("10/11(日) 12:10 ・ チャプターの取り直し ・ チャプターを取れなかったので書かなかった")).toBeInTheDocument();
-    expect(within(rows[2]).getByText("10/11(日) 12:40 ・ チャプターの入れ直し ・ 12 件を書き込んだ")).toBeInTheDocument();
-    // 試行の履歴の行には混ざらない。
+    expect(within(rows[1]).getByText("10/11(日) 12:10 ・ チャプターの取り直し ・ チャプターを取得できなかったため、書き込みませんでした")).toBeInTheDocument();
+    expect(within(rows[2]).getByText("10/11(日) 12:40 ・ チャプターの書き込み直し ・ 12 件を書き込みました")).toBeInTheDocument();
+    // 試した履歴の行には混ざらない。
     expect(screen.getAllByTestId("attempt")).toHaveLength(1);
   });
 
@@ -81,7 +81,7 @@ describe("JobDetailModal のチャプターの書き込みの履歴", () => {
       mockJob(body);
       const { unmount } = renderModal();
       await screen.findAllByTestId("attempt");
-      expect(screen.queryByText("チャプターの書き込みの履歴")).toBeNull();
+      expect(screen.queryByText("チャプターの履歴")).toBeNull();
       expect(screen.queryByTestId("chapter-write")).toBeNull();
       unmount();
     }
@@ -119,7 +119,7 @@ describe("JobDetailModal の放送回の局", () => {
   });
 });
 
-describe("JobDetailModal の「保存先を移す」", () => {
+describe("JobDetailModal の「保存先を移動」", () => {
   const movable: JobDetail = { ...job, showName: "古い名前", outputPath: "/lib/TBS/古い名前/古い名前 2026-10-11.m4a", movable: true };
 
   function mockMove(requests: { key: string; body: string | null }[], answer?: Response) {
@@ -152,8 +152,8 @@ describe("JobDetailModal の「保存先を移す」", () => {
         <JobDetailModal id={1} onClose={() => {}} onChanged={onChanged} />
       </MantineProvider>,
     );
-    await userEvent.click(await screen.findByRole("button", { name: "保存先を移す" }));
-    expect(await screen.findByText("保存先の移しを待っている。")).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "保存先を移動" }));
+    expect(await screen.findByText("保存先の移動を待っています。")).toBeInTheDocument();
     // 今の番組のままなら、番組を渡さない。
     expect(requests).toEqual([{ key: "POST /api/jobs/1/move", body: null }]);
     expect(onChanged).toHaveBeenCalled();
@@ -163,12 +163,12 @@ describe("JobDetailModal の「保存先を移す」", () => {
     const requests: { key: string; body: string | null }[] = [];
     mockMove(requests);
     renderModal();
-    const select = await screen.findByRole("combobox", { name: "移し先の番組" });
+    const select = await screen.findByRole("combobox", { name: "移動先の番組" });
     expect(select).toHaveValue("古い名前");
     await userEvent.click(select);
     await userEvent.click(await screen.findByRole("option", { name: "今の番組", hidden: true }));
-    await userEvent.click(screen.getByRole("button", { name: "保存先を移す" }));
-    await screen.findByText("保存先の移しを待っている。");
+    await userEvent.click(screen.getByRole("button", { name: "保存先を移動" }));
+    await screen.findByText("保存先の移動を待っています。");
     expect(requests).toEqual([{ key: "POST /api/jobs/1/move", body: JSON.stringify({ show: "今の番組" }) }]);
   });
 
@@ -177,16 +177,16 @@ describe("JobDetailModal の「保存先を移す」", () => {
       mockJob(body);
       const { unmount } = renderModal();
       await screen.findAllByTestId("attempt");
-      expect(screen.queryByRole("button", { name: "保存先を移す" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "保存先を移動" })).toBeNull();
       unmount();
     }
     mockMove([], new Response(JSON.stringify({ error: "録音中のジョブは、保存先を移せない（録音が終わってから頼む）" }), { status: 409 }));
     renderModal();
-    await userEvent.click(await screen.findByRole("button", { name: "保存先を移す" }));
+    await userEvent.click(await screen.findByRole("button", { name: "保存先を移動" }));
     expect(await screen.findByText("録音中のジョブは、保存先を移せない（録音が終わってから頼む）")).toBeInTheDocument();
   });
 
-  it("保存先の移しの履歴を、時刻・結果・移す前と移し先・理由で、ほかの履歴とは別の欄に出す。無ければ欄を出さない", async () => {
+  it("保存先の移動の履歴を、時刻・結果・移す前と移し先・理由で、ほかの履歴とは別の欄に出す。無ければ欄を出さない", async () => {
     mockJob({
       ...job,
       outputMoves: [
@@ -199,15 +199,15 @@ describe("JobDetailModal の「保存先を移す」", () => {
     });
     const { unmount } = renderModal();
     const rows = await screen.findAllByTestId("output-move");
-    expect(screen.getByText("保存先の移しの履歴")).toBeInTheDocument();
+    expect(screen.getByText("保存先の移動の履歴")).toBeInTheDocument();
     expect(rows).toHaveLength(5);
-    expect(within(rows[0]).getByText("10/11(日) 11:40 ・ 移し先に同じ名前のファイルがあるので移さなかった")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("10/11(日) 11:40 ・ 移動先に同じ名前のファイルがあるため、移動しませんでした")).toBeInTheDocument();
     expect(within(rows[0]).getByText("/lib/a/a 2026-10-11.m4a → /lib/b/b 2026-10-11.m4a")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("10/11(日) 12:10 ・ 保存先が番組の名前の形でないので移さなかった")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("10/11(日) 12:10 ・ 保存先が番組名のフォルダになっていないため、移動しませんでした")).toBeInTheDocument();
     expect(within(rows[1]).getByText("/lib/a.m4a")).toBeInTheDocument();
     expect(within(rows[2]).getByText("書けない")).toBeInTheDocument();
-    expect(within(rows[3]).getByText("10/11(日) 13:10 ・ 移した")).toBeInTheDocument();
-    expect(within(rows[4]).getByText("10/11(日) 13:40 ・ 保存先は同じなので、アルバムの名前だけ書き換えた")).toBeInTheDocument();
+    expect(within(rows[3]).getByText("10/11(日) 13:10 ・ 移動しました")).toBeInTheDocument();
+    expect(within(rows[4]).getByText("10/11(日) 13:40 ・ 保存先は同じなので、アルバム名だけ書き換えました")).toBeInTheDocument();
     // 移す前と移し先が同じ行は、パスを 1 回だけ出す。
     expect(within(rows[4]).getByText("/lib/b/b 2026-10-11.m4a")).toBeInTheDocument();
     expect(rows[4].textContent).not.toContain("→");
@@ -218,13 +218,13 @@ describe("JobDetailModal の「保存先を移す」", () => {
       mockJob(body);
       const r = renderModal();
       await screen.findAllByTestId("attempt");
-      expect(screen.queryByText("保存先の移しの履歴")).toBeNull();
+      expect(screen.queryByText("保存先の移動の履歴")).toBeNull();
       r.unmount();
     }
   });
 });
 
-describe("JobDetailModal の「チャプターを入れ直す」", () => {
+describe("JobDetailModal の「チャプターを書き込み直す」", () => {
   it("受け付けるジョブでは、押すと POST /api/jobs/{id}/chapters で頼み、読み直した詳細に待っていることを出す", async () => {
     let requested = false;
     const calls: string[] = [];
@@ -250,10 +250,10 @@ describe("JobDetailModal の「チャプターを入れ直す」", () => {
       </MantineProvider>,
     );
     // チャプターが入ったジョブにも出す（ファイルのチャプターを置き換える）。
-    expect(await screen.findByText("チャプター: 入った")).toBeInTheDocument();
-    expect(screen.queryByText("チャプターの入れ直しを待っている。")).toBeNull();
-    await userEvent.click(await screen.findByRole("button", { name: "チャプターを入れ直す" }));
-    expect(await screen.findByText("チャプターの入れ直しを待っている。")).toBeInTheDocument();
+    expect(await screen.findByText("チャプター: あり")).toBeInTheDocument();
+    expect(screen.queryByText("チャプターの書き込み直しを待っています。")).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "チャプターを書き込み直す" }));
+    expect(await screen.findByText("チャプターの書き込み直しを待っています。")).toBeInTheDocument();
     expect(calls).toContain("POST /api/jobs/1/chapters");
     expect(onChanged).toHaveBeenCalled();
   });
@@ -263,7 +263,7 @@ describe("JobDetailModal の「チャプターを入れ直す」", () => {
       mockJob(body);
       const { unmount } = renderModal();
       await screen.findAllByTestId("attempt");
-      expect(screen.queryByRole("button", { name: "チャプターを入れ直す" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "チャプターを書き込み直す" })).toBeNull();
       unmount();
     }
     vi.stubGlobal(
@@ -278,7 +278,7 @@ describe("JobDetailModal の「チャプターを入れ直す」", () => {
       }),
     );
     renderModal();
-    await userEvent.click(await screen.findByRole("button", { name: "チャプターを入れ直す" }));
+    await userEvent.click(await screen.findByRole("button", { name: "チャプターを書き込み直す" }));
     expect(await screen.findByText("ライブ録音のジョブにはチャプターを入れ直せない")).toBeInTheDocument();
   });
 });

@@ -7,7 +7,7 @@ export type JobState = "waiting" | "running" | "retrying" | "done" | "expired" |
 export const jobStates: { value: JobState; label: string }[] = [
   { value: "waiting", label: "録音予定" },
   { value: "running", label: "録音中" },
-  { value: "retrying", label: "録音予定（失敗・再試行待ち）" },
+  { value: "retrying", label: "録音予定（再試行待ち）" },
   { value: "done", label: "録音済み" },
   { value: "expired", label: "録音できなかった（期限切れ）" },
   { value: "skipped", label: "録らない予定・録らなかった" },
@@ -26,7 +26,7 @@ export const jobViewStates: { value: JobViewState; label: string }[] = [
   { value: "waiting", label: "録音予定" },
   { value: "skip_planned", label: "録らない予定" },
   { value: "running", label: "録音中" },
-  { value: "retrying", label: "録音予定（失敗・再試行待ち）" },
+  { value: "retrying", label: "録音予定（再試行待ち）" },
   { value: "done", label: "録音済み" },
   { value: "expired", label: "録音できなかった（期限切れ）" },
   { value: "skipped", label: "録らなかった" },
@@ -83,13 +83,13 @@ export interface JobSummary {
   /** いま「録り直す」を受け付けるか（録音済みのタイムフリーのジョブで、録音期限を過ぎていない。ADR 0036）。 */
   rerecordable: boolean;
   /**
-   * いま「チャプターを入れ直す」を受け付けるか（タイムフリーから録った録音済みのジョブ。チャプターが入ったジョブも。ADR 0038）。
+   * いま「チャプターを書き込み直す」を受け付けるか（タイムフリーから録った録音済みのジョブ。チャプターが入ったジョブも。ADR 0038）。
    * この版より前の serve では無い。
    */
   chaptersRedoable?: boolean;
   /** チャプターの入れ直しを頼んで、rajikura serve の録音のループがまだ書き込んでいない間だけ true。 */
   chaptersRedoRequested?: boolean;
-  /** いま「保存先を移す」を受け付けるか（保存先があり、録音中でないジョブ。ADR 0039）。この版より前の serve では無い。 */
+  /** いま「保存先を移動」を受け付けるか（保存先があり、録音中でないジョブ。ADR 0039）。この版より前の serve では無い。 */
   movable?: boolean;
   /** 保存先の移しを頼んで（番組の名前の変更か、人の頼み）、rajikura serve の録音のループがまだ移していない間だけ true。 */
   moveRequested?: boolean;
@@ -122,13 +122,13 @@ export interface JobAttempt {
   durationSeconds: number;
 }
 
-/** 保存したファイルにチャプターが入ったか（入った・待っている・入らなかった。ADR 0027）。 */
+/** 保存したファイルにチャプターが入ったか（あり・待ち・なし。ADR 0027）。 */
 export type JobChapters = "added" | "waiting" | "not_added";
 
 export const chaptersLabels: Record<JobChapters, string> = {
-  added: "入った",
-  waiting: "待っている",
-  not_added: "入らなかった",
+  added: "あり",
+  waiting: "待ち",
+  not_added: "なし",
 };
 
 /** チャプターの書き込みを誰が起こしたか（refetch: チャプターの取り直し、redo: チャプターの入れ直し。ADR 0038）。 */
@@ -150,18 +150,18 @@ export interface JobChapterWrite {
 
 export const chapterWriteByLabels: Record<ChapterWriteBy, string> = {
   refetch: "チャプターの取り直し",
-  redo: "チャプターの入れ直し",
+  redo: "チャプターの書き込み直し",
 };
 
-/** チャプターの書き込みの履歴の 1 行の結果の文（「12 件を書き込んだ」など）。 */
+/** チャプターの書き込みの履歴の 1 行の結果の文（「12 件を書き込みました」など）。 */
 export function chapterWriteResultText(w: JobChapterWrite): string {
   switch (w.result) {
     case "written":
-      return `${w.count} 件を書き込んだ`;
+      return `${w.count} 件を書き込みました`;
     case "not_fetched":
-      return "チャプターを取れなかったので書かなかった";
+      return "チャプターを取得できなかったため、書き込みませんでした";
     case "failed":
-      return "書き込めなかった（ファイルは前のまま）";
+      return "書き込めませんでした（ファイルは変わっていません）";
   }
 }
 
@@ -186,12 +186,12 @@ export interface JobOutputMove {
 
 /** 保存先の移しの結果の文（rajikura jobs <ID> の outputMoveResultText と同じ文）。 */
 export const outputMoveResultLabels: Record<OutputMoveResult, string> = {
-  moved: "移した",
-  album_rewritten: "保存先は同じなので、アルバムの名前だけ書き換えた",
-  target_exists: "移し先に同じ名前のファイルがあるので移さなかった",
-  no_file: "保存先にファイルが無いので移さなかった",
-  not_show_path: "保存先が番組の名前の形でないので移さなかった",
-  failed: "移せなかった（ファイルは前のまま）",
+  moved: "移動しました",
+  album_rewritten: "保存先は同じなので、アルバム名だけ書き換えました",
+  target_exists: "移動先に同じ名前のファイルがあるため、移動しませんでした",
+  no_file: "保存先にファイルがありませんでした（移動していません）",
+  not_show_path: "保存先が番組名のフォルダになっていないため、移動しませんでした",
+  failed: "移動できませんでした（ファイルは変わっていません）",
 };
 
 export interface JobDetail extends JobSummary {
@@ -245,13 +245,13 @@ export const recordJob = (id: number) => call<JobSummary>("POST", `/api/jobs/${i
 /** 「録り直す」。録音済みのジョブを radiko から録り直させる（再試行待ちにする）。前に保存したファイルと同じ名前なら上書きする（ADR 0036）。 */
 export const rerecordJob = (id: number) => call<JobSummary>("POST", `/api/jobs/${id}/rerecord`);
 /**
- * 「チャプターを入れ直す」。録音済みのジョブの保存したファイルに、radiko から音声を取り直さずにチャプターを書き込ませる（ADR 0038）。
+ * 「チャプターを書き込み直す」。録音済みのジョブの保存したファイルに、radiko から音声を取り直さずにチャプターを書き込ませる（ADR 0038）。
  * 受け付けたところで返り、書き込みは rajikura serve の録音のループが後で行う（結果はチャプターの値と書き込みの履歴に出る）。
  */
 export const redoJobChapters = (id: number) => call<JobSummary>("POST", `/api/jobs/${id}/chapters`);
 /**
- * 「保存先を移す」。保存したファイルを、今の番組（show を渡せば、その番組に付け替えて）の名前のフォルダ・ファイル名へ移させる
- * （ADR 0039）。受け付けたところで返り、移すのは rajikura serve の録音のループが後で行う（結果は保存先と移しの履歴に出る）。
+ * 「保存先を移動」。保存したファイルを、今の番組（show を渡せば、その番組に付け替えて）の名前のフォルダ・ファイル名へ移させる
+ * （ADR 0039）。受け付けたところで返り、移すのは rajikura serve の録音のループが後で行う（結果は保存先と保存先の移動の履歴に出る）。
  */
 export const moveJob = (id: number, show?: string) =>
   call<JobSummary>("POST", `/api/jobs/${id}/move`, show ? { show } : undefined);
@@ -264,7 +264,7 @@ export const jobAudioUrl = (id: number) => `/api/jobs/${id}/audio`;
  * 応答が成功した・JSON でない・通信に失敗したなど、理由が取れなければ「再生できない」。
  */
 export async function jobAudioError(id: number): Promise<string> {
-  const fallback = "再生できない";
+  const fallback = "再生できませんでした。";
   try {
     const res = await fetch(jobAudioUrl(id), { credentials: "same-origin", headers: { Range: "bytes=0-0" } });
     if (res.ok) return fallback;
