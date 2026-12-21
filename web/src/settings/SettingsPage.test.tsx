@@ -743,7 +743,7 @@ describe("SettingsPage", () => {
     );
     void calls;
     await userEvent.click(within(screen.getByRole("region", { name: "保存先" })).getByRole("button", { name: "保存" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("保存先を保存できませんでした。通信を確かめてください。");
+    expect(await screen.findByRole("alert")).toHaveTextContent("サーバーにつながりませんでした。通信を確かめてください。");
   });
 
   it("最初の設定を読めなかったら、その理由を出す", async () => {
@@ -926,7 +926,7 @@ describe("SettingsPage のバックアップ", () => {
     captureDownloads();
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "ダウンロード" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("バックアップをダウンロードできませんでした。通信を確かめてください。");
+    expect(await screen.findByRole("alert")).toHaveTextContent("サーバーにつながりませんでした。通信を確かめてください。");
   });
 });
 
@@ -991,7 +991,7 @@ describe("SettingsPage の自動のバックアップ", () => {
       }),
     );
     await userEvent.click(within(region).getByRole("button", { name: "保存" }));
-    expect(await within(region).findByRole("alert")).toHaveTextContent("バックアップの設定を保存できませんでした。通信を確かめてください。");
+    expect(await within(region).findByRole("alert")).toHaveTextContent("サーバーにつながりませんでした。通信を確かめてください。");
   });
 });
 

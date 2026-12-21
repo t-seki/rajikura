@@ -2,13 +2,14 @@ import { Alert, Anchor, Box, Button, Card, Collapse, Flex, Group, NumberInput, P
 import { useMediaQuery } from "@mantine/hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { notifySuccess } from "../ui/toast";
-import { BackupApiError, downloadBackup } from "./backupApi";
+import { ApiError } from "../api";
+import { downloadBackup } from "./backupApi";
 import { formatDateTime } from "../jobs/format";
 import { ChangePasswordForm } from "../ChangePasswordForm";
 import { IdpSection } from "./IdpSection";
 import { FolderPicker } from "./FolderPicker";
 import { sendTestNotification } from "../notifications/notificationsApi";
-import { fetchSettings, patchSettings, secretLabels, SettingsApiError, type SettingsValues, type SettingsView } from "./settingsApi";
+import { fetchSettings, patchSettings, secretLabels, type SettingsValues, type SettingsView } from "./settingsApi";
 
 // 目次。URL の名前（id）は区切りの題から作らず、英字で決めてある。並びは画面の区切りの並び。
 const tocItems = [
@@ -271,7 +272,7 @@ function useSaver(onChanged: (view: SettingsView) => void, what: string) {
       notifySuccess(`${what}を保存しました`);
       return v;
     } catch (e) {
-      setError(e instanceof SettingsApiError ? e.message : `${what}を保存できませんでした。通信を確かめてください。`);
+      setError(e instanceof ApiError ? e.message : `${what}を保存できませんでした。通信を確かめてください。`);
       return null;
     } finally {
       setBusy(false);
@@ -748,7 +749,7 @@ function BackupSection({ view, onChanged }: SectionProps) {
       const name = await downloadBackup();
       notifySuccess(`バックアップ（${name}）をダウンロードしました`);
     } catch (e) {
-      setDownloadError(e instanceof BackupApiError ? e.message : "バックアップをダウンロードできませんでした。通信を確かめてください。");
+      setDownloadError(e instanceof ApiError ? e.message : "バックアップをダウンロードできませんでした。通信を確かめてください。");
     } finally {
       setBusy(false);
     }
@@ -758,7 +759,7 @@ function BackupSection({ view, onChanged }: SectionProps) {
     <Section
       id="backup"
       title="バックアップ"
-      hint="動かしたまま取る DB の写しです。番組・設定・ジョブの記録などを含みます。戻すときは、サーバーを止めて、データのフォルダの DB を置き換えてください。"
+      hint="動かしたまま取る DB の写しです。戻すときは、サーバーを止めて、データのフォルダの DB を置き換えてください。"
       error={error}
     >
       <FolderField
