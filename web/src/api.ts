@@ -122,7 +122,7 @@ export async function login(password: string): Promise<AuthState> {
   if (res.status === 429) throw await limitedOf(res);
   const s = await stateOf(res);
   if (s) return s;
-  throw await apiErrorOf(res);
+  throw await apiErrorOf(res, "ログインできませんでした。");
 }
 
 /**
@@ -149,7 +149,7 @@ export async function setupPassword(code: string, password: string): Promise<Set
   if (res.status === 429) return { kind: "locked" };
   if (res.status === 409) return { kind: "decided" };
   if (res.status === 400) return { kind: "invalid", message: await errorOf(res, "このパスワードは使えません。") };
-  throw await apiErrorOf(res);
+  throw await apiErrorOf(res, "パスワードを決められませんでした。");
 }
 
 /**
@@ -183,5 +183,5 @@ export async function fetchIdpLoginOption(): Promise<IdpLoginOption> {
 export async function logout(): Promise<void> {
   const res = await apiFetch("/api/logout", { method: "POST", credentials: "same-origin" });
   // 401 はすでにログアウトしている
-  if (!res.ok && res.status !== 401) throw await apiErrorOf(res);
+  if (!res.ok && res.status !== 401) throw await apiErrorOf(res, "ログアウトできませんでした。");
 }

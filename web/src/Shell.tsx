@@ -3,6 +3,7 @@ import { useDisclosure } from "@mantine/hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { navigate, usePathname, useSearch } from "wouter/use-browser-location";
+import { ApiError } from "./api";
 import { SourceLink } from "./SourceLink";
 import { ShowsPage } from "./shows/ShowsPage";
 import { KeywordsPage } from "./keywords/KeywordsPage";
@@ -160,8 +161,8 @@ export function Shell({ onLogout, version }: { onLogout: () => Promise<void>; ve
     setError(null);
     try {
       await onLogout();
-    } catch {
-      setError("ログアウトできませんでした。通信を確かめてください。");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "ログアウトできませんでした。");
     }
   }
 

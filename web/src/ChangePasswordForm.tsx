@@ -28,7 +28,7 @@ export function ChangePasswordForm() {
       setConfirm("");
     } catch (err) {
       // API が断った理由（ApiError）はそのまま出し、通信の失敗などはまとめた文にする
-      setError(err instanceof ApiError ? err.message : "パスワードを変えられませんでした。通信を確かめてください。");
+      setError(err instanceof ApiError ? err.message : "パスワードを変えられませんでした。");
     } finally {
       setBusy(false);
     }

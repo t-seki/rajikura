@@ -329,7 +329,7 @@ describe("App", () => {
     await user.type(pw, "secret");
     await user.type(again, "secret");
     await user.click(screen.getByRole("button", { name: "パスワードを決める" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("パスワードを決められませんでした。通信を確かめてください。");
+    expect(await screen.findByRole("alert")).toHaveTextContent("サーバーにつながりませんでした。通信を確かめてください。");
     expect(screen.getByLabelText(/セットアップコード/)).toBeInTheDocument();
   });
 
@@ -345,7 +345,7 @@ describe("App", () => {
     await user.type(pw, "secret");
     await user.type(again, "secret");
     await user.click(screen.getByRole("button", { name: "パスワードを決める" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("パスワードを決められませんでした。");
+    expect(await screen.findByRole("alert")).toHaveTextContent("パスワードを決められませんでした。内部エラー");
   });
 
   it("開いたときにもう締めていれば（locked）、入れる欄を出さない", async () => {
@@ -395,7 +395,7 @@ describe("App", () => {
     const isOpen = () => burger.matches("[data-opened]") || burger.querySelector("[data-opened]") !== null;
     expect(isOpen()).toBe(true);
     await user.click(screen.getByRole("button", { name: "ログアウト" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("ログアウトできませんでした。");
+    expect(await screen.findByRole("alert")).toHaveTextContent("サーバーが処理できませんでした。時間をおいて、もう一度お試しください。");
     expect(isOpen()).toBe(false);
   });
 
@@ -684,7 +684,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     await user.click(await screen.findByRole("button", { name: "ログアウト" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("ログアウトできませんでした。");
+    expect(await screen.findByRole("alert")).toHaveTextContent("サーバーが処理できませんでした。時間をおいて、もう一度お試しください。");
     expect(screen.getByRole("button", { name: "ログアウト" })).toBeInTheDocument();
   });
 
