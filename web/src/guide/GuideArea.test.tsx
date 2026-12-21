@@ -151,7 +151,7 @@ describe("番組表のエリアの切り替え", () => {
     await user.type(screen.getByRole("textbox", { name: "番組名・出演者・説明で探す" }), "番組");
     await user.click(screen.getByRole("button", { name: "検索" }));
     expect(await screen.findByRole("button", { name: "このキーワードで録音" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "検索をやめる" }));
+    await user.click(screen.getByRole("button", { name: "検索を解除" }));
 
     await user.click(await screen.findByLabelText("エリア", { selector: "input" }));
     await user.click(screen.getByRole("option", { name: "大阪府", hidden: true }));

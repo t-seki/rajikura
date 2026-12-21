@@ -279,12 +279,12 @@ describe("番組表の選択", () => {
     expect(g.querySelectorAll("[data-selected]")).toHaveLength(1);
     expect(screen.queryByRole("region", { name: "選択中の放送回" })).toBeNull();
     fireEvent.click(cell(g, /録音予定の番組/), { ctrlKey: true });
-    expect(screen.getByRole("status", { name: "選択の知らせ" })).toHaveTextContent("予約済みの回は選べない");
+    expect(screen.getByRole("status", { name: "選択の通知" })).toHaveTextContent("予約済みの放送回は選べません。");
     expect(cell(g, /録音予定の番組/)).not.toHaveAttribute("aria-pressed");
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "選択の知らせを閉じる" }));
+    fireEvent.click(screen.getByRole("button", { name: "選択の通知を閉じる" }));
     fireEvent.click(cell(g, /録音予定の番組/), { ctrlKey: true });
-    expect(screen.queryByRole("status", { name: "選択の知らせ" })).toBeNull();
+    expect(screen.queryByRole("status", { name: "選択の通知" })).toBeNull();
   });
 
   it("Shift+Click で前に選んだ放送回からの範囲を足し、予約済みの放送回は飛ばす", async () => {
@@ -295,7 +295,7 @@ describe("番組表の選択", () => {
     fireEvent.click(cell(g, /別の番組/), { shiftKey: true });
     expect(g.querySelectorAll("[data-selected]")).toHaveLength(4);
     expect(cell(g, /録音予定の番組/)).not.toHaveAttribute("aria-pressed");
-    expect(screen.getByRole("status", { name: "選択の知らせ" })).toHaveTextContent("予約済みの回は選べない");
+    expect(screen.getByRole("status", { name: "選択の通知" })).toHaveTextContent("予約済みの放送回は選べません。");
     expect(screen.getByRole("region", { name: "選択中の放送回" })).toHaveTextContent("4 件を選択中");
   });
 
@@ -337,7 +337,7 @@ describe("番組表の選択", () => {
     expect(selectedTitles(g)).toEqual(["ナイツ（13時台）"]);
   });
 
-  it("詳細を閉じると選択の帯を出し、「この N 件を予約」で選んだ放送回の詳細を開き、「選択を解除」で選択を捨てる", async () => {
+  it("詳細を閉じると選択の帯を出し、「この N 件を録音」で選んだ放送回の詳細を開き、「選択を解除」で選択を捨てる", async () => {
     mockApi(routes([n13, n14, n15]));
     const user = userEvent.setup();
     renderPage();
@@ -349,7 +349,7 @@ describe("番組表の選択", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const bar = screen.getByRole("region", { name: "選択中の放送回" });
     expect(bar).toHaveTextContent("3 件を選択中（13:00〜15:30）");
-    await user.click(within(bar).getByRole("button", { name: "この 3 件を予約" }));
+    await user.click(within(bar).getByRole("button", { name: "この 3 件を録音" }));
     const reopened = await screen.findByRole("dialog");
     expect(within(reopened).getByText("パート 3 件")).toBeInTheDocument();
     await user.click(reopened.querySelector<HTMLButtonElement>(".mantine-Drawer-close")!);
@@ -421,7 +421,7 @@ describe("番組表の、分割番組でない既存の番組のつなぐ設定"
     const join = await within(dialog).findByRole("checkbox", { name: "パートを 1 つのファイルにつなぐ" });
     expect(join).toBeChecked();
     await press(user, dialog, "この回を録音");
-    expect(await screen.findByRole("status", { name: "知らせ" })).toHaveTextContent(
+    expect(await screen.findByRole("status", { name: "通知" })).toHaveTextContent(
       "この回を録音します。番組「ナイツ ザ・ラジオショー」に足しました（パートを 1 つのファイルにつなぐ設定にしました）",
     );
     const keys = calls.map((c) => c.key);
@@ -429,7 +429,7 @@ describe("番組表の、分割番組でない既存の番組のつなぐ設定"
     expect(calls.find((c) => c.key === showKey("PUT", existing.name))?.body).toEqual({ ...shape(existing), split: "join" });
 
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    await waitFor(() => expect(screen.getByRole("status", { name: "知らせ" })).toHaveTextContent("分割番組の設定を戻しました"));
+    await waitFor(() => expect(screen.getByRole("status", { name: "通知" })).toHaveTextContent("分割番組の設定を戻しました"));
     const puts = calls.filter((c) => c.key === showKey("PUT", existing.name));
     expect(puts.at(-1)?.body).toEqual(shape(existing));
     expect(calls.map((c) => c.key)).toContain(`DELETE /api/shows/${enc(existing.name)}/onces/21`);
@@ -453,7 +453,7 @@ describe("番組表の、分割番組でない既存の番組のつなぐ設定"
     dialog = screen.getByRole("dialog");
     await user.click(await within(dialog).findByRole("checkbox", { name: "パートを 1 つのファイルにつなぐ" }));
     await press(user, dialog, "この回を録音");
-    expect(await screen.findByRole("status", { name: "知らせ" })).toHaveTextContent("番組「ナイツ ザ・ラジオショー」に足しました");
+    expect(await screen.findByRole("status", { name: "通知" })).toHaveTextContent("番組「ナイツ ザ・ラジオショー」に足しました");
     expect(calls.some((c) => c.key.startsWith("PUT "))).toBe(false);
   });
 
@@ -476,13 +476,13 @@ describe("番組表の、分割番組でない既存の番組のつなぐ設定"
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByRole("checkbox", { name: "パートを 1 つのファイルにつなぐ" })).toBeChecked();
     await press(user, dialog, "毎週録音");
-    expect(await screen.findByRole("status", { name: "知らせ" })).toHaveTextContent("（パートを 1 つのファイルにつなぐ設定にしました）");
+    expect(await screen.findByRole("status", { name: "通知" })).toHaveTextContent("（パートを 1 つのファイルにつなぐ設定にしました）");
     const puts = () => calls.filter((c) => c.key === showKey("PUT", existing.name)).map((c) => c.body as Show);
     expect(puts()).toHaveLength(1);
     expect(puts()[0].split).toBe("join");
     expect(puts()[0].weekly).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    await waitFor(() => expect(screen.getByRole("status", { name: "知らせ" })).toHaveTextContent("分割番組の設定を戻しました"));
+    await waitFor(() => expect(screen.getByRole("status", { name: "通知" })).toHaveTextContent("分割番組の設定を戻しました"));
     expect(puts().at(-1)).toEqual(shape(withWeekly));
   });
 
@@ -544,7 +544,7 @@ describe("番組表の、つなぐ設定に変えるときの失敗", () => {
     await press(user, dialog, "この回を録音");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("番組を保存できませんでした。");
     expect(calls.some((c) => c.key === onces(existing.name))).toBe(false);
-    expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
+    expect(screen.queryByRole("status", { name: "通知" })).toBeNull();
   });
 
   it("この回を録音: 足すのが断られたら（409）、変えた split を戻して理由を出す", async () => {
@@ -588,7 +588,7 @@ describe("番組表の、つなぐ設定に変えるときの失敗", () => {
     });
     const { user, dialog } = await openN14();
     await press(user, dialog, "この回を録音");
-    await screen.findByRole("status", { name: "知らせ" });
+    await screen.findByRole("status", { name: "通知" });
     // 別の操作で番組の設定が変わった
     change({ ...existing, split: "join", check_title: false });
     await user.click(screen.getByRole("button", { name: "取り消す" }));
@@ -604,14 +604,14 @@ describe("番組表の、つなぐ設定に変えるときの失敗", () => {
     await press(user, dialog, "毎週録音");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("番組を保存できませんでした。");
     expect(puts(calls)).toHaveLength(1);
-    expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
+    expect(screen.queryByRole("status", { name: "通知" })).toBeNull();
   });
 
   it("毎週録音の取り消し: その後に番組が変わっていたら、戻さずに知らせる", async () => {
     const { calls, change } = api({});
     const { user, dialog } = await openN14();
     await press(user, dialog, "毎週録音");
-    await screen.findByRole("status", { name: "知らせ" });
+    await screen.findByRole("status", { name: "通知" });
     change({ ...existing, split: "join", weekly: [], check_title: false });
     await user.click(screen.getByRole("button", { name: "取り消す" }));
     expect(
@@ -640,7 +640,7 @@ describe("1 局の表示で局を切り替えたとき", () => {
     await user.click(select);
     await user.click(await screen.findByRole("option", { name: "TBSラジオ", hidden: true }));
     expect(screen.queryByRole("region", { name: "選択中の放送回" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /この \d+ 件を予約/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /この \d+ 件を録音/ })).toBeNull();
   });
 
   it("選択の局と違う局を覚えたまま「1 局」に切り替えたら、選択を捨てる", async () => {

@@ -127,7 +127,7 @@ describe("番組表の URL", () => {
     expect(screen.getByRole("textbox", { name: "番組名・出演者・説明で探す" })).toHaveValue("夜");
     expect(calls).toContain(searchKey("夜"));
 
-    await user.click(screen.getByRole("button", { name: "検索をやめる" }));
+    await user.click(screen.getByRole("button", { name: "検索を解除" }));
     await waitFor(() => expect(here()).toBe("/"));
   });
 
@@ -171,7 +171,7 @@ describe("番組表の URL", () => {
     window.history.replaceState(null, "", `/?airing=${airingParam(morning)}`);
     const calls = mockApi({ ...routes, [`GET /api/guide?day=${today}`]: () => ({ status: 500, body: { error: "内部エラー" } }) });
     renderShell();
-    expect(await screen.findByRole("alert")).toHaveTextContent("番組表を読めませんでした。内部エラー");
+    expect(await screen.findByRole("alert")).toHaveTextContent("番組表を読み込めませんでした。内部エラー");
     await waitFor(() => expect(here()).toBe("/"));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls).toContain(`GET /api/guide?day=${today}`);

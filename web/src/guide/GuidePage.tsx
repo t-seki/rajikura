@@ -636,7 +636,7 @@ export const stationLabel = (a: Pick<GuideAiring, "stationName" | "stationAreaNa
   a.stationAreaName ? `${a.stationName}（${a.stationAreaName}）` : a.stationName;
 
 /** 全国の検索で、結果を待っている間に出す文。 */
-export const NATIONWIDE_LOADING = "全国の番組表を取っています（初めは数十秒かかります）";
+export const NATIONWIDE_LOADING = "全国の番組表を取っています。初めは数十秒かかります。";
 
 /** 検索の結果を、放送回の放送日（5 時区切り）ごとの見出しで区切る（結果は開始時刻の順。行の時刻は放送日の時刻）。 */
 function SearchResults({
@@ -710,8 +710,8 @@ const sameAiring = (a: GuideAiring, b: GuideAiring) => a.stationId === b.station
 /** 選べる放送回（予約なし）。予約済みの放送回（どの番組が当てていても）は選べない。 */
 const selectable = (a: GuideAiring) => a.state === "none";
 
-/** 予約済みの放送回を選ぼうとしたときの知らせ。 */
-const REFUSED_NOTICE = "予約済みの回は選べない";
+/** 予約済みの放送回を選ぼうとしたときの通知。 */
+const REFUSED_NOTICE = "予約済みの放送回は選べません。";
 
 /**
  * 番組表の選択。同じ局・同じ放送日の予約なしの放送回だけ。anchor は Shift+Click の起点、fromSearch は検索の結果から開いた
@@ -776,7 +776,7 @@ const sortedUnique = (as: GuideAiring[]) =>
  * 足す（予約済みの放送回は飛ばす）。違う局・放送日の放送回ならやり直す。選択が 2 件以上で詳細を閉じているときは、画面の下に
  * 選択の帯を出す。タッチの操作では、1 件の詳細の「ほかの回も選ぶ」で、押すたびに足す・外す状態に入る。検索の結果は普通に
  * 押すだけ（修飾キーは見ない）。
- * 予約・やめた後は番組表の上の帯で知らせ、帯が出ている間だけ「取り消す」で戻せる。
+ * 予約・やめた後は番組表の上の通知で知らせ、通知が出ている間だけ「取り消す」で戻せる。
  * onOpenShow は「番組を開く」「番組の設定を開く」で、番組の画面でその番組を開く。
  * onCreateKeyword は検索の結果の「このキーワードで録音」で、検索の語を入れたキーワードの作るダイアログを開く。
  * 会員種別がエリアフリー・ダブルプランのときだけ、放送日の隣にエリアの切り替えを出す（GET /api/guide/areas の switchable）。既定は自分のエリアで、
@@ -868,7 +868,7 @@ export function GuidePage({
     } catch (e) {
       if (my === token.current) {
         setStations(null);
-        setError(message(e, "番組表を読めない"));
+        setError(message(e, "番組表を読み込めませんでした。"));
       }
     }
   }, []);
@@ -942,7 +942,7 @@ export function GuidePage({
       const got = await searchGuide(q, areaRef.current, allRef.current);
       if (my === searchToken.current) setSearch(got);
     } catch (e) {
-      if (my === searchToken.current) setError(message(e, "番組表を検索できない"));
+      if (my === searchToken.current) setError(message(e, "番組表を検索できませんでした。"));
     } finally {
       if (my === searchToken.current) setSearching(false);
     }
@@ -1011,7 +1011,7 @@ export function GuidePage({
       (e) => {
         if (my !== groupToken.current) return;
         // ほかのパートが分からなくても、この放送回だけは録音できる
-        setSel((cur) => cur && { ...cur, pending: false, error: message(e, "ほかのパートを調べられなかった") });
+        setSel((cur) => cur && { ...cur, pending: false, error: message(e, "ほかのパートを調べられませんでした。押した放送回だけで予約できます。") });
       },
     );
   }
@@ -1119,7 +1119,7 @@ export function GuidePage({
       const r = await run();
       onlySame(() => ({ id: ++bandSeq.current, text: r.message, showName: r.showName }));
     } catch (e) {
-      onlySame((cur) => ({ ...cur, error: message(e, "取り消せなかった") }));
+      onlySame((cur) => ({ ...cur, error: message(e, "取り消せませんでした。") }));
     } finally {
       setUndoing((cur) => (cur === id ? null : cur));
     }
@@ -1252,9 +1252,9 @@ export function GuidePage({
         <Alert
           color={band.error ? "red" : "green"}
           role="status"
-          aria-label="知らせ"
+          aria-label="通知"
           withCloseButton
-          closeButtonLabel="知らせを閉じる"
+          closeButtonLabel="通知を閉じる"
           onClose={() => setBand(null)}
         >
           <Group justify="space-between" gap="xs">
@@ -1288,9 +1288,9 @@ export function GuidePage({
         <Alert
           color="yellow"
           role="status"
-          aria-label="選択の知らせ"
+          aria-label="選択の通知"
           withCloseButton
-          closeButtonLabel="選択の知らせを閉じる"
+          closeButtonLabel="選択の通知を閉じる"
           onClose={() => setSelectNotice(null)}
         >
           {selectNotice}
@@ -1335,7 +1335,7 @@ export function GuidePage({
                 setActiveQ("");
               }}
             >
-              検索をやめる
+              検索を解除
             </Button>
           )}
         </Group>
@@ -1360,16 +1360,16 @@ export function GuidePage({
           </Group>
           {(search.failedStations ?? 0) > 0 && (
             <Alert color="yellow" role="status">
-              {search.failedStations} 局の番組表を一部取れなかった。
+              {search.failedStations} 局の番組表を一部取れませんでした。取れた分の結果を表示しています。
             </Alert>
           )}
           {search.truncated && (
             <Alert color="yellow" role="status">
-              500 件を超えたので、キーワードを絞ってください。
+              検索結果が 500 件を超えました。キーワードを絞ってください。
             </Alert>
           )}
           {search.airings.length === 0 ? (
-            <Text c="dimmed">見つからなかった。</Text>
+            <Text c="dimmed">該当する放送回はありません。</Text>
           ) : (
             <SearchResults airings={search.airings} query={search.q} onOpen={(a) => openPlain(a, true)} />
           )}
@@ -1426,7 +1426,7 @@ export function GuidePage({
           {stations === null ? (
             !error && <Loader />
           ) : stations.length === 0 ? (
-            <Text c="dimmed">この放送日の番組表は空。</Text>
+            <Text c="dimmed">この放送日の番組表はありません。</Text>
           ) : wide ? (
             <>
               <Group>
@@ -1504,7 +1504,7 @@ export function GuidePage({
               {view === "station" ? (
                 selected && <StationTable day={day} now={now} station={selected} selected={selectedKeys} onOpen={openWithMods} />
               ) : shown && shown.length === 0 ? (
-                <Text c="dimmed">表示する局が無い。「表示する局」から選ぶ。</Text>
+                <Text c="dimmed">表示する局がありません。「表示する局」から選んでください。</Text>
               ) : (
                 <Grid
                   day={day}
@@ -1551,7 +1551,7 @@ export function GuidePage({
                 setDetailArea(null);
               }}
             >
-              この {pickedAirings.length} 件を予約
+              この {pickedAirings.length} 件を録音
             </Button>
             <Button size="xs" variant="default" onClick={clearSelection}>
               選択を解除
