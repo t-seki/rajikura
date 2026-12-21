@@ -15,8 +15,31 @@ import { StateBadge } from "./StateBadge";
 
 const jobTitle = (j: JobSummary) => `${j.showName}${j.part > 0 ? `（パート ${j.part}）` : ""}`;
 
+/** 最後の失敗の本文（段階だけ。エラー文は内部情報なので failureDetail で小さく添える）。 */
 const failureReason = (j: JobSummary) =>
-  j.lastFailedStage || j.lastError ? `${j.lastFailedStage ? `${stageLabel(j.lastFailedStage)}で失敗` : "失敗"}: ${truncate(j.lastError)}` : "";
+  j.lastFailedStage || j.lastError ? (j.lastFailedStage ? `${stageLabel(j.lastFailedStage)}に失敗しました。` : "失敗しました。") : "";
+
+/** 最後の失敗の詳細（radiko などが返したエラー文。長いときは切る）。 */
+const failureDetail = (j: JobSummary) => (j.lastError ? truncate(j.lastError) : "");
+
+/** 一覧の最後の失敗。本文は段階だけにして、エラー文は下に小さく薄い赤で添える。失敗が無ければ何も出さない。 */
+function FailureText({ job }: { job: JobSummary }) {
+  const reason = failureReason(job);
+  if (!reason) return null;
+  const detail = failureDetail(job);
+  return (
+    <Stack gap={0}>
+      <Text size="sm" c="red" style={{ overflowWrap: "anywhere" }}>
+        {reason}
+      </Text>
+      {detail && (
+        <Text size="xs" c="red.4" style={{ overflowWrap: "anywhere" }} data-testid="job-failure-detail">
+          {detail}
+        </Text>
+      )}
+    </Stack>
+  );
+}
 
 /** 録音中のジョブの進捗を、状態の横に文字だけで出す（一覧にはプログレスバーを置かない）。進捗が無ければ何も出さない。 */
 function ProgressText({ job }: { job: JobSummary }) {
@@ -82,7 +105,7 @@ export function JobsPage({
       setError(null);
     } catch (e) {
       if (seq !== requestSeq.current) return;
-      setError(e instanceof Error ? e.message : "ジョブを読めなかった");
+      setError(e instanceof Error ? e.message : "ジョブを読み込めませんでした。しばらくしてから、もう一度開いてください。");
     }
   }, [filter]);
 
@@ -139,7 +162,7 @@ export function JobsPage({
         clearable
       />
       <Text size="sm" c="dimmed">
-        放送日が 120 日前以降のジョブだけを表示している。
+        放送日が 120 日前以降のジョブだけを表示しています。
       </Text>
       {error && (
         <Alert color="red" role="alert">
@@ -147,7 +170,7 @@ export function JobsPage({
         </Alert>
       )}
       {jobs === null && !error && <Loader size="sm" />}
-      {jobs?.length === 0 && <Text c="dimmed">該当するジョブは無い。</Text>}
+      {jobs?.length === 0 && <Text c="dimmed">該当するジョブはありません。</Text>}
       {rows && rows.length > 0 && wide && (
         <Table.ScrollContainer minWidth={860}>
           <Table highlightOnHover verticalSpacing="xs">
@@ -157,9 +180,9 @@ export function JobsPage({
                 <SortableTh label="放送日" sortKey="day" sort={sort} onSort={setSort} />
                 <SortableTh label="番組の名前" sortKey="name" sort={sort} onSort={setSort} />
                 <Table.Th>局と時刻</Table.Th>
-                <SortableTh label="試行" sortKey="attempts" sort={sort} onSort={setSort} />
-                <SortableTh label="次の試行・録音期限" sortKey="next" sort={sort} onSort={setSort} />
-                <Table.Th>直近の失敗の理由</Table.Th>
+                <SortableTh label="試した回数" sortKey="attempts" sort={sort} onSort={setSort} />
+                <SortableTh label="次に試す時刻・録音期限" sortKey="next" sort={sort} onSort={setSort} />
+                <Table.Th>最後の失敗</Table.Th>
                 <Table.Th w={32} />
               </Table.Tr>
             </Table.Thead>
@@ -182,9 +205,7 @@ export function JobsPage({
                   <Table.Td style={{ whiteSpace: "nowrap" }}>{j.attempts} 回</Table.Td>
                   <Table.Td>{formatDateTime(nextOrDeadline(j))}</Table.Td>
                   <Table.Td>
-                    <Text size="sm" c="red" style={{ overflowWrap: "anywhere" }}>
-                      {failureReason(j)}
-                    </Text>
+                    <FailureText job={j} />
                   </Table.Td>
                   <Table.Td w={32} p={0}>
                     <Button
@@ -218,17 +239,13 @@ export function JobsPage({
                 <Text size="sm">放送日 {dayLabel(j.day)}</Text>
                 <StationTimes job={j} names={stationNames} />
                 <Text size="sm" c="dimmed">
-                  試行 {j.attempts} 回
-                  {(j.state === "waiting" || j.state === "retrying") && ` ・ 次の試行 ${formatDateTime(j.nextAttemptAt)}`}
+                  試した回数 {j.attempts} 回
+                  {(j.state === "waiting" || j.state === "retrying") && ` ・ 次に試す時刻 ${formatDateTime(j.nextAttemptAt)}`}
                 </Text>
                 <Text size="sm" c="dimmed">
                   録音期限 {formatDateTime(j.deadline)}
                 </Text>
-                {failureReason(j) && (
-                  <Text size="sm" c="red" style={{ overflowWrap: "anywhere" }}>
-                    {failureReason(j)}
-                  </Text>
-                )}
+                <FailureText job={j} />
               </Stack>
               <Stack gap="xs" align="flex-end" data-testid="job-side" style={{ minWidth: 108 }}>
                 <StateBadge job={j} />
