@@ -40,8 +40,8 @@ export function fromBroadcastClock(text: string): FromBroadcastClock {
 
 /** fromBroadcastClock が断ったときにフォームの欄に出す文。 */
 export const broadcastClockErrors: Record<"early" | "invalid", string> = {
-  early: "深夜 0〜4 時台の放送は、前の曜日の 24:00〜28:59 で入れる（例: 月曜の深夜 1 時 → 日 25:00）",
-  invalid: "開始は 05:00〜28:59 の HH:MM で入れてほしい",
+  early: "深夜 0〜4 時台の放送は、前の曜日の 24:00〜28:59 で入力してください（例: 月曜の深夜 1 時は、日曜の 25:00）。",
+  invalid: "開始時刻は 05:00〜28:59 の HH:MM で入力してください。",
 };
 
 /** フォームのカードと一覧の 1 行になる、毎週の予約のまとまり。weekdays は月曜始まりの順。 */
@@ -110,7 +110,7 @@ export function outOfAreaStations(ids: string[], stations: Station[] | null): st
  * 予約を当てない。#32）。labels は outOfAreaStations。
  */
 export const notAreaFreeShowMessage = (labels: string[]) =>
-  `エリアフリー・ダブルプランでないので、自分のエリアの外の局（${labels.join("・")}）の放送回には当てない。`;
+  `エリアフリー・ダブルプランではないので、自分のエリアの外の局（${labels.join("・")}）の放送回は対象になりません。`;
 
 /**
  * まとまり（start は API の値）の要約（一覧と番組表の詳細に出す）。時刻は放送日の時刻。例: `TBSラジオ 月・火・水・木 08:30（10/20(火) から）`、`ニッポン放送 土 25:00`。
@@ -147,19 +147,19 @@ export function airingStartLabel(start: string): string {
 
 /** 次の放送予定（開始時刻が今より後の放送回）。無効な番組は「無効」、無ければ 7 日先まで番組表に無いと出す。 */
 export function nextAiringLabel(next: string | undefined, enabled = true): string {
-  if (!enabled) return "無効（番組表の同期で当てない）";
-  if (!next) return "7 日先まで番組表に無い";
+  if (!enabled) return "無効";
+  if (!next) return "7 日先まで番組表にありません";
   return airingStartLabel(next);
 }
 
 /**
  * 当たらない日の 1 件を、人が読む文にする（番組の画面の次の放送予定の下に出す）。時刻は放送日の時刻（25:00 など）。
- * 例: `10/19(月) 17:40 は放送回が無い。その時刻は「辛坊治郎 ズーム そこまで言うか！」（15:30〜18:00）` と `番組名の合う放送回: 19:00〜19:30`。
+ * 例: `10/19(月) 17:40 開始の放送回は、番組表にありません。その時刻は「辛坊治郎 ズーム そこまで言うか！」（15:30〜18:00）の放送中です。` と `番組名の合う放送回: 19:00〜19:30`。
  */
 export function unmatchedDayLines(u: UnmatchedDay): string[] {
   const range = (a: { start: string; end: string }) => `${broadcastClock(a.start, u.day)}〜${broadcastClock(a.end, u.day)}`;
-  let head = `${dayLabel(u.day)} ${broadcastClock(u.start, u.day)} は放送回が無い。`;
-  head += u.covering ? `その時刻は「${u.covering.title}」（${range(u.covering)}）` : "その時刻を含む放送回も番組表に無い";
-  const titled = u.titled.length === 0 ? "番組名の合う放送回は無い" : `番組名の合う放送回: ${u.titled.map(range).join("、")}`;
+  let head = `${dayLabel(u.day)} ${broadcastClock(u.start, u.day)} 開始の放送回は、番組表にありません。`;
+  head += u.covering ? `その時刻は「${u.covering.title}」（${range(u.covering)}）の放送中です。` : "その時刻を含む放送回も、番組表にありません。";
+  const titled = u.titled.length === 0 ? "番組名の合う放送回はありません。" : `番組名の合う放送回: ${u.titled.map(range).join("、")}`;
   return [head, titled];
 }
