@@ -171,7 +171,7 @@ describe("番組表の URL", () => {
     window.history.replaceState(null, "", `/?airing=${airingParam(morning)}`);
     const calls = mockApi({ ...routes, [`GET /api/guide?day=${today}`]: () => ({ status: 500, body: { error: "内部エラー" } }) });
     renderShell();
-    expect(await screen.findByRole("alert")).toHaveTextContent("番組表を読めませんでした。内部エラー");
+    expect(await screen.findByRole("alert")).toHaveTextContent("番組表を読み込めませんでした。内部エラー");
     await waitFor(() => expect(here()).toBe("/"));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls).toContain(`GET /api/guide?day=${today}`);
