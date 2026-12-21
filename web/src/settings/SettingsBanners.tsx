@@ -12,9 +12,9 @@ export function SettingsBanners({ view, onOpenSettings }: { view: SettingsView |
   return (
     <Stack gap="xs" mb="md" data-testid="settings-banners">
       {!view.library_set && (
-        <Alert color="orange" title="保存先を決めて" role="status">
+        <Alert color="orange" title="保存先が未設定です" role="status">
           <Text size="sm">
-            保存先が決まっていないので、録音は待たされている（番組表の同期と番組の操作は動く）。{" "}
+            保存先が決まっていないため、録音を待っています。番組表の同期と番組の操作は使えます。{" "}
             <Anchor component="button" type="button" size="sm" onClick={onOpenSettings}>
               設定を開く
             </Anchor>
@@ -22,9 +22,9 @@ export function SettingsBanners({ view, onOpenSettings }: { view: SettingsView |
         </Alert>
       )}
       {view.unreadable_secrets.length > 0 && (
-        <Alert color="orange" title="秘密を入れ直して" role="status">
+        <Alert color="orange" title="保存済みの認証情報を入れ直してください" role="status">
           <Text size="sm">
-            次の秘密を復号できない（秘密の鍵のファイルが無いか、合っていない）ので、未設定として扱っている:{" "}
+            次の認証情報を復号できないため、未設定として扱っています:{" "}
             {view.unreadable_secrets.map((n) => secretLabels[n] ?? n).join("、")}。{" "}
             <Anchor component="button" type="button" size="sm" onClick={onOpenSettings}>
               設定を開く
@@ -33,9 +33,9 @@ export function SettingsBanners({ view, onOpenSettings }: { view: SettingsView |
         </Alert>
       )}
       {backupOff && (
-        <Alert color="orange" title="自動のバックアップが止まっている" role="status">
+        <Alert color="orange" title="自動のバックアップが止まっています" role="status">
           <Text size="sm">
-            バックアップの取る先が決まっていないので、自動ではバックアップを取っていない。DB を失うと戻せない。{" "}
+            バックアップを取る先が決まっていないため、自動では取っていません。DB を失うと元に戻せません。{" "}
             <Anchor component="button" type="button" size="sm" onClick={onOpenSettings}>
               設定を開く
             </Anchor>
