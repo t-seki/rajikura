@@ -1,4 +1,4 @@
-// 番組表からの予約の操作（「この回を録音」「毎週録音」「この回の録音をやめる」「録る」「録らない」）と、その取り消し。
+// 番組表からの予約の操作（「この回を録音」「毎週録音」「この回の予約を削除」「録る」「録らない」）と、その取り消し。
 // 「録る」（録らない予定のジョブを録音予定に戻す、録らなかったのジョブの手動再試行）と「録らない」（録音予定のジョブを
 // 録らない予定にする）は、ジョブの操作なので取り消せない（ADR 0019。逆の操作を押し直す）。
 // 言葉は画面とコードで同じ（番組、毎週・1 回の予約。GLOSSARY.md）。
@@ -37,9 +37,9 @@ export function conflictMessage(e: OnceConflict): string {
   const when = e.airing ? `（${broadcastClock(e.airing.start)} ${e.airing.station}）` : "";
   switch (e.reason) {
     case "other_show":
-      return `ほかの番組「${e.showName ?? "?"}」がすでにこの放送回を当てている${when}`;
+      return `この放送回はすでにほかの番組「${e.showName ?? "?"}」の対象になっているため、追加できませんでした${when}。`;
     case "already":
-      return `この番組「${e.showName ?? "?"}」ですでに録音予定${when}`;
+      return `この放送回はすでに番組「${e.showName ?? "?"}」で録音予定になっているため、追加できませんでした${when}。`;
     default:
       // 理由が付かない 409 は、サーバーの文をそのまま出す
       return e.message;
@@ -190,7 +190,7 @@ async function joinExisting(name: string): Promise<{ before: Show; after: Show }
 async function unjoin(name: string, changed: { before: Show; after: Show }) {
   const now = shapeOf(await getShow(name));
   if (!sameShape(now, changed.after)) {
-    throw new Error(`番組「${name}」がその後に変わったので、分割番組の設定は戻さなかった。番組の画面で確かめてほしい`);
+    throw new Error(`番組「${name}」がその後に変更されたため、分割番組の設定を戻せませんでした。番組の画面で確かめてください。`);
   }
   await replaceShow(name, changed.before);
 }
@@ -202,7 +202,7 @@ async function unjoin(name: string, changed: { before: Show; after: Show }) {
  */
 export async function recordOnce(dest: Dest, targets: GuideAiring[], join = false): Promise<Outcome> {
   const refs = targets.map(refOf);
-  if (refs.length === 0) throw new Error("選んだ回が無い");
+  if (refs.length === 0) throw new Error("放送回が選ばれていません。");
   const what = refs.length >= 2 ? `この回（${refs.length} パート）` : "この回";
   if (dest.kind === "existing") {
     const name = dest.show.name;
@@ -212,27 +212,27 @@ export async function recordOnce(dest: Dest, targets: GuideAiring[], join = fals
     try {
       added = await addOnces(name, refs);
     } catch (err) {
-      let text = err instanceof OnceConflict ? conflictMessage(err) : message(err, "録音の予約ができなかった");
+      let text = err instanceof OnceConflict ? conflictMessage(err) : message(err, "録音の予約ができませんでした。時間をおいて、もう一度試してください。");
       if (changed) {
         if (err instanceof OnceRefused) {
           // 足していないと分かるので、変えた分割番組の設定も戻す
           try {
             await unjoin(name, changed);
           } catch {
-            text += `（番組「${name}」の分割番組の設定を「つなぐ」に変えたまま戻せなかった。番組の画面で確かめてほしい）`;
+            text += ` 番組「${name}」の分割番組の設定を「つなぐ」に変えたまま、戻せませんでした。番組の画面で確かめてください。`;
           }
         } else {
-          text += `（番組「${name}」の分割番組の設定は「つなぐ」に変えた）`;
+          text += ` 番組「${name}」の分割番組の設定は「つなぐ」に変更されています。`;
         }
       }
       throw new Error(text);
     }
     return {
-      message: `${what}を録音します。番組「${name}」に足しました${changed ? joinedNote : ""}`,
+      message: `${what}を録音します。番組「${name}」に追加しました${changed ? joinedNote : ""}`,
       showName: name,
       undo: async () => {
         // 応答に足した 1 回の予約が無ければ、どれを消せばよいか分からない。推測で消さない
-        if (added.length === 0) throw new Error("足した 1 回の予約が分からないので、取り消せない。番組の画面で消してほしい");
+        if (added.length === 0) throw new Error("追加した 1 回の予約が分からないため、取り消せませんでした。番組の画面で削除してください。");
         // 読み直して、まだ残っているものだけを消す（前の取り消しが途中で失敗していても、残りだけを消せる）
         const present = new Set((await getShow(name)).onces?.map((o) => o.id));
         let failed = 0;
@@ -245,7 +245,7 @@ export async function recordOnce(dest: Dest, targets: GuideAiring[], join = fals
           }
         }
         if (failed > 0) {
-          throw new Error(`番組「${name}」から、1 回の予約を ${failed} 件外せなかった。もう一度取り消すか、番組の画面で消してほしい`);
+          throw new Error(`番組「${name}」から 1 回の予約を ${failed} 件削除できませんでした。もう一度取り消すか、番組の画面で削除してください。`);
         }
         if (changed && !restored) {
           // 変えた分割番組の設定を「分割番組でない」に戻す（押し直したときは、もう戻した分を戻し直さない）
@@ -253,30 +253,30 @@ export async function recordOnce(dest: Dest, targets: GuideAiring[], join = fals
           restored = true;
         }
         const note = changed ? "、分割番組の設定を戻しました" : "";
-        return { message: `取り消しました（番組「${name}」から${what}の録音を外しました${note}）`, showName: name };
+        return { message: `取り消しました（番組「${name}」から${what}の予約を削除しました${note}）`, showName: name };
       },
     };
   }
 
   const name = dest.name.trim();
-  if (!name) throw new Error("番組の名前を入れてほしい");
+  if (!name) throw new Error("番組の名前を入力してください。");
   const made: Show = { name, enabled: true, split: newSplit(dest.join, refs.length), check_title: true, weekly: [] };
   await createShow(made);
   let added: Once[];
   try {
     added = await addOnces(name, refs);
   } catch (err) {
-    let text = err instanceof OnceConflict ? conflictMessage(err) : message(err, "録音の予約ができなかった");
+    let text = err instanceof OnceConflict ? conflictMessage(err) : message(err, "録音の予約ができませんでした。時間をおいて、もう一度試してください。");
     if (err instanceof OnceRefused) {
       // API が応答で断ったので、足していないと分かる。いま作った（番組も毎週の予約も無い）番組は残さない
       try {
         await deleteShow(name);
       } catch {
-        text += `（作った番組「${name}」を消せなかった。番組の画面で消してほしい）`;
+        text += ` 作った番組「${name}」を削除できませんでした。番組の画面で削除してください。`;
       }
     } else {
       // 通信の失敗など、足せたか分からない。消さない
-      text = `番組「${name}」は作ったが、1 回の予約を足せたか分からない。番組の画面で確かめてほしい（${text}）`;
+      text = `${text} 番組「${name}」は作成済みですが、1 回の予約を追加できたか分かりません。番組の画面で確かめてください。`;
     }
     throw new Error(text);
   }
@@ -329,10 +329,10 @@ async function deleteCreated(made: Show, onces: Once[]): Promise<{ message: stri
   const now = await getShow(made.name);
   const ids = (os: { id: number }[] | undefined) => (os ?? []).map((o) => o.id).sort((a, b) => a - b).join(",");
   if (!sameShape(shapeOf(now), made) || ids(now.onces) !== ids(onces)) {
-    throw new Error(`番組「${made.name}」がその後に変わったので、取り消さなかった。番組の画面で確かめてほしい`);
+    throw new Error(`番組「${made.name}」がその後に変更されたため、取り消せませんでした。番組の画面で確かめてください。`);
   }
   await deleteShow(made.name);
-  return { message: `取り消しました（番組「${made.name}」を消しました）` };
+  return { message: `取り消しました（番組「${made.name}」を削除しました）` };
 }
 
 /**
@@ -343,11 +343,11 @@ async function deleteCreated(made: Show, onces: Once[]): Promise<{ message: stri
  */
 export async function recordWeekly(dest: Dest, targets: GuideAiring[], join = false): Promise<Outcome> {
   const weeklies = targets.map(weeklyOf);
-  if (weeklies.length === 0) throw new Error("選んだ回が無い");
+  if (weeklies.length === 0) throw new Error("放送回が選ばれていません。");
   const what = weeklies.length >= 2 ? `毎週（${weeklies.length} パート）` : "毎週";
   if (dest.kind === "new") {
     const name = dest.name.trim();
-    if (!name) throw new Error("番組の名前を入れてほしい");
+    if (!name) throw new Error("番組の名前を入力してください。");
     const made: Show = { name, enabled: true, split: newSplit(dest.join, weeklies.length), check_title: true, weekly: weeklies };
     await createShow(made);
     return {
@@ -361,21 +361,21 @@ export async function recordWeekly(dest: Dest, targets: GuideAiring[], join = fa
   // 足す前の形は、いまの番組を読み直して決める（画面を開いた後に変えられていても消さない）
   const before = shapeOf(await getShow(name));
   const adding = weeklies.filter((w) => !before.weekly.some((r) => covers(r, w)));
-  if (adding.length === 0) throw new Error(`番組「${name}」には、同じ「毎週」がもうある`);
+  if (adding.length === 0) throw new Error(`番組「${name}」にすでに同じ毎週の予約があるため、追加できませんでした。`);
   const joined = join && before.split === "none";
   const after: Show = { ...before, split: joined ? "join" : before.split, weekly: [...before.weekly, ...adding] };
   await replaceShow(name, after);
   return {
-    message: `${what}録音します。番組「${name}」に足しました${joined ? joinedNote : ""}`,
+    message: `${what}録音します。番組「${name}」に追加しました${joined ? joinedNote : ""}`,
     showName: name,
     undo: async () => {
       const now = shapeOf(await getShow(name));
       if (!sameShape(now, after)) {
-        throw new Error(`番組「${name}」がその後に変わったので、取り消さなかった。番組の画面で確かめてほしい`);
+        throw new Error(`番組「${name}」がその後に変更されたため、取り消せませんでした。番組の画面で確かめてください。`);
       }
       await replaceShow(name, before);
       const note = joined ? "、分割番組の設定を戻しました" : "";
-      return { message: `取り消しました（番組「${name}」から「毎週」を外しました${note}）`, showName: name };
+      return { message: `取り消しました（番組「${name}」から毎週の予約を削除しました${note}）`, showName: name };
     },
   };
 }
@@ -384,17 +384,17 @@ export async function recordWeekly(dest: Dest, targets: GuideAiring[], join = fa
 export const findOnce = (onces: Once[] | undefined, a: GuideAiring) =>
   onces?.find((o) => o.stationId === a.stationId && Date.parse(o.start) === Date.parse(a.start));
 
-/** 「この回の録音をやめる」。番組 showName の 1 回の予約 once を消す。取り消しは同じ放送回を足し直す。 */
+/** 「この回の予約を削除」。番組 showName の 1 回の予約 once を消す。取り消しは同じ放送回を足し直す。 */
 export async function stopOnce(showName: string, once: Once, airing: GuideAiring): Promise<Outcome> {
   await deleteOnce(showName, once.id);
   return {
-    message: `この回の録音をやめました（番組「${showName}」）`,
+    message: `この回の予約を削除しました（番組「${showName}」）`,
     showName,
     undo: async () => {
       try {
         await addOnces(showName, [refOf(airing)]);
       } catch (err) {
-        throw new Error(err instanceof OnceConflict ? conflictMessage(err) : message(err, "取り消せなかった"));
+        throw new Error(err instanceof OnceConflict ? conflictMessage(err) : message(err, "取り消せませんでした。時間をおいて、もう一度試してください。"));
       }
       return { message: `取り消しました（この回をまた録音します。番組「${showName}」）`, showName };
     },
@@ -415,5 +415,5 @@ export async function recordSkipped(jobId: number, showName: string, planned: bo
 /** 「録らない」。録音予定のジョブ jobId を録らないにする（ジョブの画面の「録らない」と同じ API）。 */
 export async function skipPlanned(jobId: number, showName: string): Promise<Outcome> {
   await skipJob(jobId);
-  return { message: `この回は録音しません。番組「${showName}」の録音予定の回を録らないにしました`, showName };
+  return { message: `この回は録音しません。番組「${showName}」の録音予定の回を、録らない予定にしました`, showName };
 }

@@ -94,7 +94,7 @@ type Match = { status: "loading" } | { status: "done"; once: Once | null } | { s
  * 放送回の詳細。PC 幅は右の欄（番組表を隠さない）、スマホ幅は画面いっぱいに出す。
  * 予約なしの放送回では、番組表の選択（selection。普通のクリックなら自動の組）を足す放送回にする。選択が 2 件以上なら、選んだ
  * 放送回をチェック付きで並べ（外すと選択から外れる。onToggle）、自動の組なら「この回だけにする」（onOnly）を出す。
- * onMoreSelect があれば（タッチの操作）、1 件の詳細に「ほかの回も選ぶ」を出す。
+ * onMoreSelect があれば（タッチの操作）、1 件の詳細に「ほかの回も選択」を出す。
  * 「この回を録音」「毎週録音」は既定の足す先の番組（defaultDest）にすぐ予約し、「設定を変えて予約」で足す先の番組などを選べる。
  * 足す先の番組が、足した後にその放送日に 2 つ以上の放送回を当てる、新しく作る番組か分割番組でない番組なら、「パートを 1 つのファイルに
  * つなぐ」（既定はオン）を折りたたみの外に出す（offersJoin）。
@@ -229,12 +229,12 @@ function AiringDetail({
     if (skippedJob !== null) return;
     if (planned) {
       if (!airing.showName) {
-        setMatch({ status: "error", error: "当たっている番組が分からない" });
+        setMatch({ status: "error", error: "この放送回の対象になっている番組が分かりませんでした。" });
         return;
       }
       getShow(airing.showName).then(
         (s) => live && setMatch({ status: "done", once: findOnce(s.onces, airing) ?? null }),
-        (e) => live && setMatch({ status: "error", error: message(e, "番組を読めない") }),
+        (e) => live && setMatch({ status: "error", error: message(e, "番組を読み込めませんでした。時間をおいて、もう一度試してください。") }),
       );
       return () => {
         live = false;
@@ -242,7 +242,7 @@ function AiringDetail({
     }
     listShows().then(
       (s) => live && setShows(s),
-      (e) => live && setShowsError(message(e, "番組の一覧を読めない")),
+      (e) => live && setShowsError(message(e, "番組の一覧を読み込めませんでした。時間をおいて、もう一度試してください。")),
     );
     loadDay(broadcastDayOf(airing.start)).then(
       (st) => live && setDayAirings(st.flatMap((s) => s.airings)),
@@ -280,14 +280,14 @@ function AiringDetail({
     if (!dest) return;
     setError(null);
     if (targets.length === 0) {
-      setError("選んだ回が無い");
+      setError("放送回が選ばれていません。");
       return;
     }
     if (disabledDest(dest) && !settingsOpen) {
       // 足す先の番組が無効な番組なら、すぐには足さない。折りたたみを開いて知らせる
       setSettingsOpen(true);
       setNotice(
-        `番組「${dest.kind === "existing" ? dest.show.name : ""}」は無効なので、すぐには録音しなかった。足す先を選び直すか、このまま押すと無効な番組に足す（番組を有効にするまで録音されない）。`,
+        `番組「${dest.kind === "existing" ? dest.show.name : ""}」は無効です。このまま追加しても、有効にするまで録音されません。追加先を選び直すか、もう一度押すと追加します。`,
       );
       return;
     }
@@ -297,7 +297,7 @@ function AiringDetail({
       const joinIt = joinOffered && join;
       onDone(kind === "once" ? await recordOnce(dest, targets, joinIt) : await recordWeekly(dest, targets, joinIt));
     } catch (e) {
-      setError(message(e, "録音の予約ができなかった"));
+      setError(message(e, "録音の予約ができませんでした。時間をおいて、もう一度試してください。"));
     } finally {
       setBusy(null);
     }
@@ -309,7 +309,7 @@ function AiringDetail({
     try {
       onDone(await stopOnce(airing.showName!, once, airing));
     } catch (e) {
-      setError(message(e, "この回の録音をやめられなかった"));
+      setError(message(e, "この回の予約を削除できませんでした。時間をおいて、もう一度試してください。"));
     } finally {
       setBusy(null);
     }
@@ -321,7 +321,7 @@ function AiringDetail({
     try {
       onDone(await recordSkipped(jobId, airing.showName ?? "", isSkipPlanned));
     } catch (e) {
-      setError(message(e, "この回を録音にできなかった"));
+      setError(message(e, "この回を録音できる状態に戻せませんでした。時間をおいて、もう一度試してください。"));
     } finally {
       setBusy(null);
     }
@@ -333,7 +333,7 @@ function AiringDetail({
     try {
       onDone(await skipPlanned(jobId, airing.showName ?? ""));
     } catch (e) {
-      setError(message(e, "この回を録らないにできなかった"));
+      setError(message(e, "この回を録らない予定にできませんでした。時間をおいて、もう一度試してください。"));
     } finally {
       setBusy(null);
     }
@@ -345,7 +345,7 @@ function AiringDetail({
         {airing.stationName} {airingDayRange(airing)}
       </Text>
       <StateBadge airing={airing} />
-      {airing.showName && <Text size="sm">当たっている番組: {airing.showName}</Text>}
+      {airing.showName && <Text size="sm">対象になっている番組: {airing.showName}</Text>}
       {airing.performer && <Text size="sm">出演: {airing.performer}</Text>}
       {airing.descriptionParts.length > 0 && (
         <Text size="sm" style={{ whiteSpace: "pre-wrap" }} c="dimmed">
@@ -370,9 +370,9 @@ function AiringDetail({
         <Stack gap="xs">
           <Text size="sm" c="dimmed">
             {airing.skipBy === "person"
-              ? `人が録らないと決めたので、${isSkipPlanned ? "録らない予定にした" : "録らなかった"}。`
-              : `番組表の番組名「${airing.title}」が番組「${airing.showName}」の名前で始まらないので、${isSkipPlanned ? "録らない予定にした（放送の後、録りにいく時刻にもう 1 度番組表で確かめる）" : "録らなかった"}。`}
-            録るなら「録る」を押す（ジョブの画面の「録る」と同じ）。
+              ? `人が録らないと決めたため、${isSkipPlanned ? "録らない予定です。" : "録らなかった放送回です。"}`
+              : `番組表の番組名「${airing.title}」が番組「${airing.showName}」の名前で始まらないため、${isSkipPlanned ? "録らない予定です。録音を始める時刻に、もう 1 度番組表で確かめます。" : "録らなかった放送回です。"}`}
+            録音するには「録る」を押してください。
           </Text>
           <Button onClick={() => retry(skippedJob)} loading={busy === "retry"} style={{ alignSelf: "flex-start" }}>
             録る
@@ -407,22 +407,22 @@ function AiringDetail({
         <>
           {airing.notAvailable && !expiredLive && (
             <Text size="sm" c="dimmed">
-              タイムフリーの対象外なので、放送中にライブで録る（放送の時刻に rajikura が動いている必要がある）。
+              タイムフリーの対象外のため、放送中にライブで録音します。放送の時刻に rajikura が動いている必要があります。
             </Text>
           )}
           {airing.timeFree30Excluded && !expiredExcluded && (
             <Text size="sm" c="dimmed">
-              タイムフリー30 の対象外なので、放送日から 7 日を過ぎると録れない。
+              タイムフリー30 の対象外のため、放送日から 7 日を過ぎると録音できません。
             </Text>
           )}
           {expiredExcluded && (
             <Text size="sm" c="dimmed">
-              タイムフリー30 の対象外で、録音期限（放送日から 7 日）を過ぎたので、この回はもう録れない。
+              タイムフリー30 の対象外で、録音期限（放送日から 7 日）を過ぎたため、この回は録音できません。
             </Text>
           )}
           {expiredLive && (
             <Text size="sm" c="dimmed">
-              タイムフリーの対象外で、録音期限（放送の終了の 5 分後）を過ぎたので、この回はもう録れない。
+              タイムフリーの対象外で、録音期限（放送の終了の 5 分後）を過ぎたため、この回は録音できません。
             </Text>
           )}
           {selection?.error && (
@@ -452,7 +452,7 @@ function AiringDetail({
           )}
           {onMoreSelect && selection && selection.rows.length === 1 && (
             <Button variant="default" size="xs" onClick={onMoreSelect} style={{ alignSelf: "flex-start" }}>
-              ほかの回も選ぶ
+              ほかの回も選択
             </Button>
           )}
           <Group>
@@ -470,8 +470,8 @@ function AiringDetail({
               label="パートを 1 つのファイルにつなぐ"
               description={
                 dest.kind === "existing"
-                  ? `オンなら、番組「${dest.show.name}」の分割番組の設定を「つなぐ」に変える。オフなら、パートごとに -1・-2 のファイルにする`
-                  : "オフなら、パートごとに -1・-2 のファイルにする"
+                  ? `オンにすると、番組「${dest.show.name}」の分割番組の設定が「つなぐ」に変わります。オフの場合は、パートごとに -1・-2 のファイルになります。`
+                  : "オフの場合は、パートごとに -1・-2 のファイルになります。"
               }
               checked={join}
               onChange={(e) => setJoin(e.currentTarget.checked)}
@@ -485,20 +485,20 @@ function AiringDetail({
             style={{ alignSelf: "flex-start" }}
           >
             <span aria-hidden>{settingsOpen ? "▾" : "▸"}&nbsp;</span>
-            設定を変えて予約
+            詳細設定
           </Button>
           {settingsOpen &&
             (shows === null ? (
               <Loader />
             ) : (
-              <Stack gap="xs" aria-label="設定を変えて予約">
+              <Stack gap="xs" aria-label="詳細設定">
                 {notice && (
                   <Alert color="yellow" role="status">
                     {notice}
                   </Alert>
                 )}
                 <Select
-                  label="どの番組に足すか"
+                  label="追加先の番組"
                   data={[
                     ...shows.map((s) => ({ value: s.name, label: s.name })),
                     { value: NEW_SHOW, label: "新しい番組を作る" },
@@ -517,11 +517,11 @@ function AiringDetail({
                 ) : (
                   <>
                     <TextInput
-                      label="番組の名前（保存先のフォルダ名になる）"
+                      label="番組の名前（保存先のフォルダ名になります）"
                       description={
                         targets.length >= 2
-                          ? "選んだ放送回の番組名の共通の頭。直してよい"
-                          : "番組表の番組名から末尾の印を落としたもの。直してよい"
+                          ? "選んだ放送回の番組名に共通する先頭部分です。変更できます。"
+                          : "番組表の番組名から、末尾の印を除いた名前です。変更できます。"
                       }
                       value={newName}
                       onChange={(e) => setNameEdit(e.currentTarget.value)}
@@ -537,7 +537,7 @@ function AiringDetail({
 }
 
 /** 番組の分割番組の設定の表示。 */
-const splitLabel = { none: "分割番組でない", join: "分割番組・つなぐ", separate: "分割番組・つながない" } as const;
+const splitLabel = { none: "分割番組でない", join: "分割番組・つなぐ", separate: "分割番組・パートごと" } as const;
 
 /** 既存の番組を選んだときに、その番組の分割番組の設定と予約を表示する（変えない）。 */
 function ExistingShowInfo({ show, stations }: { show: Show; stations: { id: string; name: string }[] }) {
@@ -547,18 +547,18 @@ function ExistingShowInfo({ show, stations }: { show: Show; stations: { id: stri
         分割番組の設定: {splitLabel[show.split] ?? show.split}
       </Text>
       <Text size="sm" c="dimmed">
-        予約: {show.weekly.length === 0 ? "無い" : weeklySummaries(show.weekly, stations).join("、")}
+        毎週の予約: {show.weekly.length === 0 ? "なし" : weeklySummaries(show.weekly, stations).join("、")}
       </Text>
       {!show.enabled && (
         <Alert color="yellow" role="status">
-          この番組は無効なので、足しても録音されない（番組を有効にすると録音される）。
+          この番組は無効のため、放送回を追加しても録音されません。有効にすると録音されます。
         </Alert>
       )}
     </Stack>
   );
 }
 
-/** 録音予定の放送回の操作。1 回の予約で当たっていれば「この回の録音をやめる」、毎週の予約で当たっていれば「番組の設定を開く」。 */
+/** 録音予定の放送回の操作。1 回の予約の対象になっていれば「この回の予約を削除」、毎週の予約の対象になっていれば「番組の設定を開く」。 */
 function PlannedActions({
   airing,
   match,
@@ -570,7 +570,7 @@ function PlannedActions({
   match: Match;
   busy: boolean;
   onStop: (o: Once) => void;
-  /** 当たっている番組が分からないときは undefined（「番組の設定を開く」を出さない）。 */
+  /** 対象になっている番組が分からないときは undefined（「番組の設定を開く」を出さない）。 */
   onOpenShow?: () => void;
 }) {
   if (match.status === "loading") return <Loader size="sm" />;
@@ -593,7 +593,7 @@ function PlannedActions({
     return (
       <Group>
         <Button color="red" variant="light" onClick={() => onStop(o)} loading={busy}>
-          この回の録音をやめる
+          この回の予約を削除
         </Button>
       </Group>
     );
@@ -604,7 +604,7 @@ function PlannedActions({
         番組の設定を開く
       </Button>
       <Text size="sm" c="dimmed">
-        番組「{airing.showName}」の予約で録音する回。
+        番組「{airing.showName}」の予約で録音されます。
       </Text>
     </Stack>
   );

@@ -345,9 +345,9 @@ describe("番組表の全国の検索", () => {
       renderShell();
       await user.click(await within(await screen.findByLabelText("検索結果")).findByRole("button", { name: /ネットの番組/ }));
       const dialog = await screen.findByRole("dialog");
-      await user.click(await within(dialog).findByRole("button", { name: "設定を変えて予約" }));
-      const settings = await within(dialog).findByLabelText("設定を変えて予約");
-      await user.click(within(settings).getByRole("combobox", { name: "どの番組に足すか" }));
+      await user.click(await within(dialog).findByRole("button", { name: "詳細設定" }));
+      const settings = await within(dialog).findByLabelText("詳細設定");
+      await user.click(within(settings).getByRole("combobox", { name: "追加先の番組" }));
       await user.click(await screen.findByRole("option", { name: "朝の番組", hidden: true }));
       expect(await within(dialog).findByRole("checkbox", { name: join })).toBeInTheDocument();
       expect(calls).toContain(mbsGuide);
@@ -370,9 +370,9 @@ describe("番組表の全国の検索", () => {
       renderShell();
       await user.click(await within(await screen.findByLabelText("検索結果")).findByRole("button", { name: /ネットの番組/ }));
       const dialog = await screen.findByRole("dialog");
-      await user.click(await within(dialog).findByRole("button", { name: "設定を変えて予約" }));
-      const settings = await within(dialog).findByLabelText("設定を変えて予約");
-      await user.click(within(settings).getByRole("combobox", { name: "どの番組に足すか" }));
+      await user.click(await within(dialog).findByRole("button", { name: "詳細設定" }));
+      const settings = await within(dialog).findByLabelText("詳細設定");
+      await user.click(within(settings).getByRole("combobox", { name: "追加先の番組" }));
       await user.click(await screen.findByRole("option", { name: "朝の番組", hidden: true }));
       expect(await within(dialog).findByRole("checkbox", { name: join })).toBeInTheDocument();
       expect(calls).not.toContain(`GET /api/guide?day=${today}`);

@@ -778,7 +778,7 @@ describe("GuidePage の詳細の出し方", () => {
     const dialog = await openDetail(user, /番組N/);
     expect(within(dialog).getByText("ライブで録る")).toBeInTheDocument();
     expect(dialog).not.toHaveTextContent("録音できない");
-    expect(within(dialog).getByText(/放送中にライブで録る/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/放送中にライブで録音します/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "この回を録音" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "毎週録音" })).toBeInTheDocument();
   });
@@ -790,8 +790,8 @@ describe("GuidePage の詳細の出し方", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /番組N/);
-    expect(within(dialog).getByText(/録音期限（放送の終了の 5 分後）を過ぎたので/)).toBeInTheDocument();
-    expect(dialog).not.toHaveTextContent("放送中にライブで録る");
+    expect(within(dialog).getByText(/録音期限（放送の終了の 5 分後）を過ぎたため/)).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent("放送中にライブで録音します");
     expect(within(dialog).queryByRole("button", { name: "この回を録音" })).toBeNull();
     expect(within(dialog).getByRole("button", { name: "毎週録音" })).toBeInTheDocument();
   });
@@ -803,7 +803,7 @@ describe("GuidePage の詳細の出し方", () => {
     renderPage();
     const dialog = await openDetail(user, /番組T/);
     expect(within(dialog).getByText("タイムフリー30 の対象外")).toBeInTheDocument();
-    expect(within(dialog).getByText(/放送日から 7 日を過ぎると録れない/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/放送日から 7 日を過ぎると録音できません/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "この回を録音" })).toBeInTheDocument();
   });
 });
@@ -862,7 +862,7 @@ describe("GuidePage の「この回を録音」", () => {
     const dialog = await openDetail(user, /^朝の番組/);
     await press(user, dialog, "この回を録音");
 
-    expect(await band()).toHaveTextContent("この回を録音します。番組「朝の番組」に足しました");
+    expect(await band()).toHaveTextContent("この回を録音します。番組「朝の番組」に追加しました");
     expect(calls.find((c) => c.key === onces("朝の番組"))?.body).toEqual({
       airings: [{ station: "TBS", start: morning.start }],
     });
@@ -978,13 +978,13 @@ describe("GuidePage の「この回を録音」", () => {
     renderPage();
     const dialog = await openDetail(user, /無効な番組/);
     await press(user, dialog, "この回を録音");
-    const settings = await within(dialog).findByLabelText("設定を変えて予約");
-    expect(within(settings).getByText(/番組「無効な番組」は無効なので、すぐには録音しなかった/)).toBeInTheDocument();
-    expect(within(settings).getByRole("combobox", { name: "どの番組に足すか" })).toHaveValue("無効な番組");
+    const settings = await within(dialog).findByLabelText("詳細設定");
+    expect(within(settings).getByText(/番組「無効な番組」は無効です/)).toBeInTheDocument();
+    expect(within(settings).getByRole("combobox", { name: "追加先の番組" })).toHaveValue("無効な番組");
     expect(calls.some((c) => c.key.startsWith("POST "))).toBe(false);
     // 知らせを見たうえでもう一度押せば、無効な番組に足す
     await press(user, dialog, "この回を録音");
-    expect(await band()).toHaveTextContent("番組「無効な番組」に足しました");
+    expect(await band()).toHaveTextContent("番組「無効な番組」に追加しました");
   });
 
   it("無効な番組の知らせは、足す先を選び直したら消える", async () => {
@@ -993,11 +993,11 @@ describe("GuidePage の「この回を録音」", () => {
     renderPage();
     const dialog = await openDetail(user, /無効な番組/);
     await press(user, dialog, "この回を録音");
-    const settings = await within(dialog).findByLabelText("設定を変えて予約");
-    expect(within(settings).getByText(/すぐには録音しなかった/)).toBeInTheDocument();
-    await user.click(within(settings).getByRole("combobox", { name: "どの番組に足すか" }));
+    const settings = await within(dialog).findByLabelText("詳細設定");
+    expect(within(settings).getByText(/このまま追加しても/)).toBeInTheDocument();
+    await user.click(within(settings).getByRole("combobox", { name: "追加先の番組" }));
     await user.click(await screen.findByRole("option", { name: "朝の番組", hidden: true }));
-    expect(within(settings).queryByText(/すぐには録音しなかった/)).toBeNull();
+    expect(within(settings).queryByText(/このまま追加しても/)).toBeNull();
   });
 
   it("番組の名前は NFKC で揃えて比べる（全角の名前の番組にも足す）", async () => {
@@ -1012,12 +1012,12 @@ describe("GuidePage の「この回を録音」", () => {
     renderPage();
     const dialog = await openDetail(user, /ABC/);
     await press(user, dialog, "この回を録音");
-    expect(await band()).toHaveTextContent("番組「ＡＢＣ」に足しました");
+    expect(await band()).toHaveTextContent("番組「ＡＢＣ」に追加しました");
     expect(calls.some((c) => c.key === "POST /api/shows")).toBe(false);
   });
 });
 
-describe("GuidePage の「設定を変えて予約」", () => {
+describe("GuidePage の「詳細設定」", () => {
   it("選択肢は既存の番組（各 1 回）と「新しい番組を作る」で、初めは選んだ放送回の番組名から決まる名前の足す先の番組。新しく作るときだけ名前が出る", async () => {
     const calls = mockApi({
       ...dayRoute,
@@ -1027,9 +1027,9 @@ describe("GuidePage の「設定を変えて予約」", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /ふらっと\(1\)/);
-    await press(user, dialog, "設定を変えて予約");
-    const settings = await within(dialog).findByLabelText("設定を変えて予約");
-    const select = within(settings).getByRole("combobox", { name: "どの番組に足すか" });
+    await press(user, dialog, "詳細設定");
+    const settings = await within(dialog).findByLabelText("詳細設定");
+    const select = within(settings).getByRole("combobox", { name: "追加先の番組" });
     expect(select).toHaveValue("新しい番組を作る");
     expect(within(settings).getByRole("textbox", { name: /番組の名前/ })).toHaveValue("パンサー向井のふらっと");
     // 「パートを 1 つのファイルにつなぐ」は折りたたみの外に出し、パートをまとめるかのチェックは無い
@@ -1048,16 +1048,16 @@ describe("GuidePage の「設定を変えて予約」", () => {
     // 既存の番組を選んだら、名前の入力は出さず、その番組の設定と予約を表示する
     expect(within(settings).queryByRole("textbox", { name: /番組の名前/ })).toBeNull();
     expect(within(settings).getByText("分割番組の設定: 分割番組でない")).toBeInTheDocument();
-    expect(within(settings).getByText(/予約: TBSラジオ 月 07:00/)).toBeInTheDocument();
+    expect(within(settings).getByText(/毎週の予約: TBSラジオ 月 07:00/)).toBeInTheDocument();
     // 分割番組でない既存の番組に 2 つ足すので、つなぐかを出す（足す先の番組に合わせて文を変える）
     expect(within(dialog).getByRole("checkbox", { name: "パートを 1 つのファイルにつなぐ" })).toBeChecked();
-    expect(within(dialog).getByText(/番組「朝の番組」の分割番組の設定を「つなぐ」に変える/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/番組「朝の番組」の分割番組の設定が「つなぐ」に変わります/)).toBeInTheDocument();
 
     // 詳細のチェックで 2 つ目を外すと、この放送回だけを足す（1 つになるので、つなぐかは出さない）
     await user.click(within(within(dialog).getByRole("group", { name: "選んだ放送回" })).getByRole("checkbox", { name: /ふらっと\(2\)/ }));
     expect(within(dialog).queryByRole("checkbox", { name: "パートを 1 つのファイルにつなぐ" })).toBeNull();
     await press(user, dialog, "この回を録音");
-    expect(await band()).toHaveTextContent("この回を録音します。番組「朝の番組」に足しました");
+    expect(await band()).toHaveTextContent("この回を録音します。番組「朝の番組」に追加しました");
     expect(calls.find((c) => c.key === onces("朝の番組"))?.body).toEqual({
       airings: [{ station: "TBS", start: flat1.start }],
     });
@@ -1073,8 +1073,8 @@ describe("GuidePage の「設定を変えて予約」", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /ふらっと\(1\)/);
-    await press(user, dialog, "設定を変えて予約");
-    const settings = await within(dialog).findByLabelText("設定を変えて予約");
+    await press(user, dialog, "詳細設定");
+    const settings = await within(dialog).findByLabelText("詳細設定");
     const name = within(settings).getByRole("textbox", { name: /番組の名前/ });
     await user.clear(name);
     await user.type(name, "ふらっと");
@@ -1111,14 +1111,14 @@ describe("GuidePage の「設定を変えて予約」", () => {
 describe("GuidePage の 409 と失敗", () => {
   it("409 の文の時刻は、その放送回の放送日の時刻で出す", () => {
     const late = new OnceConflict("断った", "already", "深夜の番組", { station: "LFR", start: "2026-10-16T01:00:00+09:00" });
-    expect(conflictMessage(late)).toBe("この番組「深夜の番組」ですでに録音予定（25:00 LFR）");
+    expect(conflictMessage(late)).toBe("この放送回はすでに番組「深夜の番組」で録音予定になっているため、追加できませんでした（25:00 LFR）。");
     const day = new OnceConflict("断った", "other_show", "別の番組", { station: "TBS", start: "2026-10-16T08:30:00+09:00" });
-    expect(conflictMessage(day)).toBe("ほかの番組「別の番組」がすでにこの放送回を当てている（08:30 TBS）");
+    expect(conflictMessage(day)).toBe("この放送回はすでにほかの番組「別の番組」の対象になっているため、追加できませんでした（08:30 TBS）。");
   });
 
   it.each([
-    [{ reason: "other_show", showName: "別の番組" }, /ほかの番組「別の番組」がすでに/],
-    [{ reason: "already", showName: "朝の番組" }, /この番組「朝の番組」ですでに録音予定/],
+    [{ reason: "other_show", showName: "別の番組" }, /この放送回はすでにほかの番組「別の番組」の対象/],
+    [{ reason: "already", showName: "朝の番組" }, /この放送回はすでに番組「朝の番組」で録音予定になっている/],
   ])("409 の理由を出す %j", async (extra, want) => {
     mockApi({
       ...dayRoute,
@@ -1177,7 +1177,7 @@ describe("GuidePage の 409 と失敗", () => {
     );
     const dialog = await reserveNew();
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "番組「番組D」は作ったが、1 回の予約を足せたか分からない。番組の画面で確かめてほしい",
+      "番組「番組D」は作成済みですが、1 回の予約を追加できたか分かりません。番組の画面で確かめてください。",
     );
     expect(calls.some((c) => c.key.startsWith("DELETE "))).toBe(false);
   });
@@ -1185,7 +1185,7 @@ describe("GuidePage の 409 と失敗", () => {
   it("5xx も結果が分からないので、消さない", async () => {
     const calls = mockApi(newShowRoutes(() => ({ status: 500, body: { error: "内部エラー" } })));
     const dialog = await reserveNew();
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("足せたか分からない");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("追加できたか分かりません");
     expect(calls.some((c) => c.key.startsWith("DELETE "))).toBe(false);
   });
 
@@ -1199,7 +1199,7 @@ describe("GuidePage の 409 と失敗", () => {
     const dialog = await reserveNew();
     const alert = await within(dialog).findByRole("alert");
     expect(alert).toHaveTextContent("番組表にその放送回が無い");
-    expect(alert).toHaveTextContent("作った番組「番組D」を消せなかった");
+    expect(alert).toHaveTextContent("作った番組「番組D」を削除できませんでした");
   });
 });
 
@@ -1266,7 +1266,7 @@ describe("GuidePage の「毎週録音」", () => {
     const dialog = await openDetail(user, /ふらっと\(1\)/);
     await press(user, dialog, "毎週録音");
     expect(await band()).toHaveTextContent(
-      "毎週（2 パート）録音します。番組「パンサー向井のふらっと」に足しました（パートを 1 つのファイルにつなぐ設定にしました）",
+      "毎週（2 パート）録音します。番組「パンサー向井のふらっと」に追加しました（パートを 1 つのファイルにつなぐ設定にしました）",
     );
     const puts = calls.filter((c) => c.key === showKey("PUT", flatExisting.name));
     expect(puts).toHaveLength(1);
@@ -1294,7 +1294,7 @@ describe("GuidePage の「毎週録音」", () => {
     renderPage();
     const dialog = await openDetail(user, /ふらっと\(1\)/);
     await press(user, dialog, "毎週録音");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("同じ「毎週」がもうある");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("すでに同じ毎週の予約がある");
     expect(calls.some((c) => c.key.startsWith("PUT "))).toBe(false);
   });
 
@@ -1308,13 +1308,13 @@ describe("GuidePage の「毎週録音」", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /ふらっと\(2\)/);
-    await press(user, dialog, "設定を変えて予約");
-    const settings = await within(dialog).findByLabelText("設定を変えて予約");
-    await user.click(within(settings).getByRole("combobox", { name: "どの番組に足すか" }));
+    await press(user, dialog, "詳細設定");
+    const settings = await within(dialog).findByLabelText("詳細設定");
+    await user.click(within(settings).getByRole("combobox", { name: "追加先の番組" }));
     await user.click(await screen.findByRole("option", { name: "朝の番組", hidden: true }));
     await user.click(within(within(dialog).getByRole("group", { name: "選んだ放送回" })).getByRole("checkbox", { name: /ふらっと\(1\)/ }));
     await press(user, dialog, "毎週録音");
-    expect(await band()).toHaveTextContent("毎週録音します。番組「朝の番組」に足しました");
+    expect(await band()).toHaveTextContent("毎週録音します。番組「朝の番組」に追加しました");
     const put = calls.find((c) => c.key === showKey("PUT", "朝の番組"))?.body as Show;
     expect(put.weekly).toEqual([existingShow.weekly[0], { station: "TBS", weekday, start: "09:00", from: today }]);
   });
@@ -1330,13 +1330,13 @@ describe("GuidePage の「毎週録音」", () => {
     renderPage();
     const dialog = await openDetail(user, /^朝の番組/);
     await press(user, dialog, "毎週録音");
-    expect(await band()).toHaveTextContent("毎週録音します。番組「朝の番組」に足しました");
+    expect(await band()).toHaveTextContent("毎週録音します。番組「朝の番組」に追加しました");
     const put = calls.find((c) => c.key === showKey("PUT", "朝の番組"))?.body as Show;
     expect(put.name).toBe("朝の番組");
     expect(put.weekly).toEqual([existingShow.weekly[0], { station: "TBS", weekday, start: "14:00", from: today }]);
   });
 
-  it("同じ「毎週」がもうある番組には足さない", async () => {
+  it("すでに同じ毎週の予約がある番組には足さない", async () => {
     const dup: Show = { ...existingShow, weekly: [{ station: "TBS", weekday, start: "14:00" }] };
     const calls = mockApi({
       ...dayRoute,
@@ -1347,7 +1347,7 @@ describe("GuidePage の「毎週録音」", () => {
     renderPage();
     const dialog = await openDetail(user, /^朝の番組/);
     await press(user, dialog, "毎週録音");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("同じ「毎週」がもうある");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("すでに同じ毎週の予約がある");
     expect(calls.some((c) => c.key.startsWith("PUT "))).toBe(false);
   });
 
@@ -1362,7 +1362,7 @@ describe("GuidePage の「毎週録音」", () => {
     renderPage();
     const dialog = await openDetail(user, /^朝の番組/);
     await press(user, dialog, "毎週録音");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("同じ「毎週」がもうある");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("すでに同じ毎週の予約がある");
     expect(calls.some((c) => c.key.startsWith("PUT "))).toBe(false);
   });
 
@@ -1378,7 +1378,7 @@ describe("GuidePage の「毎週録音」", () => {
     renderPage();
     const dialog = await openDetail(user, /^朝の番組/);
     await press(user, dialog, "毎週録音");
-    expect(await band()).toHaveTextContent("毎週録音します。番組「朝の番組」に足しました");
+    expect(await band()).toHaveTextContent("毎週録音します。番組「朝の番組」に追加しました");
     const put = calls.find((c) => c.key === showKey("PUT", "朝の番組"))?.body as Show;
     expect(put.weekly).toEqual([...later.weekly, { station: "TBS", weekday, start: "14:00", from: today }]);
   });
@@ -1395,7 +1395,7 @@ describe("GuidePage の「毎週録音」", () => {
     renderPage();
     const dialog = await openDetail(user, /^朝の番組/);
     await press(user, dialog, "毎週録音");
-    expect(await band()).toHaveTextContent("毎週録音します。番組「朝の番組」に足しました");
+    expect(await band()).toHaveTextContent("毎週録音します。番組「朝の番組」に追加しました");
     const put = calls.find((c) => c.key === showKey("PUT", "朝の番組"))?.body as Show;
     expect(put.weekly).toEqual([...ending.weekly, { station: "TBS", weekday, start: "14:00", from: today }]);
   });
@@ -1425,8 +1425,8 @@ describe("GuidePage の「毎週録音」", () => {
     renderPage();
     const dialog = await openDetail(user, /無効な番組/);
     await press(user, dialog, "毎週録音");
-    const settings = await within(dialog).findByLabelText("設定を変えて予約");
-    expect(within(settings).getByText(/無効なので、すぐには録音しなかった/)).toBeInTheDocument();
+    const settings = await within(dialog).findByLabelText("詳細設定");
+    expect(within(settings).getByText(/は無効です。このまま追加しても/)).toBeInTheDocument();
     expect(calls.some((c) => c.key.startsWith("PUT ") || c.key.startsWith("POST "))).toBe(false);
   });
 });
@@ -1462,7 +1462,7 @@ describe("GuidePage の帯と取り消し", () => {
     expect(await screen.findByRole("button", { name: /番組D.*録音予定/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    expect(await band()).toHaveTextContent("取り消しました（番組「番組D」を消しました）");
+    expect(await band()).toHaveTextContent("取り消しました（番組「番組D」を削除しました）");
     expect(calls.map((c) => c.key)).toContain(showKey("DELETE", "番組D"));
     // 今の操作で作ったものだけを消す（1 回の予約を個別には消さない、ほかの番組に触らない）
     expect(calls.filter((c) => c.key.startsWith("DELETE "))).toHaveLength(1);
@@ -1512,7 +1512,7 @@ describe("GuidePage の帯と取り消し", () => {
     await band();
     expect(current.weekly).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    expect(await band()).toHaveTextContent("取り消しました（番組「朝の番組」から「毎週」を外しました）");
+    expect(await band()).toHaveTextContent("取り消しました（番組「朝の番組」から毎週の予約を削除しました）");
     const puts = calls.filter((c) => c.key === showKey("PUT", "朝の番組"));
     expect(puts).toHaveLength(2);
     expect(puts[1].body).toEqual({
@@ -1543,7 +1543,7 @@ describe("GuidePage の帯と取り消し", () => {
     await press(user, dialog, "この回を録音");
     await band();
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    expect(await screen.findByText(/番組「番組D」がその後に変わったので、取り消さなかった/)).toBeInTheDocument();
+    expect(await screen.findByText(/番組「番組D」がその後に変更されたため、取り消せませんでした/)).toBeInTheDocument();
     expect(calls.some((c) => c.key.startsWith("DELETE "))).toBe(false);
   });
 
@@ -1575,7 +1575,7 @@ describe("GuidePage の帯と取り消し", () => {
     await press(user, dialog, "毎週録音");
     await band();
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    expect(await band()).toHaveTextContent("取り消しました（番組「パンサー向井のふらっと」を消しました）");
+    expect(await band()).toHaveTextContent("取り消しました（番組「パンサー向井のふらっと」を削除しました）");
     expect(calls.map((c) => c.key)).toContain(showKey("DELETE", "パンサー向井のふらっと"));
   });
 
@@ -1625,18 +1625,18 @@ describe("GuidePage の帯と取り消し", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /ふらっと\(1\)/);
-    await press(user, dialog, "設定を変えて予約");
-    const settings = await within(dialog).findByLabelText("設定を変えて予約");
-    await user.click(within(settings).getByRole("combobox", { name: "どの番組に足すか" }));
+    await press(user, dialog, "詳細設定");
+    const settings = await within(dialog).findByLabelText("詳細設定");
+    await user.click(within(settings).getByRole("combobox", { name: "追加先の番組" }));
     await user.click(await screen.findByRole("option", { name: "朝の番組", hidden: true }));
     // つながない（分割番組の設定を変えない）
     await user.click(within(dialog).getByRole("checkbox", { name: "パートを 1 つのファイルにつなぐ" }));
     await press(user, dialog, "この回を録音");
     await band();
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    expect(await screen.findByText(/1 回の予約を 1 件外せなかった/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 回の予約を 1 件削除できませんでした/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    expect(await band()).toHaveTextContent("取り消しました（番組「朝の番組」からこの回（2 パート）の録音を外しました）");
+    expect(await band()).toHaveTextContent("取り消しました（番組「朝の番組」からこの回（2 パート）の予約を削除しました）");
     const deletes = calls.filter((c) => c.key.startsWith("DELETE ")).map((c) => c.key.split("/").pop());
     // 10 は 1 回だけ消し、11 は 2 回目で消えた
     expect(deletes).toEqual(["10", "11", "11"]);
@@ -1695,7 +1695,7 @@ describe("GuidePage の帯と取り消し", () => {
     await new Promise((r) => setTimeout(r, 50));
     const now = await band();
     expect(now).toHaveTextContent("番組「番組D」を新しく作りました");
-    expect(now).not.toHaveTextContent("外せなかった");
+    expect(now).not.toHaveTextContent("削除できませんでした");
     expect(within(now).getByRole("button", { name: "取り消す" })).not.toHaveAttribute("data-loading");
   });
 
@@ -1718,7 +1718,7 @@ describe("GuidePage の帯と取り消し", () => {
     // 別の画面で変えられた
     current = { ...current, split: "join" };
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    expect(await screen.findByText(/その後に変わったので、取り消さなかった/)).toBeInTheDocument();
+    expect(await screen.findByText(/その後に変更されたため、取り消せませんでした/)).toBeInTheDocument();
     expect(calls.filter((c) => c.key === showKey("PUT", "朝の番組"))).toHaveLength(1);
   });
 
@@ -1756,7 +1756,7 @@ describe("GuidePage の帯と取り消し", () => {
 });
 
 describe("GuidePage の録音予定の放送回", () => {
-  it("1 回の予約で当たっている回は「この回の録音をやめる」で 1 回の予約を消し、取り消すと足し直す", async () => {
+  it("1 回の予約で当たっている回は「この回の予約を削除」で 1 回の予約を消し、取り消すと足し直す", async () => {
     const calls = mockApi({
       ...dayRoute,
       [showKey("GET", "番組Rの番組")]: () => ({
@@ -1771,8 +1771,8 @@ describe("GuidePage の録音予定の放送回", () => {
     const dialog = await openDetail(user, /番組R/);
     expect(within(dialog).queryByRole("button", { name: "この回を録音" })).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "番組の設定を開く" })).toBeNull();
-    await press(user, dialog, "この回の録音をやめる");
-    expect(await band()).toHaveTextContent("この回の録音をやめました（番組「番組Rの番組」）");
+    await press(user, dialog, "この回の予約を削除");
+    expect(await band()).toHaveTextContent("この回の予約を削除しました（番組「番組Rの番組」）");
     expect(calls.map((c) => c.key)).toContain(`DELETE /api/shows/${enc("番組Rの番組")}/onces/5`);
 
     await user.click(screen.getByRole("button", { name: "取り消す" }));
@@ -1782,7 +1782,7 @@ describe("GuidePage の録音予定の放送回", () => {
     });
   });
 
-  it("「この回の録音をやめる」に失敗したら、詳細に理由を出す", async () => {
+  it("「この回の予約を削除」に失敗したら、詳細に理由を出す", async () => {
     mockApi({
       ...dayRoute,
       [showKey("GET", "番組Rの番組")]: () => ({ status: 200, body: { ...existingShow, name: "番組Rの番組", onces: [created(5, plannedA)] } }),
@@ -1791,7 +1791,7 @@ describe("GuidePage の録音予定の放送回", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /番組R/);
-    await press(user, dialog, "この回の録音をやめる");
+    await press(user, dialog, "この回の予約を削除");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("1 回の予約を削除できませんでした。内部エラー");
     expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
   });
@@ -1809,10 +1809,10 @@ describe("GuidePage の録音予定の放送回", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /番組R/);
-    await press(user, dialog, "この回の録音をやめる");
+    await press(user, dialog, "この回の予約を削除");
     await band();
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    expect(await screen.findByText(/ほかの番組「別の番組」がすでにこの放送回を当てている/)).toBeInTheDocument();
+    expect(await screen.findByText(/この放送回はすでにほかの番組「別の番組」の対象になっているため、追加できませんでした/)).toBeInTheDocument();
   });
 
   it("当たっている番組を読めなければ、理由と「番組の設定を開く」を出す", async () => {
@@ -1838,7 +1838,7 @@ describe("GuidePage の録音予定の放送回", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /名無し/);
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("当たっている番組が分からない");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("この放送回の対象になっている番組が分かりませんでした。");
     expect(within(dialog).queryByRole("button", { name: "この回を録音" })).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "毎週録音" })).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "番組の設定を開く" })).toBeNull();
@@ -1855,7 +1855,7 @@ describe("GuidePage の録音予定の放送回", () => {
     const dialog = await openDetail(user, /番組R/);
     await press(user, dialog, "番組の設定を開く");
     expect(opened).toHaveBeenCalledWith("番組Rの番組");
-    expect(within(dialog).queryByRole("button", { name: "この回の録音をやめる" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "この回の予約を削除" })).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "毎週録音" })).toBeNull();
   });
 });
@@ -2147,7 +2147,7 @@ describe("GuidePage の録らなかったの放送回", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /特番/);
-    expect(within(dialog).getByText(/番組表の番組名「特番」が番組「朝の番組」の名前で始まらないので、録らなかった/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/番組表の番組名「特番」が番組「朝の番組」の名前で始まらないため、録らなかった放送回です/)).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "この回を録音" })).toBeNull();
     await press(user, dialog, "録る");
     expect(await band()).toHaveTextContent("この回を録音します。番組「朝の番組」の録らなかった回を再試行にしました");
@@ -2189,7 +2189,7 @@ describe("GuidePage の録らない予定の放送回", () => {
     renderPage();
     const dialog = await openDetail(user, /特番/);
     expect(within(dialog).getByText("録らない予定")).toBeInTheDocument();
-    expect(within(dialog).getByText(/番組表の番組名「特番」が番組「朝の番組」の名前で始まらないので、録らない予定にした/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/番組表の番組名「特番」が番組「朝の番組」の名前で始まらないため、録らない予定です/)).toBeInTheDocument();
     await press(user, dialog, "録る");
     expect(await band()).toHaveTextContent("この回を録音します。番組「朝の番組」の録らない予定の回を録音予定に戻しました");
     expect(calls.map((c) => c.key)).toContain("POST /api/jobs/43/record");
@@ -2200,7 +2200,7 @@ describe("GuidePage の録らない予定の放送回", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /特番/);
-    expect(within(dialog).getByText(/人が録らないと決めたので、録らない予定にした/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/人が録らないと決めたため、録らない予定です/)).toBeInTheDocument();
   });
 
   it("ジョブが無ければ、予約なしと同じく「この回を録音」を出す", async () => {
@@ -2239,7 +2239,7 @@ describe("GuidePage の「録らない」", () => {
     renderPage();
     const dialog = await openDetail(user, /朝の番組/);
     await press(user, dialog, "録らない");
-    expect(await band()).toHaveTextContent("この回は録音しません。番組「朝の番組」の録音予定の回を録らないにしました");
+    expect(await band()).toHaveTextContent("この回は録音しません。番組「朝の番組」の録音予定の回を、録らない予定にしました");
     expect(calls.map((c) => c.key)).toContain("POST /api/jobs/44/skip");
   });
 
