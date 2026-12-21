@@ -404,8 +404,8 @@ export function ShowsPage({
       <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title="番組を削除">
         <Stack>
           <Text>
-            番組「{deleting?.name}」と、その予約を削除しますか。保存済みのファイルとジョブは残りますが、まだ試していない録音予定の
-            ジョブは削除されます。
+            番組「{deleting?.name}」と、その予約を削除しますか。
+            {"保存済みのファイルとジョブは残りますが、まだ試していない録音予定のジョブは削除されます。"}
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setDeleting(null)}>
