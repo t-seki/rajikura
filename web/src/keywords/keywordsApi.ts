@@ -48,17 +48,17 @@ async function call<T>(method: string, path: string, what: string, body?: unknow
 }
 
 export async function listKeywords(): Promise<Keyword[]> {
-  return (await call<{ keywords?: Keyword[] }>("GET", "/api/keywords", "キーワードの一覧を読めませんでした。")).keywords ?? [];
+  return (await call<{ keywords?: Keyword[] }>("GET", "/api/keywords", "キーワードの一覧を読み込めませんでした。")).keywords ?? [];
 }
 
-export const createKeyword = (k: KeywordInput) => call<Keyword>("POST", "/api/keywords", "キーワードを作れませんでした。", k);
+export const createKeyword = (k: KeywordInput) => call<Keyword>("POST", "/api/keywords", "キーワードを作成できませんでした。", k);
 
 export const updateKeyword = (id: number, k: KeywordInput) => call<Keyword>("PUT", `/api/keywords/${id}`, "キーワードを保存できませんでした。", k);
 
-export const deleteKeyword = (id: number) => call<void>("DELETE", `/api/keywords/${id}`, "キーワードを消せませんでした。");
+export const deleteKeyword = (id: number) => call<void>("DELETE", `/api/keywords/${id}`, "キーワードを削除できませんでした。");
 
 export async function listKeywordAirings(id: number): Promise<KeywordAiring[]> {
-  return (await call<{ airings?: KeywordAiring[] }>("GET", `/api/keywords/${id}/airings`, "足した放送回を読めませんでした。")).airings ?? [];
+  return (await call<{ airings?: KeywordAiring[] }>("GET", `/api/keywords/${id}/airings`, "追加した放送回を読み込めませんでした。")).airings ?? [];
 }
 
 /** 今このキーワードを作ったら当たる、まだ始まっていない放送回。 */
@@ -66,7 +66,7 @@ export async function previewKeyword(words: string, exclude: string, stations: s
   const p = await call<Partial<KeywordPreview>>(
     "GET",
     `/api/keywords/preview?${new URLSearchParams({ words, exclude, stations: stations.join(",") })}`,
-    "当たる放送回を調べられませんでした。",
+    "対象になる放送回を調べられませんでした。",
   );
   return { airings: p.airings ?? [], truncated: p.truncated ?? false };
 }
@@ -93,7 +93,7 @@ export function outOfAreaLabels(ids: string[], stations: Station[] | null): stri
 
 /** 会員種別がエリアフリー・ダブルプランでないときに、自分のエリアの外の局を名指ししたキーワードに出す文。 */
 export const notAreaFreeMessage = (labels: string[]) =>
-  `エリアフリー・ダブルプランでないので、自分のエリアの外の局（${labels.join("・")}）には当てない。`;
+  `エリアフリー・ダブルプランでないため、自分のエリアの外の局（${labels.join("・")}）は対象になりません。`;
 
 export const stateLabels: Record<KeywordAiringState, string> = {
   planned: "録音予定",

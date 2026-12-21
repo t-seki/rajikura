@@ -15,11 +15,11 @@ import {
 // 入力が止まってから当たる放送回を調べるまでの間。
 const previewDelay = 400;
 
-/** 当たる放送回の件数つきの一覧。 */
+/** 対象になる放送回の件数つきの一覧。 */
 function Preview({ preview, error, loading, empty }: { preview: KeywordPreview | null; error: string | null; loading: boolean; empty: boolean }) {
-  if (empty) return <Text size="sm" c="dimmed">語を入れると、当たるまだ始まっていない放送回がここに出る。</Text>;
+  if (empty) return <Text size="sm" c="dimmed">語句を入力すると、対象になる、まだ始まっていない放送回がここに出ます。</Text>;
   return (
-    <Stack gap="xs" aria-label="当たる放送回">
+    <Stack gap="xs" aria-label="対象になる放送回">
       {error && (
         <Alert color="red" role="alert">
           {error}
@@ -29,11 +29,11 @@ function Preview({ preview, error, loading, empty }: { preview: KeywordPreview |
       {preview && (
         <>
           <Text size="sm" fw={500}>
-            当たるまだ始まっていない放送回: {preview.airings.length} 件
+            対象になる、まだ始まっていない放送回: {preview.airings.length} 件
           </Text>
           {preview.truncated && (
             <Alert color="yellow" role="status">
-              500 件を超えたので、語を絞ってください。
+              対象が 500 件を超えました。語句を絞ってください。
             </Alert>
           )}
           {preview.airings.length > 0 && (
@@ -107,7 +107,7 @@ export function KeywordForm({
         (e) => {
           if (my !== seq.current) return;
           setPreview(null);
-          setPreviewError(e instanceof Error ? e.message : "当たる放送回を調べられない");
+          setPreviewError(e instanceof Error ? e.message : "対象になる放送回を調べられませんでした。");
           setPreviewing(false);
         },
       );
@@ -128,7 +128,7 @@ export function KeywordForm({
     try {
       await onSubmit({ words: words.trim(), exclude: exclude.trim(), stations: picked, enabled });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "キーワードを保存できない");
+      setError(err instanceof Error ? err.message : "キーワードを保存できませんでした。");
     } finally {
       setBusy(false);
     }
@@ -143,21 +143,21 @@ export function KeywordForm({
           </Alert>
         )}
         <TextInput
-          label="語"
-          description="空白で区切った語が全部、番組名・出演者・説明のどれかに入っている放送回に当たる"
+          label="語句"
+          description="空白で区切った語句がすべて、番組名・出演者・説明のどれかに含まれる放送回が対象になります。"
           value={words}
           onChange={(e) => setWords(e.currentTarget.value)}
           required
         />
         <TextInput
-          label="除外する語"
-          description="どれか 1 つでも入っていれば外す（空白で区切る）"
+          label="除外する語句"
+          description="空白で区切った語句のどれか 1 つでも含まれる放送回は、対象から外します。"
           value={exclude}
           onChange={(e) => setExclude(e.currentTarget.value)}
         />
         <MultiSelect
           label="局"
-          description="空ならエリアの全局"
+          description="選ばない場合は、自分のエリアの全局が対象です。"
           data={stationData}
           value={picked}
           onChange={setPicked}
@@ -173,10 +173,10 @@ export function KeywordForm({
         <Preview preview={preview} error={previewError} loading={previewing} empty={words.trim() === ""} />
         <Group justify="flex-end">
           <Button variant="default" onClick={onCancel}>
-            やめる
+            キャンセル
           </Button>
           <Button type="submit" loading={busy} disabled={words.trim() === ""}>
-            {initial ? "保存" : "作る"}
+            {initial ? "保存" : "作成"}
           </Button>
         </Group>
       </Stack>
