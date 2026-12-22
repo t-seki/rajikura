@@ -269,7 +269,7 @@ function useSaver(onChanged: (view: SettingsView) => void, what: string) {
     try {
       const v = await patchSettings(patch, `${what}を保存できませんでした。`);
       onChanged(v);
-      notifySuccess(`${what}を保存しました`);
+      notifySuccess(`${what}を保存しました。`);
       return v;
     } catch (e) {
       setError(e instanceof ApiError ? e.message : `${what}を保存できませんでした。通信を確かめてください。`);
@@ -747,7 +747,7 @@ function BackupSection({ view, onChanged }: SectionProps) {
     setDownloadError(null);
     try {
       const name = await downloadBackup();
-      notifySuccess(`バックアップ（${name}）をダウンロードしました`);
+      notifySuccess(`バックアップ（${name}）をダウンロードしました。`);
     } catch (e) {
       setDownloadError(e instanceof ApiError ? e.message : "バックアップをダウンロードできませんでした。通信を確かめてください。");
     } finally {

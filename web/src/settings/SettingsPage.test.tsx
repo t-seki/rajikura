@@ -531,7 +531,7 @@ describe("SettingsPage", () => {
       membership: "double",
       radiko: { mail: "me@example.com", password: "pass" },
     });
-    expect(await screen.findByText("radiko の会員種別を保存しました")).toBeInTheDocument();
+    expect(await screen.findByText("radiko の会員種別を保存しました。")).toBeInTheDocument();
     expect(within(region).getByLabelText("radiko のパスワード")).toHaveValue("");
   });
 
@@ -601,7 +601,7 @@ describe("SettingsPage", () => {
     mockApi(base, () => ({ status: 200, body: { ...base, radiko_login: "unchecked" } }));
     renderPage();
     const region = await saveMembership();
-    expect(await screen.findByText("radiko の会員種別を保存しました")).toBeInTheDocument();
+    expect(await screen.findByText("radiko の会員種別を保存しました。")).toBeInTheDocument();
     const warning = await within(region).findByRole("status");
     expect(warning).toHaveTextContent("radiko に接続できず");
     expect(warning).toHaveTextContent("次に radiko の認証が必要になったとき");
@@ -621,7 +621,7 @@ describe("SettingsPage", () => {
     mockApi(base, () => ({ status: 200, body: { ...base, radiko_login: "ok" } }));
     renderPage();
     const region = await saveMembership();
-    expect(await screen.findByText("radiko の会員種別を保存しました")).toBeInTheDocument();
+    expect(await screen.findByText("radiko の会員種別を保存しました。")).toBeInTheDocument();
     expect(within(region).queryByRole("status")).toBeNull();
     expect(within(region).queryByRole("alert")).toBeNull();
   });
@@ -636,7 +636,7 @@ describe("SettingsPage", () => {
     await userEvent.click(within(screen.getByRole("region", { name: "保存先" })).getByRole("button", { name: "保存" }));
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ library: "/music" });
     expect(onChanged).toHaveBeenCalled();
-    expect(await screen.findByText("保存先を保存しました")).toBeInTheDocument();
+    expect(await screen.findByText("保存先を保存しました。")).toBeInTheDocument();
   });
 
   it("保存に失敗したら、400 の理由を画面に出す", async () => {
@@ -902,7 +902,7 @@ describe("SettingsPage のバックアップ", () => {
     const saved = captureDownloads();
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "ダウンロード" }));
-    expect(await screen.findByText("バックアップ（rajikura-20261018-120405.db）をダウンロードしました")).toBeInTheDocument();
+    expect(await screen.findByText("バックアップ（rajikura-20261018-120405.db）をダウンロードしました。")).toBeInTheDocument();
     expect(urls).toContain("/api/backup");
     expect(saved).toHaveLength(1);
     expect(saved[0].name).toBe("rajikura-20261018-120405.db");
@@ -960,7 +960,7 @@ describe("SettingsPage の自動のバックアップ", () => {
     await userEvent.click(within(region).getByRole("button", { name: "保存" }));
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ backup_dir: "/mnt/backups", backup_keep: 3 });
     expect(onChanged).toHaveBeenCalled();
-    expect(await screen.findByText("バックアップの設定を保存しました")).toBeInTheDocument();
+    expect(await screen.findByText("バックアップの設定を保存しました。")).toBeInTheDocument();
   });
 
   it("取る先を空にして保存すると、空の backup_dir を送る（自動では取らない）", async () => {
