@@ -569,7 +569,7 @@ describe("SettingsPage", () => {
     renderPage();
     const region = await screen.findByRole("region", { name: "radiko の会員種別" });
     await userEvent.click(within(region).getByRole("combobox", { name: "会員種別" }));
-    await userEvent.click(await screen.findByRole("option", { name: "エリアフリー（radiko プレミアム）", hidden: true }));
+    await userEvent.click(await screen.findByRole("option", { name: "エリアフリー", hidden: true }));
     await userEvent.click(within(region).getByRole("button", { name: "保存" }));
     expect(await within(region).findByRole("alert")).toHaveTextContent("radiko.password");
   });
@@ -578,7 +578,7 @@ describe("SettingsPage", () => {
   async function saveMembership() {
     const region = await screen.findByRole("region", { name: "radiko の会員種別" });
     await userEvent.click(within(region).getByRole("combobox", { name: "会員種別" }));
-    await userEvent.click(await screen.findByRole("option", { name: "エリアフリー（radiko プレミアム）", hidden: true }));
+    await userEvent.click(await screen.findByRole("option", { name: "エリアフリー", hidden: true }));
     await userEvent.type(within(region).getByLabelText("radiko のメールアドレス"), "me@example.com");
     await userEvent.type(within(region).getByLabelText("radiko のパスワード"), "wrong-pass");
     await userEvent.click(within(region).getByRole("button", { name: "保存" }));

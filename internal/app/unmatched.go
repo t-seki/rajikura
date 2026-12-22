@@ -100,7 +100,7 @@ func unmatchedDayFacts(u domain.UnmatchedDay) string {
 // unmatchedDayMessage は当たらない日の通知の本文。番組の名前と、当たらない日ごとに 1 行の事実。
 func unmatchedDayMessage(name string, days []domain.UnmatchedDay) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "【当たらない日】番組「%s」の毎週の予約の枠に、放送回が見つからなかった日があります（録音しません）。", name)
+	fmt.Fprintf(&b, "【予約に合う放送回がない日】番組「%s」の毎週の予約の枠に、放送回が見つからなかった日があります（録音しません）。", name)
 	for _, u := range days {
 		b.WriteString("\n- " + unmatchedDayFacts(u))
 	}

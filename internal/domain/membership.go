@@ -20,3 +20,18 @@ func (m Membership) HasTimeFree30() bool {
 func (m Membership) Member() bool {
 	return m != MembershipFree
 }
+
+// Label は、人に見せる会員種別の語（用語集。web/src/settings/SettingsPage.tsx の membershipOptions と揃え、括弧書きの補足は省く）。
+func (m Membership) Label() string {
+	switch m {
+	case MembershipFree:
+		return "非会員"
+	case MembershipAreaFree:
+		return "エリアフリー"
+	case MembershipTimeFree30:
+		return "タイムフリー30"
+	case MembershipDouble:
+		return "ダブルプラン"
+	}
+	return string(m)
+}

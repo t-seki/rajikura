@@ -93,7 +93,9 @@ func TestLoginAreaFreeMismatchNotifies(t *testing.T) {
 		t.Fatalf("token = %+v", tok)
 	}
 	e.checkNotifications()
-	d.expectOne(t, "【radiko のログインの失敗】", "areafree = 0")
+	if got := d.expectOne(t, "【radiko のログインの失敗】", "選んだ会員種別「エリアフリー」と一致しません"); strings.Contains(got, "areafree") {
+		t.Errorf("通知に内部の値が出ている: %q", got)
+	}
 	// ネットワークの失敗ではない、通ったログインは続けて書かない。食い違いが無くなったら復旧。
 	e.fake.set(func(f *fakeRadiko) { f.loginAreaFree = "1" })
 	c.ResetLogin()
@@ -457,7 +459,9 @@ func TestSaveLoginMismatchSavesAndNotifies(t *testing.T) {
 		t.Fatalf("save = %+v, %v; want mismatch", r.RadikoLogin, err)
 	}
 	e.checkNotifications()
-	d.expectOne(t, "【radiko のログインの失敗】", "areafree = 0")
+	if got := d.expectOne(t, "【radiko のログインの失敗】", "選んだ会員種別「エリアフリー」と一致しません"); strings.Contains(got, "areafree") {
+		t.Errorf("通知に内部の値が出ている: %q", got)
+	}
 	if tok, err := c.Authenticate(e.ctx); err != nil || tok.Session != "sess2" {
 		t.Fatalf("token = %+v, %v; want the session from saving", tok, err)
 	}

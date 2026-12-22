@@ -508,3 +508,16 @@ func TestShowValidate(t *testing.T) {
 		})
 	}
 }
+
+func TestMembershipLabel(t *testing.T) {
+	for m, want := range map[Membership]string{
+		MembershipFree:       "非会員",
+		MembershipAreaFree:   "エリアフリー",
+		MembershipTimeFree30: "タイムフリー30",
+		MembershipDouble:     "ダブルプラン",
+	} {
+		if got := m.Label(); got != want {
+			t.Errorf("%q.Label() = %q, want %q", m, got, want)
+		}
+	}
+}

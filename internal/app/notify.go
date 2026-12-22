@@ -256,7 +256,7 @@ func (a *App) notifySkipped(ctx context.Context, log *slog.Logger, job domain.Jo
 // notifySkipPlanned は、確定の前の展開が、録音予定のジョブ（新しく作ったジョブを含む）を録らない予定（確定の前の skipped）に
 // したことを通知する。番組表の番組名が番組の name で始まらない（domain.Show.Hit）。
 func (a *App) notifySkipPlanned(ctx context.Context, log *slog.Logger, job domain.Job) {
-	msg := fmt.Sprintf("【録らない予定】%s は、番組名が食い違うので録らない予定にしました（録りにいく時刻 %s）。録る場合は「録る」を選んでください。",
+	msg := fmt.Sprintf("【録らない予定にした】%s は、番組名が食い違うので録らない予定にしました（録りにいく時刻 %s）。録る場合は「録る」を選んでください。",
 		jobLabel(job), fmtTime(job.NextAttemptAt))
 	msg += titleMismatchLine(job)
 	a.addEvent(ctx, log, job, notify.KindSkipPlanned, msg)
@@ -408,8 +408,8 @@ func (a *App) LoginResult(ev radiko.LoginEvent) {
 		}
 		log.Warn("radiko のログインの応答のエリアフリーの値が、選んだ会員種別と食い違う", "areafree", value, "membership", a.membership())
 		a.addAnomaly(ctx, log, notify.KindLogin, notify.KindLogin,
-			fmt.Sprintf("【radiko のログインの失敗】radiko のログインの応答のエリアフリーの値（areafree = %s）が、選んだ会員種別（%s）と食い違っています。"+
-				"会員として録れない放送回があるかもしれません。設定の会員種別と、radiko の契約を確かめてください。", value, a.membership()))
+			fmt.Sprintf("【radiko のログインの失敗】radiko にはログインできましたが、エリアフリーの契約の状態が、選んだ会員種別「%s」と一致しません。"+
+				"会員として録れない放送回があるかもしれません。設定の会員種別と、radiko の契約を確かめてください。", a.membership().Label()))
 		return
 	}
 	a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindLogin, "【復旧】radiko のログインが通りました。")
