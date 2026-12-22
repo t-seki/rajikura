@@ -256,7 +256,7 @@ func (a *App) notifySkipped(ctx context.Context, log *slog.Logger, job domain.Jo
 // notifySkipPlanned は、確定の前の展開が、録音予定のジョブ（新しく作ったジョブを含む）を録らない予定（確定の前の skipped）に
 // したことを通知する。番組表の番組名が番組の name で始まらない（domain.Show.Hit）。
 func (a *App) notifySkipPlanned(ctx context.Context, log *slog.Logger, job domain.Job) {
-	msg := fmt.Sprintf("【録らない予定】%s は、番組名が食い違うので録らない予定にしました（録りにいく時刻 %s）。録る場合は「録る」を選んでください。",
+	msg := fmt.Sprintf("【録らない予定にした】%s は、番組名が食い違うので録らない予定にしました（録りにいく時刻 %s）。録る場合は「録る」を選んでください。",
 		jobLabel(job), fmtTime(job.NextAttemptAt))
 	msg += titleMismatchLine(job)
 	a.addEvent(ctx, log, job, notify.KindSkipPlanned, msg)

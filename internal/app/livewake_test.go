@@ -289,7 +289,7 @@ func TestLiveWakeAnomalyAndRecovery(t *testing.T) {
 	fw.problems = []error{fmt.Errorf("%w（電源に接続: 0、バッテリー: 1。1 が有効）", power.ErrWakeTimersDisallowed)}
 	e.app.tendWake(e.ctx, lw)
 	e.checkNotifications()
-	d.expectOne(t, "【スリープから起こせない】", "docs/windows.md の「スリープ」", "理由: 電源プランの「スリープ解除タイマーの許可」が有効でない")
+	d.expectOne(t, "【スリープから起こせなかった】", "docs/windows.md の「スリープ」", "理由: 電源プランの「スリープ解除タイマーの許可」が有効でない")
 	if as := ongoing(t, e); len(as) != 1 || as[0].Anomaly != notify.KindWake || !strings.Contains(as[0].Message, "docs/windows.md") {
 		t.Fatalf("続いている異常 = %+v", as)
 	}

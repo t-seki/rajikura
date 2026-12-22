@@ -319,4 +319,14 @@ func TestEmailSubject(t *testing.T) {
 	if got := EmailSubject(KindExpired); got != "[rajikura] 録音できなかった" {
 		t.Fatalf("got %q", got)
 	}
+	for kind, want := range map[string]string{
+		KindKeywordAdded: "[rajikura] キーワードで録音予定にした",
+		KindKeywordLimit: "[rajikura] キーワードの上限で止めた",
+		KindUnmatchedDay: "[rajikura] 予約に合う放送回がない日",
+		KindWake:         "[rajikura] スリープから起こせなかった",
+	} {
+		if got := EmailSubject(kind); got != want {
+			t.Errorf("%s の件名 = %q, want %q", kind, got, want)
+		}
+	}
 }
