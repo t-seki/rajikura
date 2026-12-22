@@ -74,7 +74,7 @@ rajikura の設定（保存先・通知先・会員種別など、動かし方�
 
 鍵のファイルが無い・合わないときも、`serve` は起動を止めない。
 
-- 復号できない秘密は未設定として扱い、秘密ごとにエラーをログに出す（「秘密を復号できない」）。設定の画面と、Web UI の上部の帯「秘密を入れ直して」でも分かる。
+- 復号できない秘密は未設定として扱い、秘密ごとにエラーをログに出す（「秘密を復号できない」）。設定の画面と、Web UI の上部のバナー「保存済みの認証情報を入れ直してください」でも分かる。
 - 選んだ通知先の秘密が復号できない間は、通知は Web UI の履歴にだけ残る。Jellyfin の API キーなら、再スキャンを頼まない。
 - 人が秘密を入れ直したときに、鍵のファイルを読み直し、使えればそれを使う（起動の後に鍵のファイルを戻したときは、戻した鍵を使う）。
 - 新しい鍵を作るのは、鍵のファイルが無いときと、中身が鍵として読めないときだけ。権限などで鍵のファイルを読めないときは、新しい鍵を作らず、入れ直しもエラーになる。
@@ -213,9 +213,9 @@ Web UI に、パスワードのほかに、IdP（OpenID Connect）でもログ�
   - client id: IdP に登録した rajikura の client id。
   - client secret: 秘密。省ける。省くと secret を送らず、PKCE だけで IdP に尋ねる（IdP が対応しているときだけ使える）。DB の中では、ほかの秘密と同じく暗号化する。
   - Web UI の URL: ブラウザで Web UI を開く URL（例: `https://rajikura.example`）。
-- IdP に登録する戻り先の URL は、Web UI の URL の下の決まったパスになる。設定の画面に、写せる形で出る。要求の `Host` などから組み立てることはしない。
+- IdP に登録するリダイレクト URL は、Web UI の URL の下の決まったパスになる。設定の画面に、コピーできる形で出る。要求の `Host` などから組み立てることはしない。
 - Web UI の URL の名前は、`serve` の `-allowed-hosts` に入れておく。入っていないと、IdP から戻る要求が断られる（設定の画面が知らせる）。
-- IdP が受け付ける戻り先の URL の決まりは IdP ごとに違う。たとえば Google は、https の URL（`localhost` は除く）で、生の IP のアドレスではなく、TLD が public suffix list にあるものに限る（[Google の説明](https://developers.google.com/identity/protocols/oauth2/web-server)の「Redirect URI validation rules」）。ほかの IdP の決まりは、その IdP の docs を見る。
+- IdP が受け付けるリダイレクト URL の決まりは IdP ごとに違う。たとえば Google は、https の URL（`localhost` は除く）で、生の IP のアドレスではなく、TLD が public suffix list にあるものに限る（[Google の説明](https://developers.google.com/identity/protocols/oauth2/web-server)の「Redirect URI validation rules」）。ほかの IdP の決まりは、その IdP の docs を見る。
 - 求める scope は `openid profile email`。IdP の利用者名（`preferred_username`）とメールアドレスは、紐づけた利用者を画面で見分けるためだけに使い、入れるかどうかには使わない。
 - 紐づけると、IdP が付ける利用者の識別子の組が 1 つだけ決まる。入れるのは、その利用者だけ。紐づけは 1 つで、つけ替えると前のものは消える。
   - 紐づけは、パスワードでログインした設定の画面で、今のパスワードを入れて始める。外すときは、パスワードを求めない。

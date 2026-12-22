@@ -11,7 +11,7 @@ interface Props {
   onSelect: (path: string) => void;
 }
 
-// serve のマシンのフォルダを選ぶダイアログ。上のパスの欄に打って「移動」でも、一覧のフォルダを押してもたどれる。
+// serve のマシンのフォルダを選ぶダイアログ。上のパスの欄に打って「開く」でも、一覧のフォルダを押してもたどれる。
 // 開いたときは欄の値を開き、開けなければ（400）在る先祖まで親へさかのぼる。根まで開けなければ根の一覧を開く。
 export function FolderPicker({ opened, initial, onClose, onSelect }: Props) {
   const [listing, setListing] = useState<FolderListing | null>(null);
@@ -27,7 +27,7 @@ export function FolderPicker({ opened, initial, onClose, onSelect }: Props) {
       setAddress(l.path);
       setError(null);
     } catch (e) {
-      setError(e instanceof FoldersApiError ? e.message : "フォルダを読めなかった。通信を確かめてほしい");
+      setError(e instanceof FoldersApiError ? e.message : "フォルダを読み込めませんでした。通信を確かめてください。");
     } finally {
       setLoading(false);
     }
@@ -55,7 +55,7 @@ export function FolderPicker({ opened, initial, onClose, onSelect }: Props) {
         } catch (e) {
           if (!(e instanceof FoldersApiError)) {
             if (!cancelled) {
-              setError("フォルダを読めなかった。通信を確かめてほしい");
+              setError("フォルダを読み込めませんでした。通信を確かめてください。");
               setLoading(false);
             }
             return;
@@ -93,7 +93,7 @@ export function FolderPicker({ opened, initial, onClose, onSelect }: Props) {
             style={{ flex: 1 }}
           />
           <Button variant="default" onClick={() => go(address.trim())} disabled={loading}>
-            移動
+            開く
           </Button>
         </Group>
         {error && (
@@ -103,7 +103,7 @@ export function FolderPicker({ opened, initial, onClose, onSelect }: Props) {
         )}
         <Group>
           <Button variant="default" onClick={() => go(listing?.parent ?? "")} disabled={loading || !listing || listing.path === ""}>
-            上へ
+            上のフォルダ
           </Button>
           {loading && <Loader size="xs" />}
         </Group>
@@ -111,7 +111,7 @@ export function FolderPicker({ opened, initial, onClose, onSelect }: Props) {
           <Stack gap={2} aria-label="フォルダの一覧">
             {listing.folders.length === 0 && (
               <Text size="sm" c="dimmed">
-                フォルダは無い
+                フォルダはありません。
               </Text>
             )}
             {listing.folders.map((f) => (
@@ -123,7 +123,7 @@ export function FolderPicker({ opened, initial, onClose, onSelect }: Props) {
         )}
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            閉じる
+            キャンセル
           </Button>
           <Button
             onClick={() => {

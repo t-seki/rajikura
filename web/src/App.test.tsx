@@ -50,7 +50,7 @@ describe("App", () => {
     expect(await screen.findByLabelText(/パスワード/)).toBeInTheDocument();
   });
 
-  it("紐づけが済んでいれば、ログインの画面のパスワードの欄の上に「<issuer のホスト名> でログイン」を出す", async () => {
+  it("連携が済んでいれば、ログインの画面のパスワードの欄の上に「<issuer のホスト名> でログイン」を出す", async () => {
     mockApi({
       "GET /api/me": () => ({ status: 401 }),
       "GET /api/idp/login-option": () => ({ status: 200, body: { linked: true, issuer_host: "idp.example" } }),
@@ -64,7 +64,7 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: "ログイン" })).toBeInTheDocument();
   });
 
-  it("紐づけが無ければ、IdP のログインのボタンを出さない", async () => {
+  it("連携が無ければ、IdP のログインのボタンを出さない", async () => {
     mockApi({
       "GET /api/me": () => ({ status: 401 }),
       "GET /api/idp/login-option": () => ({ status: 200, body: { linked: false, issuer_host: "" } }),
@@ -102,7 +102,7 @@ describe("App", () => {
       "GET /api/idp/login-option": () => ({ status: 200, body: { linked: true, issuer_host: "idp.example" } }),
     });
     renderApp();
-    expect(await screen.findByRole("alert")).toHaveTextContent("紐づけた相手と違う利用者だった");
+    expect(await screen.findByRole("alert")).toHaveTextContent("連携中のアカウントと別の利用者です。");
     expect(window.location.search).toBe("?x=1");
   });
 
@@ -513,13 +513,13 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "番組" })).toBeInTheDocument();
   });
 
-  it("保存先が決まっていなければ「保存先を決めて」の帯を出し、押すと設定の画面を開く", async () => {
+  it("保存先が決まっていなければ「保存先が未設定です」の帯を出し、押すと設定の画面を開く", async () => {
     const view = { settings: { library: "" }, secrets: {}, library_set: false, unreadable_secrets: ["jellyfin.api_key"], last_backup_at: null };
     mockApi({ "GET /api/me": () => ({ status: 200 }), ...showsRoutes, "GET /api/settings": () => ({ status: 200, body: view }) });
     const user = userEvent.setup();
     renderApp();
-    expect(await screen.findByText("保存先を決めて")).toBeInTheDocument();
-    expect(screen.getByText("秘密を入れ直して")).toBeInTheDocument();
+    expect(await screen.findByText("保存先が未設定です")).toBeInTheDocument();
+    expect(screen.getByText("保存済みの認証情報を入れ直してください")).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "設定を開く" })[0]);
     expect(await screen.findByRole("region", { name: "保存先" })).toBeInTheDocument();
   });

@@ -71,7 +71,7 @@ describe("番組表で選べる過去の範囲", () => {
   it("タイムフリー30・ダブルプランのとき、30 日前の放送日まで選べる", async () => {
     mockApi(30);
     renderShell();
-    await screen.findByText("この放送日の番組表は空。");
+    await screen.findByText("この放送日の番組表はありません。");
     // 会員種別が分かると選択肢が増える。開く前に待つため、数え直す
     await vi.waitFor(async () => expect(await optionCount()).toBe(30 + 7 + 1));
   });
@@ -79,7 +79,7 @@ describe("番組表で選べる過去の範囲", () => {
   it("非会員のとき、選べるのは 7 日前まで", async () => {
     const calls = mockApi(7);
     renderShell();
-    await screen.findByText("この放送日の番組表は空。");
+    await screen.findByText("この放送日の番組表はありません。");
     await areasApplied(calls);
     expect(await optionCount()).toBe(7 + 7 + 1);
   });
@@ -89,7 +89,7 @@ describe("番組表で選べる過去の範囲", () => {
     window.history.replaceState(null, "", `/?day=${old}`);
     const calls = mockApi(30);
     renderShell();
-    await screen.findByText("この放送日の番組表は空。");
+    await screen.findByText("この放送日の番組表はありません。");
     expect(calls).toContain(`GET /api/guide?day=${old}`);
   });
 
@@ -98,7 +98,7 @@ describe("番組表で選べる過去の範囲", () => {
     window.history.replaceState(null, "", `/?day=${old}`);
     const calls = mockApi(7);
     renderShell();
-    await screen.findByText("この放送日の番組表は空。");
+    await screen.findByText("この放送日の番組表はありません。");
     expect(calls).toContain(`GET /api/guide?day=${today}`);
     expect(calls).not.toContain(`GET /api/guide?day=${old}`);
   });
@@ -106,7 +106,7 @@ describe("番組表で選べる過去の範囲", () => {
   it("エリアの一覧を読めませんでした。ときは 7 日前まで。「戻る」などで 7 日より前の放送日に移っても今日にする", async () => {
     const calls = mockApi(30, true);
     renderShell();
-    await screen.findByText("この放送日の番組表は空。");
+    await screen.findByText("この放送日の番組表はありません。");
     await areasApplied(calls);
     const old = addDays(today, -30);
     await act(async () => {

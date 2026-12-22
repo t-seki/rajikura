@@ -86,7 +86,7 @@ const withArea = (params: Record<string, string>, area: string) =>
 
 /** その放送日（YYYY-MM-DD）の、エリア（area。空なら自分のエリア）の全局の放送回。 */
 export const getGuide = (day: string, area = "") =>
-  getJSON<GuideResult>(`/api/guide?${withArea({ day }, area)}`, "番組表を読めませんでした。");
+  getJSON<GuideResult>(`/api/guide?${withArea({ day }, area)}`, "番組表を読み込めませんでした。");
 
 /** 番組表の検索。all なら全国の検索（scope=all。area は付けない）、そうでなければエリア（area。空なら自分のエリア）の検索。 */
 export const searchGuide = (q: string, area = "", all = false) =>
@@ -96,7 +96,7 @@ export const searchGuide = (q: string, area = "", all = false) =>
   );
 
 /** 番組表で選べるエリアの一覧。 */
-export const getGuideAreas = () => getJSON<GuideAreas>("/api/guide/areas", "エリアの一覧を読めませんでした。");
+export const getGuideAreas = () => getJSON<GuideAreas>("/api/guide/areas", "エリアの一覧を読み込めませんでした。");
 
 export type ConflictReason = "other_show" | "already";
 
