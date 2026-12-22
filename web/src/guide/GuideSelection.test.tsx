@@ -241,8 +241,8 @@ describe("番組表の選択", () => {
     expect(within(dialog).getByText("パート 3 件（自動で選びました）")).toBeInTheDocument();
     expect(within(partsGroup(dialog)).getAllByRole("checkbox").every((c) => (c as HTMLInputElement).checked)).toBe(true);
     // 名前の既定は共通の頭
-    await press(user, dialog, "設定を変えて予約");
-    expect(within(await within(dialog).findByLabelText("設定を変えて予約")).getByRole("textbox", { name: /番組の名前/ })).toHaveValue(
+    await press(user, dialog, "詳細設定");
+    expect(within(await within(dialog).findByLabelText("詳細設定")).getByRole("textbox", { name: /番組の名前/ })).toHaveValue(
       "ナイツ ザ・ラジオショー",
     );
   });
@@ -326,7 +326,7 @@ describe("番組表の選択", () => {
     expect(cell(g, /15時台/)).toHaveAttribute("aria-pressed", "true");
     for (const name of [/13時台/, /14時台/, /15時台/]) await user.click(within(partsGroup(dialog)).getByRole("checkbox", { name }));
     await press(user, dialog, "この回を録音");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("選んだ回が無い");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("放送回が選ばれていません。");
     expect(calls.some((c) => c.key.startsWith("POST "))).toBe(false);
 
     // 開き直して「この回だけにする」
@@ -358,7 +358,7 @@ describe("番組表の選択", () => {
     expect(g.querySelectorAll("[data-selected]")).toHaveLength(0);
   });
 
-  it("タッチの操作では 1 件の詳細に「ほかの回も選ぶ」を出し、押すと以後のタップで足す・外す。PC では出さない", async () => {
+  it("タッチの操作では 1 件の詳細に「ほかの回も選択」を出し、押すと以後のタップで足す・外す。PC では出さない", async () => {
     setMedia(true, true);
     mockApi(routes([n13, n14, n15, other]));
     const user = userEvent.setup();
@@ -366,7 +366,7 @@ describe("番組表の選択", () => {
     const g = await grid();
     await user.click(cell(g, /別の番組/));
     const dialog = await screen.findByRole("dialog");
-    await press(user, dialog, "ほかの回も選ぶ");
+    await press(user, dialog, "ほかの回も選択");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByRole("region", { name: "選択中の放送回" })).toHaveTextContent("1 件を選択中");
     await user.click(cell(g, /13時台/));
@@ -376,7 +376,7 @@ describe("番組表の選択", () => {
     expect(screen.getByRole("region", { name: "選択中の放送回" })).toHaveTextContent("1 件を選択中");
   });
 
-  it("PC では「ほかの回も選ぶ」を出さない", async () => {
+  it("PC では「ほかの回も選択」を出さない", async () => {
     mockApi(routes([other]));
     const user = userEvent.setup();
     renderPage();
@@ -384,7 +384,7 @@ describe("番組表の選択", () => {
     await user.click(cell(g, /別の番組/));
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByRole("button", { name: "この回を録音" });
-    expect(within(dialog).queryByRole("button", { name: "ほかの回も選ぶ" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "ほかの回も選択" })).toBeNull();
   });
 });
 
@@ -422,7 +422,7 @@ describe("番組表の、分割番組でない既存の番組のつなぐ設定"
     expect(join).toBeChecked();
     await press(user, dialog, "この回を録音");
     expect(await screen.findByRole("status", { name: "通知" })).toHaveTextContent(
-      "この回を録音します。番組「ナイツ ザ・ラジオショー」に足しました（パートを 1 つのファイルにつなぐ設定にしました）",
+      "この回を録音します。番組「ナイツ ザ・ラジオショー」に追加しました（パートを 1 つのファイルにつなぐ設定にしました）",
     );
     const keys = calls.map((c) => c.key);
     expect(keys.indexOf(showKey("PUT", existing.name))).toBeLessThan(keys.indexOf(onces(existing.name)));
@@ -453,7 +453,7 @@ describe("番組表の、分割番組でない既存の番組のつなぐ設定"
     dialog = screen.getByRole("dialog");
     await user.click(await within(dialog).findByRole("checkbox", { name: "パートを 1 つのファイルにつなぐ" }));
     await press(user, dialog, "この回を録音");
-    expect(await screen.findByRole("status", { name: "通知" })).toHaveTextContent("番組「ナイツ ザ・ラジオショー」に足しました");
+    expect(await screen.findByRole("status", { name: "通知" })).toHaveTextContent("番組「ナイツ ザ・ラジオショー」に追加しました");
     expect(calls.some((c) => c.key.startsWith("PUT "))).toBe(false);
   });
 
@@ -557,7 +557,7 @@ describe("番組表の、つなぐ設定に変えるときの失敗", () => {
     const { user, dialog } = await openN14();
     await press(user, dialog, "この回を録音");
     const alert = await within(dialog).findByRole("alert");
-    expect(alert).toHaveTextContent("ほかの番組「別の番組」がすでにこの放送回を当てている");
+    expect(alert).toHaveTextContent("この放送回はすでにほかの番組「別の番組」の対象になっているため、追加できませんでした");
     expect(alert).not.toHaveTextContent("戻せなかった");
     expect(puts(calls).map((r) => r.split)).toEqual(["join", "none"]);
     expect(puts(calls).at(-1)).toEqual(shape(existing));
@@ -570,7 +570,7 @@ describe("番組表の、つなぐ設定に変えるときの失敗", () => {
     const { user, dialog } = await openN14();
     await press(user, dialog, "この回を録音");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "番組「ナイツ ザ・ラジオショー」の分割番組の設定を「つなぐ」に変えたまま戻せなかった。番組の画面で確かめてほしい",
+      "番組「ナイツ ザ・ラジオショー」の分割番組の設定を「つなぐ」に変えたまま、戻せませんでした。番組の画面で確かめてください。",
     );
   });
 
@@ -578,7 +578,7 @@ describe("番組表の、つなぐ設定に変えるときの失敗", () => {
     const { calls } = api({ [onces(existing.name)]: () => ({ status: 500, body: { error: "内部エラー" } }) });
     const { user, dialog } = await openN14();
     await press(user, dialog, "この回を録音");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("番組「ナイツ ザ・ラジオショー」の分割番組の設定は「つなぐ」に変えた");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("番組「ナイツ ザ・ラジオショー」の分割番組の設定は「つなぐ」に変更されています。");
     expect(puts(calls).map((r) => r.split)).toEqual(["join"]);
   });
 
@@ -593,7 +593,7 @@ describe("番組表の、つなぐ設定に変えるときの失敗", () => {
     change({ ...existing, split: "join", check_title: false });
     await user.click(screen.getByRole("button", { name: "取り消す" }));
     expect(
-      await screen.findByText("番組「ナイツ ザ・ラジオショー」がその後に変わったので、分割番組の設定は戻さなかった。番組の画面で確かめてほしい"),
+      await screen.findByText("番組「ナイツ ザ・ラジオショー」がその後に変更されたため、分割番組の設定を戻せませんでした。番組の画面で確かめてください。"),
     ).toBeInTheDocument();
     expect(puts(calls).map((r) => r.split)).toEqual(["join"]);
   });
@@ -615,7 +615,7 @@ describe("番組表の、つなぐ設定に変えるときの失敗", () => {
     change({ ...existing, split: "join", weekly: [], check_title: false });
     await user.click(screen.getByRole("button", { name: "取り消す" }));
     expect(
-      await screen.findByText("番組「ナイツ ザ・ラジオショー」がその後に変わったので、取り消さなかった。番組の画面で確かめてほしい"),
+      await screen.findByText("番組「ナイツ ザ・ラジオショー」がその後に変更されたため、取り消せませんでした。番組の画面で確かめてください。"),
     ).toBeInTheDocument();
     expect(puts(calls)).toHaveLength(1);
   });
