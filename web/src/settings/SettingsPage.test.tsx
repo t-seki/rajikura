@@ -668,11 +668,11 @@ describe("SettingsPage", () => {
   it("今の通知先が使っている秘密を消すときは、確かめで通知先を「なし」にすると伝え、通知先も一緒に送る（確かめに答えたときだけ）", async () => {
     const calls = mockApi(base);
     renderPage();
-    const del = await screen.findByRole("button", { name: "Discord の Webhook の URLを削除" });
+    const del = await screen.findByRole("button", { name: "Discord の Webhook の URL を削除" });
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
     await userEvent.click(del);
     expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(0);
-    expect(confirm.mock.calls[0][0]).toContain("通知先を「なし」にして");
+    expect(confirm.mock.calls[0][0]).toBe("Discord の Webhook の URL を削除しますか。今の通知先が使っているため、通知先を「なし」にして削除します。");
     confirm.mockReturnValueOnce(true);
     await userEvent.click(del);
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ notify: { channel: "none", discord_webhook: "" } });
@@ -685,8 +685,9 @@ describe("SettingsPage", () => {
       secrets: { ...base.secrets, "notify.smtp.password": { set: true, unreadable: false } },
     });
     renderPage();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     await userEvent.click(await screen.findByRole("button", { name: "SMTP のパスワードを削除" }));
+    expect(confirm.mock.calls[0][0]).toBe("SMTP のパスワードを削除しますか。今の通知先が使っているため、通知先を「なし」にして削除します。");
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ notify: { channel: "none", smtp: { password: "" } } });
   });
 
@@ -696,8 +697,9 @@ describe("SettingsPage", () => {
     // 通知先の選び直しは保存していないので、保存してある通知先（Discord）は変わらない
     await userEvent.click(await screen.findByRole("combobox", { name: "通知先" }));
     await userEvent.click(await screen.findByRole("option", { name: "Slack", hidden: true }));
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    await userEvent.click(await screen.findByRole("button", { name: "Slack の Webhook の URLを削除" }));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await userEvent.click(await screen.findByRole("button", { name: "Slack の Webhook の URL を削除" }));
+    expect(confirm.mock.calls[0][0]).toBe("Slack の Webhook の URL を削除しますか。");
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ notify: { slack_webhook: "" } });
   });
 
@@ -727,7 +729,7 @@ describe("SettingsPage", () => {
     mockApi(base, () => ({ status: 400, body: { error: "消せない" } }));
     renderPage();
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    await userEvent.click(await screen.findByRole("button", { name: "Discord の Webhook の URLを削除" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Discord の Webhook の URL を削除" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("消せない");
   });
 

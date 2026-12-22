@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getGuideAreas } from "../guide/api";
 import { broadcastDayOf, broadcastRange, dayLabel } from "../guide/format";
 import { listStations, type Station } from "../shows/api";
+import { joinName } from "../ui/text";
 import { notifySuccess } from "../ui/toast";
 import { KeywordForm } from "./KeywordForm";
 import {
@@ -218,15 +219,15 @@ export function KeywordsPage({
                   </Text>
                 </Stack>
                 <Group gap="xs" wrap="nowrap">
-                  <Switch aria-label={`${k.words} を有効にする`} checked={k.enabled} onChange={(e) => toggle(k, e.currentTarget.checked)} />
-                  <Button size="xs" variant="default" onClick={() => setShown(shown === k.id ? null : k.id)} aria-label={`${k.words} が追加した放送回`}>
+                  <Switch aria-label={joinName(k.words, "を有効にする")} checked={k.enabled} onChange={(e) => toggle(k, e.currentTarget.checked)} />
+                  <Button size="xs" variant="default" onClick={() => setShown(shown === k.id ? null : k.id)} aria-label={joinName(k.words, "が追加した放送回")}>
                     追加した放送回
                   </Button>
                   <Group gap="xl" wrap="nowrap">
-                    <Button size="xs" variant="default" onClick={() => setEditing(k)} aria-label={`${k.words} を編集`}>
+                    <Button size="xs" variant="default" onClick={() => setEditing(k)} aria-label={joinName(k.words, "を編集")}>
                       編集
                     </Button>
-                    <Button size="xs" variant="outline" color="red" onClick={() => setDeleting(k)} aria-label={`${k.words} を削除`}>
+                    <Button size="xs" variant="outline" color="red" onClick={() => setDeleting(k)} aria-label={joinName(k.words, "を削除")}>
                       削除
                     </Button>
                   </Group>

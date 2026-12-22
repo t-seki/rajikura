@@ -801,14 +801,14 @@ describe("画面ごとの URL", () => {
     mockApi(routes);
     const user = userEvent.setup();
     renderApp();
-    await user.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await user.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     expect(await screen.findByRole("dialog", { name: "番組A 10/11(日)" })).toBeInTheDocument();
     expect(here()).toBe("/jobs/5");
 
     window.history.back();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(here()).toBe("/jobs");
-    expect(screen.getByRole("button", { name: "番組Aの詳細" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "番組A の詳細" })).toBeInTheDocument();
   });
 
   it("一覧から開いた詳細を閉じると、開く前の履歴に戻る（同じ URL の履歴を積まない）", async () => {
@@ -816,7 +816,7 @@ describe("画面ごとの URL", () => {
     mockApi(routes);
     const user = userEvent.setup();
     renderApp();
-    await user.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await user.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await screen.findByRole("dialog", { name: "番組A 10/11(日)" });
     const pushed = window.history.length;
     await user.keyboard("{Escape}");
@@ -835,7 +835,7 @@ describe("画面ごとの URL", () => {
       mockApi(routes);
       const r = renderApp();
       await waitFor(() => expect(here()).toBe("/jobs"));
-      expect(await screen.findByRole("button", { name: "番組Aの詳細" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "番組A の詳細" })).toBeInTheDocument();
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(window.history.length).toBe(before);
       r.unmount();
@@ -849,7 +849,7 @@ describe("画面ごとの URL", () => {
     const user = userEvent.setup();
     renderApp();
     const before = window.history.length;
-    await user.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await user.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await waitFor(() => expect(here()).toBe("/jobs"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // 積んだ /jobs/5 の履歴を /jobs に置き換えた（戻っていない）
@@ -902,7 +902,7 @@ describe("画面ごとの URL", () => {
     mockApi(routes);
     const user = userEvent.setup();
     renderApp();
-    await user.click(await screen.findByRole("button", { name: `${show.name} を編集` }));
+    await user.click(await screen.findByRole("button", { name: `${show.name}を編集` }));
     expect(await screen.findByRole("dialog", { name: "番組を編集する" })).toBeInTheDocument();
     expect(here()).toBe(`/shows/${enc(show.name)}`);
 
