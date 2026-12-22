@@ -101,14 +101,13 @@ export function FolderPicker({ opened, initial, onClose, onSelect }: Props) {
             {error}
           </Alert>
         )}
-        <Group>
-          <Button variant="default" onClick={() => go(listing?.parent ?? "")} disabled={loading || !listing || listing.path === ""}>
-            上のフォルダ
-          </Button>
-          {loading && <Loader size="xs" />}
-        </Group>
         {listing && (
           <Stack gap={2} aria-label="フォルダの一覧">
+            {listing.path !== "" && (
+              <Button variant="subtle" justify="flex-start" aria-label="上のフォルダ" onClick={() => go(listing.parent)} disabled={loading}>
+                ..
+              </Button>
+            )}
             {listing.folders.length === 0 && (
               <Text size="sm" c="dimmed">
                 フォルダはありません。
@@ -122,6 +121,7 @@ export function FolderPicker({ opened, initial, onClose, onSelect }: Props) {
           </Stack>
         )}
         <Group justify="flex-end">
+          {loading && <Loader size="xs" />}
           <Button variant="default" onClick={onClose}>
             キャンセル
           </Button>
