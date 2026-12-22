@@ -996,15 +996,15 @@ describe("SettingsPage の自動のバックアップ", () => {
 });
 
 describe("SettingsBanners", () => {
-  it("バックアップの取る先（backup_dir）が空なら「自動のバックアップが止まっている」を出し、設定を開ける", async () => {
+  it("バックアップの取る先（backup_dir）が空なら「自動のバックアップが止まっています」を出し、設定を開ける", async () => {
     const open = vi.fn();
     render(
       <MantineProvider env="test">
         <SettingsBanners view={{ ...base, settings: { ...base.settings, backup_dir: "" } }} onOpenSettings={open} />
       </MantineProvider>,
     );
-    expect(screen.getByText("自動のバックアップが止まっている")).toBeInTheDocument();
-    expect(screen.queryByText("保存先を決めて")).toBeNull();
+    expect(screen.getByText("自動のバックアップが止まっています")).toBeInTheDocument();
+    expect(screen.queryByText("保存先が未設定です")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "設定を開く" }));
     expect(open).toHaveBeenCalled();
   });
@@ -1019,15 +1019,15 @@ describe("SettingsBanners", () => {
     expect(container.querySelector('[data-testid="settings-banners"]')).toBeNull();
   });
 
-  it("保存先が無ければ「保存先を決めて」、復号できない秘密があれば「秘密を入れ直して」を出し、設定を開ける", async () => {
+  it("保存先が無ければ「保存先が未設定です」、復号できない秘密があれば「保存済みの認証情報を入れ直してください」を出し、設定を開ける", async () => {
     const open = vi.fn();
     render(
       <MantineProvider env="test">
         <SettingsBanners view={{ ...base, library_set: false, unreadable_secrets: ["jellyfin.api_key"] }} onOpenSettings={open} />
       </MantineProvider>,
     );
-    expect(screen.getByText("保存先を決めて")).toBeInTheDocument();
-    expect(screen.getByText("秘密を入れ直して")).toBeInTheDocument();
+    expect(screen.getByText("保存先が未設定です")).toBeInTheDocument();
+    expect(screen.getByText("保存済みの認証情報を入れ直してください")).toBeInTheDocument();
     expect(screen.getByText(/Jellyfin の API キー/)).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole("button", { name: "設定を開く" })[0]);
     expect(open).toHaveBeenCalled();
@@ -1081,7 +1081,7 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
     expect(folderCalls(calls)).toEqual([unc, String.raw`\\server\share`, ""]);
   });
 
-  const netFail = "フォルダを読めなかった。通信を確かめてほしい";
+  const netFail = "フォルダを読み込めませんでした。通信を確かめてください。";
 
   it("開いたときに通信が失敗したら、通信を確かめてほしいと出す", async () => {
     mockApi(base, undefined, () => {
@@ -1092,7 +1092,7 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(netFail);
   });
 
-  it("移動・上へ・一覧のフォルダで通信が失敗したら、通信を確かめてほしいと出し、一覧は前のまま残る", async () => {
+  it("「開く」・上のフォルダ・一覧のフォルダで通信が失敗したら、通信を確かめるよう出し、一覧は前のまま残る", async () => {
     let down = false;
     mockApi(base, undefined, (p) => {
       if (down) throw new TypeError("network");
@@ -1105,9 +1105,9 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
     await userEvent.click(jazz);
     expect(await screen.findByRole("alert")).toHaveTextContent(netFail);
     expect(screen.getByRole("button", { name: "jazz" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "上へ" }));
+    await userEvent.click(screen.getByRole("button", { name: "上のフォルダ" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(netFail);
-    await userEvent.click(screen.getByRole("button", { name: "移動" }));
+    await userEvent.click(screen.getByRole("button", { name: "開く" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(netFail);
     expect(screen.getByRole("button", { name: "jazz" })).toBeInTheDocument();
   });
@@ -1130,7 +1130,7 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("根の一覧を読めない");
   });
 
-  it("移動で打った先が 400 なら、理由を出し、一覧は前のまま残る", async () => {
+  it("「開く」で打った先が 400 なら、理由を出し、一覧は前のまま残る", async () => {
     mockApi(base, undefined, (p) => (p === "/nope" ? { status: 400, body: { error: "フォルダを開けない: /nope" } } : ok(p, "/", ["jazz"])));
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "保存先のフォルダを選ぶ" }));
@@ -1138,7 +1138,7 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
     const where = screen.getByLabelText("場所");
     await userEvent.clear(where);
     await userEvent.type(where, "/nope");
-    await userEvent.click(screen.getByRole("button", { name: "移動" }));
+    await userEvent.click(screen.getByRole("button", { name: "開く" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("フォルダを開けない: /nope");
     expect(screen.getByRole("button", { name: "jazz" })).toBeInTheDocument();
   });
@@ -1166,7 +1166,7 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       window.history.replaceState(null, "", "/");
     });
 
-    it("IdP の設定を保存でき、戻り先の URL を写せる形で出す", async () => {
+    it("IdP の設定を保存でき、リダイレクト URL をコピーできる形で出す", async () => {
       let saved: IdpView = idpBase;
       const calls = mockApi(base, undefined, undefined, (method, _url, body) => {
         if (method === "PUT") {
@@ -1185,24 +1185,24 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       await userEvent.type(within(region).getByLabelText(/Web UI の URL/), "https://rajikura.example");
       await userEvent.click(within(region).getByRole("button", { name: "保存" }));
       expect(await within(region).findByText("https://rajikura.example/api/idp/callback")).toBeInTheDocument();
-      expect(within(region).getByRole("button", { name: "写す" })).toBeInTheDocument();
+      expect(within(region).getByRole("button", { name: "コピー" })).toBeInTheDocument();
       expect(calls.find((c) => c.method === "PUT /api/idp")?.body).toEqual({
         issuer: "https://idp.example",
         client_id: "rajikura",
         web_url: "https://rajikura.example",
         client_secret: "s3cret",
       });
-      // 保存した後、client secret の欄は空に戻り、「消す」を出す
+      // 保存した後、client secret の欄は空に戻り、「削除」を出す
       expect(within(region).getByLabelText("client secret")).toHaveValue("");
-      expect(within(region).getByRole("button", { name: "client secret を消す" })).toBeInTheDocument();
+      expect(within(region).getByRole("button", { name: "client secret を削除" })).toBeInTheDocument();
     });
 
-    it("client secret を空のまま保存したら送らず、「消す」を押したときだけ空の文字列を送る", async () => {
+    it("client secret を空のまま保存したら送らず、「削除」を押したときだけ空の文字列を送る", async () => {
       const calls = mockApi(base, undefined, undefined, () => ({ status: 200, body: { ...configured, client_secret_set: true } }));
       renderPage();
       const region = await screen.findByRole("region", { name: "IdP のログイン" });
       await userEvent.click(await within(region).findByRole("button", { name: "保存" }));
-      await userEvent.click(within(region).getByRole("button", { name: "client secret を消す" }));
+      await userEvent.click(within(region).getByRole("button", { name: "client secret を削除" }));
       const puts = calls.filter((c) => c.method === "PUT /api/idp").map((c) => c.body);
       expect(puts).toHaveLength(2);
       expect(puts[0]).not.toHaveProperty("client_secret");
@@ -1219,15 +1219,25 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       expect(await within(region).findByRole("alert")).toHaveTextContent("issuer が URL ではない");
     });
 
-    it("Web UI の URL の名前が -allowed-hosts に無ければ知らせる", async () => {
+    it("IdP の設定を読めなかった（API の答えではない失敗）ときは、英語のエラー文でなく固定の文を出す", async () => {
+      mockApi(base, undefined, undefined, () => {
+        throw new TypeError("Failed to fetch");
+      });
+      renderPage();
+      const region = await screen.findByRole("region", { name: "IdP のログイン" });
+      expect(await within(region).findByRole("alert")).toHaveTextContent("IdP の設定を読み込めませんでした。通信を確かめてください。");
+      expect(within(region).queryByText(/Failed to fetch/)).toBeNull();
+    });
+
+    it("Web UI の URL の名前が 許すホスト名に入っていなければ知らせる", async () => {
       mockApi(base, undefined, undefined, () => ({ status: 200, body: { ...configured, web_host_allowed: false } }));
       renderPage();
       const region = await screen.findByRole("region", { name: "IdP のログイン" });
       expect(await within(region).findByRole("status")).toHaveTextContent("rajikura.example");
-      expect(within(region).getByRole("status")).toHaveTextContent("-allowed-hosts");
+      expect(within(region).getByRole("status")).toHaveTextContent("許すホスト名");
     });
 
-    it("Web UI の URL の名前が -allowed-hosts にあれば知らせを出さない", async () => {
+    it("Web UI の URL の名前が 許すホスト名に入っていれば知らせを出さない", async () => {
       mockApi(base, undefined, undefined, () => ({ status: 200, body: configured }));
       renderPage();
       const region = await screen.findByRole("region", { name: "IdP のログイン" });
@@ -1235,7 +1245,7 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       expect(within(region).queryByRole("status")).toBeNull();
     });
 
-    it("今のパスワードを入れて紐づけを始めると、返った URL へ移る", async () => {
+    it("今のパスワードを入れて連携を始めると、返った URL へ移る", async () => {
       const assign = vi.fn();
       vi.stubGlobal("location", { ...window.location, assign, href: window.location.href });
       const calls = mockApi(base, undefined, undefined, (method, url) =>
@@ -1246,7 +1256,7 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       renderPage();
       const region = await screen.findByRole("region", { name: "IdP のログイン" });
       await userEvent.type(await within(region).findByLabelText(/今のパスワード/), "pw");
-      await userEvent.click(within(region).getByRole("button", { name: "IdP を紐づける" }));
+      await userEvent.click(within(region).getByRole("button", { name: "IdP と連携する" }));
       await waitFor(() => expect(assign).toHaveBeenCalledWith("https://idp.example/authorize?x=1"));
       expect(calls.find((c) => c.method === "POST /api/idp/link")?.body).toEqual({ password: "pw" });
     });
@@ -1266,10 +1276,10 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       renderPage();
       const region = await screen.findByRole("region", { name: "IdP のログイン" });
       await userEvent.type(await within(region).findByLabelText(/今のパスワード/), "bad");
-      await userEvent.click(within(region).getByRole("button", { name: "IdP を紐づける" }));
+      await userEvent.click(within(region).getByRole("button", { name: "IdP と連携する" }));
       expect(await within(region).findByRole("alert")).toHaveTextContent("今のパスワードが違う");
       status = 409;
-      await userEvent.click(within(region).getByRole("button", { name: "IdP を紐づける" }));
+      await userEvent.click(within(region).getByRole("button", { name: "IdP と連携する" }));
       expect(await within(region).findByRole("link", { name: "https://rajikura.example" })).toHaveAttribute(
         "href",
         "https://rajikura.example/settings",
@@ -1277,15 +1287,15 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       expect(assign).not.toHaveBeenCalled();
     });
 
-    it("IdP の設定を保存するまで、紐づけは始められない", async () => {
+    it("IdP の設定を保存するまで、連携は始められない", async () => {
       mockApi(base);
       renderPage();
       const region = await screen.findByRole("region", { name: "IdP のログイン" });
       await within(region).findByRole("button", { name: "保存" });
-      expect(within(region).queryByRole("button", { name: "IdP を紐づける" })).toBeNull();
+      expect(within(region).queryByRole("button", { name: "IdP と連携する" })).toBeNull();
     });
 
-    it("紐づけた相手（preferred_username）を出し、外せる。外すときパスワードは求めない", async () => {
+    it("連携中のアカウント（preferred_username）を出し、外せる。外すときパスワードは求めない", async () => {
       let view: IdpView = { ...configured, binding: { issuer: "https://idp.example", subject: "sub-1", email: "me@example.com", preferred_username: "me-name" } };
       const calls = mockApi(base, undefined, undefined, (method) => {
         if (method === "DELETE") view = { ...view, binding: null };
@@ -1295,8 +1305,8 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       const region = await screen.findByRole("region", { name: "IdP のログイン" });
       expect(await within(region).findByText("me-name")).toBeInTheDocument();
       expect(within(region).queryByLabelText(/今のパスワード/)).toBeNull();
-      await userEvent.click(within(region).getByRole("button", { name: "紐づけを外す" }));
-      expect(await within(region).findByRole("button", { name: "IdP を紐づける" })).toBeInTheDocument();
+      await userEvent.click(within(region).getByRole("button", { name: "連携を解除" }));
+      expect(await within(region).findByRole("button", { name: "IdP と連携する" })).toBeInTheDocument();
       expect(within(region).queryByText("me-name")).toBeNull();
       expect(calls.find((c) => c.method === "DELETE /api/idp/link")?.body).toBeUndefined();
     });
@@ -1321,21 +1331,21 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       expect(await within(region).findByText("sub-only")).toBeInTheDocument();
     });
 
-    it("紐づけて戻ってきた（?idp_linked=1）ら知らせ、URL からそのキーだけを消す", async () => {
+    it("連携して戻ってきた（?idp_linked=1）ら知らせ、URL からそのキーだけを消す", async () => {
       window.history.replaceState(null, "", "/settings?idp_linked=1&x=1");
       mockApi(base);
       renderPage();
       const region = await screen.findByRole("region", { name: "IdP のログイン" });
-      expect(within(region).getByRole("status")).toHaveTextContent("IdP を紐づけた");
+      expect(within(region).getByRole("status")).toHaveTextContent("IdP と連携しました。");
       expect(window.location.pathname + window.location.search).toBe("/settings?x=1");
     });
 
-    it("紐づけに失敗して戻ってきた（?idp_error=）ら理由を出す", async () => {
+    it("連携に失敗して戻ってきた（?idp_error=）ら理由を出す", async () => {
       window.history.replaceState(null, "", "/settings?idp_error=denied");
       mockApi(base);
       renderPage();
       const region = await screen.findByRole("region", { name: "IdP のログイン" });
-      expect(within(region).getByRole("alert")).toHaveTextContent("IdP がログインを拒んだ");
+      expect(within(region).getByRole("alert")).toHaveTextContent("IdP がログインを拒否しました。");
       expect(window.location.search).toBe("");
     });
   });

@@ -95,15 +95,15 @@ export async function startIdpLink(password: string): Promise<string> {
 export function idpErrorMessage(reason: string): string {
   switch (reason) {
     case "unavailable":
-      return "IdP のログインを使えない（IdP を設定していないか、紐づけていない）";
+      return "IdP のログインを使えません。IdP の設定と連携を確かめてください。";
     case "denied":
-      return "IdP がログインを拒んだ";
+      return "IdP がログインを拒否しました。";
     case "expired":
-      return "ログインの途中の状態が無い（時間が過ぎたか、rajikura を起動し直した）。もう一度やり直してください";
+      return "ログインの途中の状態が見つかりません。時間が過ぎたか、rajikura を起動し直した可能性があります。もう一度やり直してください。";
     case "mismatch":
-      return "紐づけた相手と違う利用者だった";
+      return "連携中のアカウントと別の利用者です。";
     default:
-      return "IdP のログインに失敗した。IdP の設定を確かめてください";
+      return "IdP のログインに失敗しました。IdP の設定を確かめてください。";
   }
 }
 
