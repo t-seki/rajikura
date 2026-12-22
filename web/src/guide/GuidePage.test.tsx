@@ -980,6 +980,8 @@ describe("GuidePage の「この回を録音」", () => {
     await press(user, dialog, "この回を録音");
     const settings = await within(dialog).findByLabelText("詳細設定");
     expect(within(settings).getByText(/番組「無効な番組」は無効です/)).toBeInTheDocument();
+    // 録音されないことは 1 回だけ出す（番組の欄の下の警告は重ねない）
+    expect(within(settings).getAllByText(/有効にするまで録音されません|追加しても録音されません/)).toHaveLength(1);
     expect(within(settings).getByRole("combobox", { name: "追加先の番組" })).toHaveValue("無効な番組");
     expect(calls.some((c) => c.key.startsWith("POST "))).toBe(false);
     // 知らせを見たうえでもう一度押せば、無効な番組に足す
@@ -998,6 +1000,16 @@ describe("GuidePage の「この回を録音」", () => {
     await user.click(within(settings).getByRole("combobox", { name: "追加先の番組" }));
     await user.click(await screen.findByRole("option", { name: "朝の番組", hidden: true }));
     expect(within(settings).queryByText(/このまま追加しても/)).toBeNull();
+  });
+
+  it("詳細設定を先に開いて無効な番組を選ぶと、押す前に録音されないことが分かる", async () => {
+    mockApi({ ...dayRoute, ...showsRoute });
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openDetail(user, /無効な番組/);
+    await press(user, dialog, "詳細設定");
+    const settings = await within(dialog).findByLabelText("詳細設定");
+    expect(await within(settings).findByText(/この番組は無効のため、放送回を追加しても録音されません/)).toBeInTheDocument();
   });
 
   it("番組の名前は NFKC で揃えて比べる（全角の名前の番組にも足す）", async () => {
