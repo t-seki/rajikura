@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -205,4 +206,41 @@ func TestChangePassword(t *testing.T) {
 	if hash, _ := st.PasswordHash(context.Background()); bcrypt.CompareHashAndPassword([]byte(hash), []byte("new")) != nil {
 		t.Errorf("DB の hash が新しいパスワードでない")
 	}
+}
+
+// Given 空のパスワードと 73 バイトのパスワード、When セットアップとパスワードの変更に送る、Then 400 の error が全文で一致する。
+func TestPasswordRejectionMessages(t *testing.T) {
+	const (
+		wantEmpty = "パスワードが空です。"
+		wantLong  = "パスワードが長すぎます。72 バイトまでにしてください。"
+	)
+	errOf := func(t *testing.T, rec *httptest.ResponseRecorder) string {
+		t.Helper()
+		if rec.Code != 400 {
+			t.Fatalf("status = %d %s、want 400", rec.Code, rec.Body)
+		}
+		var b map[string]string
+		decode(t, rec.Body.Bytes(), &b)
+		return b["error"]
+	}
+	long := strings.Repeat("a", 73)
+	t.Run("POST /api/setup", func(t *testing.T) {
+		h, _, sc := newSetupUI(t)
+		if got := errOf(t, do(h, "POST", "/api/setup", setupBody(sc.Code, ""))); got != wantEmpty {
+			t.Errorf("空 = %q、want %q", got, wantEmpty)
+		}
+		if got := errOf(t, do(h, "POST", "/api/setup", setupBody(sc.Code, long))); got != wantLong {
+			t.Errorf("73 バイト = %q、want %q", got, wantLong)
+		}
+	})
+	t.Run("PUT /api/password", func(t *testing.T) {
+		h, _, _ := newUI(t, "secret")
+		c := login(t, h)
+		if got := errOf(t, do(h, "PUT", "/api/password", `{"current":"secret","password":""}`, c)); got != wantEmpty {
+			t.Errorf("空 = %q、want %q", got, wantEmpty)
+		}
+		if got := errOf(t, do(h, "PUT", "/api/password", `{"current":"secret","password":"`+long+`"}`, c)); got != wantLong {
+			t.Errorf("73 バイト = %q、want %q", got, wantLong)
+		}
+	})
 }

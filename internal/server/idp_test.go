@@ -670,3 +670,15 @@ func TestIdPLinkWithoutPreferredUsernameClaim(t *testing.T) {
 		t.Fatalf("紐づけ = %s", b)
 	}
 }
+
+// Given 知らないキーのある本文、When IdP の設定の変更に送る、Then error が「知らないキーです: 」で始まり、キーの名前を含む。
+func TestIdPPutUnknownKeyMessage(t *testing.T) {
+	e := newIdPEnv(t)
+	sess := e.login(t)
+	rec := e.req("PUT", "/api/idp", testWebHost, `{"issuer":"https://x","client_id":"a","web_url":"https://a","extra":1}`, sess)
+	var b map[string]string
+	decode(t, rec.Body.Bytes(), &b)
+	if rec.Code != 400 || !strings.HasPrefix(b["error"], "知らないキーです: ") || !strings.Contains(b["error"], "extra") {
+		t.Errorf("PUT /api/idp = %d %s、want 400 の「知らないキーです: 」で始まりキー extra を含む error", rec.Code, rec.Body)
+	}
+}

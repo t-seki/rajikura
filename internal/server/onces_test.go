@@ -398,3 +398,36 @@ func TestOnceNeedSession(t *testing.T) {
 		}
 	}
 }
+
+type errorResp struct {
+	Error string `json:"error"`
+}
+
+// Given 別の番組・同じ番組がすでに当てている放送回、When 1 回の予約を足す、Then 409 の error が全文で一致する。
+func TestOnceConflictMessages(t *testing.T) {
+	e, _ := newOnceUI(t)
+	e.call("POST", "/api/shows", `{"name":"毎週の予約の番組","check_title":false,"weekly":[{"station":"TBS","weekday":3,"start":"13:00"}]}`, 201, nil)
+	e.call("POST", "/api/shows", `{"name":"単発の番組","weekly":[]}`, 201, nil)
+	var r errorResp
+	e.call("POST", osPath("単発の番組"), airingsBody(13), 409, &r)
+	if want := "ほかの番組「毎週の予約の番組」がすでに当てています: すっぴん"; r.Error != want {
+		t.Errorf("ほかの番組 = %q、want %q", r.Error, want)
+	}
+	e.call("POST", osPath("毎週の予約の番組"), airingsBody(13), 409, &r)
+	if want := "すでに録音予定です: すっぴん"; r.Error != want {
+		t.Errorf("同じ番組 = %q、want %q", r.Error, want)
+	}
+}
+
+// Given 保存の時点で並行する要求に先を越される、When 1 回の予約を足す、Then 409 の error が全文で一致する。
+func TestOnceConflictMessageOnRace(t *testing.T) {
+	e, _ := newOnceUI(t)
+	e.call("POST", "/api/shows", `{"name":"単発の番組","weekly":[]}`, 201, nil)
+	e.ui.Onces = racingOnces{e.store}
+	rec := do(e.h, "POST", osPath("単発の番組"), airingsBody(13), e.cookie)
+	var r errorResp
+	decode(t, rec.Body.Bytes(), &r)
+	if want := "すでに録音予定の放送回があります。"; rec.Code != 409 || r.Error != want {
+		t.Errorf("POST = %d %q、want 409 %q", rec.Code, r.Error, want)
+	}
+}

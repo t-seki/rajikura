@@ -81,7 +81,7 @@ func TestHostAllowedWithoutSetting(t *testing.T) {
 	}
 }
 
-// 許していない名前の Host は、/api/ も SPA も 421 で断り、-allowed-hosts に足すよう返して、ログに Host を出す。
+// 許していない名前の Host は、/api/ も SPA も 421 で断り、許可する Host に追加するよう返して、ログに Host を出す。
 // /healthz・/metrics は Host を見ない。
 func TestHostRejected(t *testing.T) {
 	h, _, _, logs := newProtectedUI(t)
@@ -90,13 +90,20 @@ func TestHostRejected(t *testing.T) {
 		t.Fatalf("GET /api/me = %d、want 421", rec.Code)
 	}
 	var body map[string]string
-	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || !strings.Contains(body["error"], "許可されていません") {
-		t.Errorf("/api/ の 421 の本文 = %s（%v）、want JSON の error に「許可されていません」", rec.Body, err)
+	wantAPI := `Host "rajikura.example.com" は許可されていません。このドメイン名で開くには、サーバーの起動の設定で許可する Host に追加してください。`
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body["error"] != wantAPI {
+		t.Errorf("/api/ の 421 の本文 = %s（%v）、want JSON の error が %q", rec.Body, err, wantAPI)
 	}
 	rec = send(h, "GET", "/shows", "rajikura.example.com:443", "")
-	if rec.Code != http.StatusMisdirectedRequest || !strings.Contains(rec.Body.String(), "許可されていません") ||
+	wantSPA := `Host "rajikura.example.com:443" は許可されていません。このドメイン名で開くには、サーバーの起動の設定で許可する Host に追加してください。`
+	if rec.Code != http.StatusMisdirectedRequest || strings.TrimSpace(rec.Body.String()) != wantSPA ||
 		strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
-		t.Errorf("SPA = %d %q（%s）、want 421 の平文", rec.Code, rec.Body, rec.Header().Get("Content-Type"))
+		t.Errorf("SPA = %d %q（%s）、want 421 の平文 %q", rec.Code, rec.Body, rec.Header().Get("Content-Type"), wantSPA)
+	}
+	for _, w := range []string{body["error"], rec.Body.String()} {
+		if strings.Contains(w, "serve") || strings.Contains(w, "-allowed-hosts") {
+			t.Errorf("421 の文に起動の引数の名前が出ている: %q", w)
+		}
 	}
 	for _, host := range []string{"evil.example", "", "127.0.0.1.evil.example", "localhost.evil.example"} {
 		if rec := send(h, "POST", "/api/login", host, `{"password":"secret"}`); rec.Code != http.StatusMisdirectedRequest {

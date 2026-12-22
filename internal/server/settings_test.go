@@ -254,3 +254,16 @@ func TestSettingsPatchTriesRadikoLogin(t *testing.T) {
 		t.Fatalf("PATCH（非会員） = %d %s", rec.Code, rec.Body)
 	}
 }
+
+// Given 知らないキーのある本文、When 設定の変更に送る、Then error が「知らないキーです: 」で始まり、キーの名前を含む。
+func TestSettingsPatchUnknownKeyMessage(t *testing.T) {
+	h, _, cookie := newSettingsUI(t)
+	for key, body := range map[string]string{"libary": `{"libary":"x"}`, "webhook": `{"notify":{"webhook":"x"}}`} {
+		rec := do(h, "PATCH", "/api/settings", body, cookie)
+		var b map[string]string
+		decode(t, rec.Body.Bytes(), &b)
+		if rec.Code != 400 || !strings.HasPrefix(b["error"], "知らないキーです: ") || !strings.Contains(b["error"], key) {
+			t.Errorf("PATCH %s = %d %s、want 400 の「知らないキーです: 」で始まりキー %s を含む error", body, rec.Code, rec.Body, key)
+		}
+	}
+}
