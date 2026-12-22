@@ -232,7 +232,7 @@ describe("GuidePage の番組表", () => {
     renderPage();
     await screen.findByTestId("guide-list");
     await user.click(screen.getByRole("button", { name: "前の日" }));
-    expect(await screen.findByText("この放送日の番組表は空。")).toBeInTheDocument();
+    expect(await screen.findByText("この放送日の番組表はありません。")).toBeInTheDocument();
     await waitFor(() => expect(calls.map((c) => c.key)).toContain(guideKey(yesterday)));
   });
 
@@ -480,7 +480,7 @@ describe("GuidePage の検索", () => {
     await screen.findByTestId("guide-list");
     await user.type(screen.getByRole("textbox", { name: "番組名・出演者・説明で探す" }), "ふらっと");
     await user.click(screen.getByRole("button", { name: "検索" }));
-    expect(await screen.findByText("500 件を超えたので、キーワードを絞ってください。")).toBeInTheDocument();
+    expect(await screen.findByText("検索結果が 500 件を超えました。キーワードを絞ってください。")).toBeInTheDocument();
   });
 });
 
@@ -715,7 +715,7 @@ async function press(user: User, dialog: HTMLElement, name: string) {
   await user.click(button);
 }
 
-const band = () => screen.findByRole("status", { name: "知らせ" });
+const band = () => screen.findByRole("status", { name: "通知" });
 
 /** 番組D の番組を「この回を録音」で新しく作った直後の形。 */
 const madeD: Show = { name: "番組D", enabled: true, split: "none", check_title: true, weekly: [] };
@@ -1102,7 +1102,7 @@ describe("GuidePage の「詳細設定」", () => {
       await band();
       const posts = calls.filter((c) => c.key === "POST /api/shows");
       expect(posts.at(-1)?.body).toMatchObject({ name: "パンサー向井のふらっと", split: "none" });
-      await user.click(screen.getByRole("button", { name: "知らせを閉じる" }));
+      await user.click(screen.getByRole("button", { name: "通知を閉じる" }));
     }
     expect(calls.filter((c) => c.key === "POST /api/shows").map((c) => (c.body as Show).weekly.length)).toEqual([0, 1]);
   });
@@ -1160,7 +1160,7 @@ describe("GuidePage の 409 と失敗", () => {
     const dialog = await reserveNew();
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("ほかの番組「朝の番組」");
     expect(calls.map((c) => c.key)).toContain(showKey("DELETE", "番組D"));
-    expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
+    expect(screen.queryByRole("status", { name: "通知" })).toBeNull();
   });
 
   it("競合で断られた 409（reason・airing なし）は、サーバーの文を出す", async () => {
@@ -1416,7 +1416,7 @@ describe("GuidePage の「毎週録音」", () => {
     const dialog = await openDetail(user, /^朝の番組/);
     await press(user, dialog, "毎週録音");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(want);
-    expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
+    expect(screen.queryByRole("status", { name: "通知" })).toBeNull();
   });
 
   it("足す先の番組が無効な番組なら、すぐには足さず、折りたたみを開いて知らせる", async () => {
@@ -1660,12 +1660,12 @@ describe("GuidePage の帯と取り消し", () => {
     await press(user, dialog, "この回を録音");
     await band();
     await user.click(screen.getByRole("button", { name: "取り消す" }));
-    await user.click(screen.getByRole("button", { name: "知らせを閉じる" }));
+    await user.click(screen.getByRole("button", { name: "通知を閉じる" }));
     g.open();
     // 取り消しの後の番組表の読み直し（3 回目）を待ってから見る
     await waitFor(() => expect(screen.queryByText(/取り消しました/)).toBeNull());
     await new Promise((r) => setTimeout(r, 50));
-    expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
+    expect(screen.queryByRole("status", { name: "通知" })).toBeNull();
   });
 
   it("取り消しの応答を待つ間に次の予約をしたら、新しい帯を上書きしない", async () => {
@@ -1733,8 +1733,8 @@ describe("GuidePage の帯と取り消し", () => {
     const dialog = await openDetail(user, /^朝の番組/);
     await press(user, dialog, "この回を録音");
     await band();
-    await user.click(screen.getByRole("button", { name: "知らせを閉じる" }));
-    expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "通知を閉じる" }));
+    expect(screen.queryByRole("status", { name: "通知" })).toBeNull();
     expect(screen.queryByRole("button", { name: "取り消す" })).toBeNull();
   });
 
@@ -1793,7 +1793,7 @@ describe("GuidePage の録音予定の放送回", () => {
     const dialog = await openDetail(user, /番組R/);
     await press(user, dialog, "この回の予約を削除");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("1 回の予約を削除できませんでした。内部エラー");
-    expect(screen.queryByRole("status", { name: "知らせ" })).toBeNull();
+    expect(screen.queryByRole("status", { name: "通知" })).toBeNull();
   });
 
   it("やめたのを取り消すときに足し直しが 409 で断られたら、帯に理由を出す", async () => {

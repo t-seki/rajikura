@@ -180,7 +180,7 @@ describe("番組表の全国の検索", () => {
     expect(screen.getByRole("button", { name: "検索" })).not.toHaveAttribute("data-loading");
   });
 
-  it("検索中に「検索をやめる」を押したら、遅い応答が後から返っても結果を出さない", async () => {
+  it("検索中に「検索を解除」を押したら、遅い応答が後から返っても結果を出さない", async () => {
     let release = () => {};
     const waiting = new Promise<void>((r) => (release = r));
     let allDone = false;
@@ -203,7 +203,7 @@ describe("番組表の全国の検索", () => {
     await user.click(screen.getByText("全国"));
     expect(await screen.findByText(NATIONWIDE_LOADING)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "検索をやめる" }));
+    await user.click(screen.getByRole("button", { name: "検索を解除" }));
     expect(screen.queryByLabelText("検索結果")).not.toBeInTheDocument();
     expect(screen.queryByText(NATIONWIDE_LOADING)).not.toBeInTheDocument();
 
@@ -219,7 +219,7 @@ describe("番組表の全国の検索", () => {
     window.history.replaceState(null, "", `/?${new URLSearchParams({ q: "番組", scope: "all" })}`);
     mockApi({ ...common, "GET /api/guide/areas": areasOf(true), [allSearch]: () => ({ status: 200, body: allResult(2) }) });
     renderShell();
-    expect(await screen.findByText("2 局の番組表を一部取れなかった。")).toBeInTheDocument();
+    expect(await screen.findByText("2 局の番組表を一部取れませんでした。取れた分の結果を表示しています。")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "全国" })).toBeChecked();
   });
 
