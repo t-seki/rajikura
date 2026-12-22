@@ -34,6 +34,9 @@ type FetchResult struct {
 	Segments int
 	// PlaylistCreateURL は最後に使った候補 URL（playlist_create_url）。チャンクを書くたびに、そのチャンクを取った候補で上書きする。
 	PlaylistCreateURL string
+	// Token は取り終えたときに使っていたトークン。取得の途中で認証をやり直したら、やり直した後のトークン（やり直さなければ渡された token）。
+	// 呼び出し側は、同じジョブの次の放送回をこれで始める。失敗したときは入らない。
+	Token Token
 }
 
 type chunk struct {
@@ -476,5 +479,6 @@ func (c *Client) FetchTimefree(ctx context.Context, token Token, stationID strin
 			onChunk(res.DurationSeconds)
 		}
 	}
+	res.Token = token
 	return res, nil
 }
