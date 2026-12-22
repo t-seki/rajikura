@@ -48,7 +48,7 @@ var (
 	ErrTemporary = errors.New("radiko: temporary failure")
 
 	// errAuthExpired は、トークンが無効（401/403）だったことを表す。FetchTimefree と FetchLive の connect の中で、reauthRun が最大 2 段で認証をやり直す
-	// （1 段目はセッションを捨てない。2 段目はセッションを捨てて radiko のログインをし直す。取得の途中の 401・403 がセッションの拒否かトークンの切れかは未確認）。
+	// （1 段目はセッションを捨てない。2 段目はセッションを捨てて radiko のログインをし直す。動いている rajikura のログで見えたタイムフリーの取得の途中の 401・403 は、セッションが取得に効かなくなったもので、2 段目で取れた。login.go の冒頭）。
 	errAuthExpired = errors.New("radiko: token rejected")
 )
 
