@@ -95,7 +95,8 @@ type Match = { status: "loading" } | { status: "done"; once: Once | null } | { s
  * 予約なしの放送回では、番組表の選択（selection。普通のクリックなら自動の組）を足す放送回にする。選択が 2 件以上なら、選んだ
  * 放送回をチェック付きで並べ（外すと選択から外れる。onToggle）、自動の組なら「この回だけにする」（onOnly）を出す。
  * onMoreSelect があれば（タッチの操作）、1 件の詳細に「ほかの回も選択」を出す。
- * 「この回を録音」「毎週録音」は既定の足す先の番組（defaultDest）にすぐ予約し、「詳細設定」で足す先の番組などを選べる。
+ * 「この回を録音」「毎週録音」は既定の足す先の番組（defaultDest）にすぐ予約し、「詳細設定」で足す先の番組などを選べる（選んだものは
+ * 「詳細設定」を閉じても使う）。
  * 足す先の番組が、足した後にその放送日に 2 つ以上の放送回を当てる、新しく作る番組か分割番組でない番組なら、「パートを 1 つのファイルに
  * つなぐ」（既定はオン）を折りたたみの外に出す（offersJoin）。
  * 録音予定の放送回では、1 回の予約なら「この回の予約を削除」、毎週の予約なら「番組の設定を開く」を出す。
@@ -257,7 +258,8 @@ function AiringDetail({
     // 番組表の読み直しで airing のオブジェクトが替わっても読み直さない
   }, []);
 
-  // 足す先の番組。初めは既定（選んだ放送回の番組名から決まる名前の番組。defaultDest）。
+  // 足す先の番組。初めは既定（選んだ放送回の番組名から決まる名前の番組。defaultDest）。「詳細設定」で選んだら、閉じた後も
+  // 選んだ番組（閉じるのは欄を隠すだけ。知らせ・欄・追加先を食い違わせない。#243）
   const named = targets.length > 0 ? targets : [airing];
   const newName = nameEdit ?? groupName(named);
   const initial = shows ? defaultDest(shows, named) : null;
@@ -265,12 +267,9 @@ function AiringDetail({
   const chosenShow = shows?.find((s) => s.name === chosenValue);
   const picked: Dest | null = !shows
     ? null
-    : !settingsOpen
-      ? // 折りたたみを開いていなければ既定のまま
-        initial
-      : chosenShow
-        ? { kind: "existing", show: chosenShow }
-        : { kind: "new", name: newName, join };
+    : chosenShow
+      ? { kind: "existing", show: chosenShow }
+      : { kind: "new", name: newName, join };
   // 新しく作る番組のつなぐ設定は、折りたたみの外の「パートを 1 つのファイルにつなぐ」に従う
   const dest: Dest | null = picked?.kind === "new" ? { ...picked, join } : picked;
   // 足す先の番組を変えたら、出す・出さないを決め直す

@@ -1002,6 +1002,50 @@ describe("GuidePage の「この回を録音」", () => {
     expect(within(settings).queryByText(/このまま追加しても/)).toBeNull();
   });
 
+  it("詳細設定で有効な番組を選んで閉じてから押すと、既定の無効な番組ではなく選んだ番組に足す（#243）", async () => {
+    const calls = mockApi({
+      ...dayRoute,
+      ...showsRoute,
+      [onces("朝の番組")]: () => ({ status: 201, body: { onces: [created(9, stopped)] } }),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openDetail(user, /無効な番組/);
+    await press(user, dialog, "詳細設定");
+    const settings = await within(dialog).findByLabelText("詳細設定");
+    await user.click(within(settings).getByRole("combobox", { name: "追加先の番組" }));
+    await user.click(await screen.findByRole("option", { name: "朝の番組", hidden: true }));
+    await press(user, dialog, "詳細設定");
+    expect(within(dialog).queryByLabelText("詳細設定")).toBeNull();
+    await press(user, dialog, "この回を録音");
+    expect(await band()).toHaveTextContent("番組「朝の番組」に追加しました");
+    expect(calls.some((c) => c.key === onces("無効な番組"))).toBe(false);
+  });
+
+  it("詳細設定で無効な番組を選んで閉じてから押すと、知らせと欄はその番組で、もう一度押すとその番組に足す（#243）", async () => {
+    const calls = mockApi({
+      ...dayRoute,
+      ...showsRoute,
+      [onces("無効な番組")]: () => ({ status: 201, body: { onces: [created(9, morning)] } }),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    // 既定の足す先は有効な「朝の番組」の放送回
+    const dialog = await openDetail(user, /朝の番組/);
+    await press(user, dialog, "詳細設定");
+    let settings = await within(dialog).findByLabelText("詳細設定");
+    await user.click(within(settings).getByRole("combobox", { name: "追加先の番組" }));
+    await user.click(await screen.findByRole("option", { name: "無効な番組", hidden: true }));
+    await press(user, dialog, "詳細設定");
+    await press(user, dialog, "この回を録音");
+    settings = await within(dialog).findByLabelText("詳細設定");
+    expect(within(settings).getByText(/番組「無効な番組」は無効です/)).toBeInTheDocument();
+    expect(within(settings).getByRole("combobox", { name: "追加先の番組" })).toHaveValue("無効な番組");
+    expect(calls.some((c) => c.key.startsWith("POST "))).toBe(false);
+    await press(user, dialog, "この回を録音");
+    expect(await band()).toHaveTextContent("番組「無効な番組」に追加しました");
+  });
+
   it("詳細設定を先に開いて無効な番組を選ぶと、押す前に録音されないことが分かる", async () => {
     mockApi({ ...dayRoute, ...showsRoute });
     const user = userEvent.setup();
