@@ -324,19 +324,19 @@ func titleMismatchLine(job domain.Job) string {
 	return "\n番組名の食い違い: 番組表の番組名 " + strings.Join(titles, "") + " が番組の名前で始まりません。"
 }
 
-// failureText は試行のエラーを "[段階] エラー" の形にする。
+// failureText は試行のエラーを通知の本文の文にする（attemptErrorText）。
 func failureText(err error) string {
-	return fmt.Sprintf("[%s] %s", stageOf(err), oneLine(err.Error()))
+	return attemptErrorText(stageOf(err), err.Error())
 }
 
-// lastError はジョブの直近の試行のエラーを "[段階] エラー" の形で返す。無ければ空。
+// lastError はジョブの直近の試行のエラーを通知の本文の文で返す（attemptErrorText）。無ければ空。
 func (a *App) lastError(ctx context.Context, id int64) string {
 	as, err := a.Store.Attempts(ctx, id)
 	if err != nil || len(as) == 0 || as[len(as)-1].Error == "" {
 		return ""
 	}
 	last := as[len(as)-1]
-	return fmt.Sprintf("[%s] %s", last.FailedStage, oneLine(last.Error))
+	return attemptErrorText(last.FailedStage, last.Error)
 }
 
 // syncLogged は番組表を同期し、失敗したらログに出す。2 回続けて失敗したら、番組表の同期の異常の始まりを通知する
@@ -355,8 +355,16 @@ func (a *App) syncLogged(ctx context.Context) {
 	a.syncFailures++
 	if a.syncFailures >= 2 {
 		a.addAnomaly(ctx, a.log(), notify.KindSync, notify.KindSync,
-			"【番組表の同期の失敗】番組表の同期が 2 回続けて失敗しました。新しいジョブを作れません。\n直近のエラー: "+oneLine(err.Error()))
+			"【番組表の同期の失敗】番組表の同期が 2 回続けて失敗しました。新しいジョブを作れません。"+syncErrorLine(err))
 	}
+}
+
+// syncErrorLine は番組表の同期の失敗の通知に足す行（先頭の改行を含む）。radiko のエラーは言い換え、ほかは詳細として添える。
+func syncErrorLine(err error) string {
+	if cause := radikoCause(err.Error()); cause != "" {
+		return "\n直近のエラー: " + cause
+	}
+	return errorDetail(err.Error())
 }
 
 // authResult は認証の結果を見て、エリア外と判定されたらエリア外の異常の始まりを通知する（続いている間は書かない）。
@@ -370,7 +378,7 @@ func (a *App) authResult(ctx context.Context, log *slog.Logger, err error) {
 		return
 	}
 	a.addAnomaly(ctx, log, notify.KindOutOfArea, notify.KindOutOfArea,
-		"【エリア外】radiko がエリア外と判定しました。録音できないので、ジョブは再試行を待ちます。外向きの通信の経路を確かめてください。\nエラー: "+oneLine(err.Error()))
+		"【エリア外】radiko がエリア外と判定しました。録音できないので、ジョブは再試行を待ちます。外向きの通信の経路を確かめてください。")
 }
 
 // LoginResult は radiko のログインの結果（radiko.Client.OnLogin に渡すもの。ADR 0034）を見て、サービスの異常（radiko のログインの
@@ -393,7 +401,7 @@ func (a *App) LoginResult(ev radiko.LoginEvent) {
 		log.Warn("radiko が radiko のログインを拒んだ。非会員として認証して録る", "err", ev.Err)
 		a.addAnomaly(ctx, log, notify.KindLogin, notify.KindLogin,
 			"【radiko のログインの失敗】radiko がログインを拒みました。非会員として録るので、エリア外の局と、放送から 8 日目以降の放送回は録れません（ジョブは再試行を待ちます）。"+
-				"設定のログイン情報（radiko のメールアドレスとパスワード）と会員種別を確かめてください。\nエラー: "+oneLine(ev.Err.Error()))
+				"設定のログイン情報（radiko のメールアドレスとパスワード）と会員種別を確かめてください。")
 		return
 	}
 	fields := make([]any, 0, 2*len(ev.Fields))
@@ -447,7 +455,7 @@ func (a *App) notifyDeadlineNear(ctx context.Context) error {
 			continue
 		}
 		msg := fmt.Sprintf("【期限間近】%s をまだ録音できていません（状態 %s、試行 %d 回、次の試行 %s、録音期限 %s）。",
-			jobLabel(j), j.State, j.Attempts, fmtTime(j.NextAttemptAt), fmtTime(j.Deadline))
+			jobLabel(j), jobStateText(j.State), j.Attempts, fmtTime(j.NextAttemptAt), fmtTime(j.Deadline))
 		if e := a.lastError(ctx, j.ID); e != "" {
 			msg += "\n直近のエラー: " + e
 		}

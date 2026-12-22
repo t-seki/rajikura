@@ -269,7 +269,7 @@ func (a *App) wakeAnomaly(ctx context.Context, problems []error) {
 		if errors.Is(p, power.ErrWakeNotSupported) || errors.Is(p, power.ErrWakeTimersDisallowed) {
 			a.addAnomaly(ctx, a.log(), notify.KindWake, notify.KindWake,
 				"【スリープから起こせなかった】ライブ録音の前にスリープ中の PC を起こせない見込みです。放送の時刻に PC がスリープしていると、ライブで録る放送回を録れません。"+
-					"対処は docs/windows.md の「スリープ」（「起こせないと分かったときの警告」）を見てください。\n理由: "+oneLine(p.Error()))
+					"対処は docs/windows.md の「スリープ」（「起こせないと分かったときの警告」）を見てください。\n理由: "+wakeReasonText(p))
 			return
 		}
 	}
@@ -277,6 +277,15 @@ func (a *App) wakeAnomaly(ctx context.Context, problems []error) {
 		a.addAnomaly(ctx, a.log(), notify.KindRecovered, notify.KindWake,
 			"【復旧】ライブ録音の前にスリープ中の PC を起こすタイマーを、起こせる見込みで掛けられました。")
 	}
+}
+
+// wakeReasonText は、起こせないと分かった理由を通知の本文の文にする（API の名前と設定の値はログに残る）。
+// wakeAnomaly が始まりを書くのは、この 2 つの理由だけ。
+func wakeReasonText(err error) string {
+	if errors.Is(err, power.ErrWakeNotSupported) {
+		return "この PC は、タイマーではスリープから起きられません。"
+	}
+	return "電源プランの「スリープ解除タイマーの許可」が有効になっていません。"
 }
 
 // onWakeFired は、タイマーが鳴った知らせ（鳴ったタイマーの起こす時刻 at）を受ける。掛け直した後に届いた古い知らせは捨てる。
@@ -866,7 +875,7 @@ func (a *App) liveAttempt(ctx context.Context, cur live, log *slog.Logger, job d
 		}
 	}
 	if len(airings) == 0 {
-		cause := "ライブ録音でセグメントを 1 つも取れませんでした"
+		cause := errLiveNothing
 		if last := cmp.Or(stop, lf.lastErr); last != nil {
 			cause += ": " + last.Error()
 		}
@@ -942,7 +951,7 @@ func (lf *liveFetch) airing(ctx context.Context, base string, ar domain.Airing) 
 				if ctx.Err() != nil {
 					return cp, ctx.Err()
 				}
-				lf.lastErr = fmt.Errorf("認証できない: %w", err)
+				lf.lastErr = fmt.Errorf(errAuthPrefix+"%w", err)
 				lf.log.Warn("ライブ録音の認証ができない。待って繋ぎ直す", "err", err, "wait", retry)
 				if err := waitCtx(ctx, retry); err != nil {
 					return cp, err

@@ -103,7 +103,7 @@ func TestRescanFailureAnomalyAndRecovery(t *testing.T) {
 			got = m
 		}
 	}
-	for _, w := range []string{"docs/settings.md の「ライブラリの再スキャン（jellyfin）」", "エラー: boom"} {
+	for _, w := range []string{"docs/settings.md の「ライブラリの再スキャン（jellyfin）」", "詳細: boom"} {
 		if !strings.Contains(got, w) {
 			t.Errorf("通知に %q が無い: %q（送った通知 %q）", w, got, sent)
 		}

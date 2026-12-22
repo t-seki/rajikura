@@ -564,7 +564,7 @@ func TestLiveNotAvailableExpiresWithoutRetrying(t *testing.T) {
 	if j.State != domain.StateExpired {
 		t.Fatalf("job = %+v（retrying にしない）", j)
 	}
-	if got := e.notificationsOf(notify.KindExpired); len(got) != 1 || !strings.Contains(got[0], "not available") {
+	if got := e.notificationsOf(notify.KindExpired); len(got) != 1 || !strings.Contains(got[0], "radiko がこの放送回を配信していません。") {
 		t.Errorf("録音できなかったの通知 = %q", got)
 	}
 	if !e.clock.Now().Before(english.start) {
