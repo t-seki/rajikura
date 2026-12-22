@@ -212,7 +212,7 @@ export async function recordOnce(dest: Dest, targets: GuideAiring[], join = fals
     try {
       added = await addOnces(name, refs);
     } catch (err) {
-      let text = err instanceof OnceConflict ? conflictMessage(err) : message(err, "録音の予約ができませんでした。時間をおいて、もう一度試してください。");
+      let text = err instanceof OnceConflict ? conflictMessage(err) : message(err, "録音の予約ができませんでした。時間をおいて、もう一度お試しください。");
       if (changed) {
         if (err instanceof OnceRefused) {
           // 足していないと分かるので、変えた分割番組の設定も戻す
@@ -266,7 +266,7 @@ export async function recordOnce(dest: Dest, targets: GuideAiring[], join = fals
   try {
     added = await addOnces(name, refs);
   } catch (err) {
-    let text = err instanceof OnceConflict ? conflictMessage(err) : message(err, "録音の予約ができませんでした。時間をおいて、もう一度試してください。");
+    let text = err instanceof OnceConflict ? conflictMessage(err) : message(err, "録音の予約ができませんでした。時間をおいて、もう一度お試しください。");
     if (err instanceof OnceRefused) {
       // API が応答で断ったので、足していないと分かる。いま作った（番組も毎週の予約も無い）番組は残さない
       try {
@@ -394,7 +394,7 @@ export async function stopOnce(showName: string, once: Once, airing: GuideAiring
       try {
         await addOnces(showName, [refOf(airing)]);
       } catch (err) {
-        throw new Error(err instanceof OnceConflict ? conflictMessage(err) : message(err, "取り消せませんでした。時間をおいて、もう一度試してください。"));
+        throw new Error(err instanceof OnceConflict ? conflictMessage(err) : message(err, "取り消せませんでした。時間をおいて、もう一度お試しください。"));
       }
       return { message: `取り消しました（この回をまた録音します。番組「${showName}」）`, showName };
     },

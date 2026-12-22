@@ -98,7 +98,7 @@ type Match = { status: "loading" } | { status: "done"; once: Once | null } | { s
  * 「この回を録音」「毎週録音」は既定の足す先の番組（defaultDest）にすぐ予約し、「詳細設定」で足す先の番組などを選べる。
  * 足す先の番組が、足した後にその放送日に 2 つ以上の放送回を当てる、新しく作る番組か分割番組でない番組なら、「パートを 1 つのファイルに
  * つなぐ」（既定はオン）を折りたたみの外に出す（offersJoin）。
- * 録音予定の放送回では、1 回の予約なら「この回の録音をやめる」、毎週の予約なら「番組の設定を開く」を出す。
+ * 録音予定の放送回では、1 回の予約なら「この回の予約を削除」、毎週の予約なら「番組の設定を開く」を出す。
  * 録音予定の放送回でジョブ（試行がまだ無いもの）があれば「録らない」も出す。
  * 録らない予定・録らなかったのジョブがある放送回では、誰がなぜ止めたかと「録る」（録らない予定は録音予定に戻し、録らなかったは
  * 手動再試行）を出す（ADR 0019）。録らない予定・録らなかったの放送回でジョブが無いもの（展開の前、連結する番組で一部だけ
@@ -234,7 +234,7 @@ function AiringDetail({
       }
       getShow(airing.showName).then(
         (s) => live && setMatch({ status: "done", once: findOnce(s.onces, airing) ?? null }),
-        (e) => live && setMatch({ status: "error", error: message(e, "番組を読み込めませんでした。時間をおいて、もう一度試してください。") }),
+        (e) => live && setMatch({ status: "error", error: message(e, "番組を読み込めませんでした。時間をおいて、もう一度お試しください。") }),
       );
       return () => {
         live = false;
@@ -242,7 +242,7 @@ function AiringDetail({
     }
     listShows().then(
       (s) => live && setShows(s),
-      (e) => live && setShowsError(message(e, "番組の一覧を読み込めませんでした。時間をおいて、もう一度試してください。")),
+      (e) => live && setShowsError(message(e, "番組の一覧を読み込めませんでした。時間をおいて、もう一度お試しください。")),
     );
     loadDay(broadcastDayOf(airing.start)).then(
       (st) => live && setDayAirings(st.flatMap((s) => s.airings)),
@@ -297,7 +297,7 @@ function AiringDetail({
       const joinIt = joinOffered && join;
       onDone(kind === "once" ? await recordOnce(dest, targets, joinIt) : await recordWeekly(dest, targets, joinIt));
     } catch (e) {
-      setError(message(e, "録音の予約ができませんでした。時間をおいて、もう一度試してください。"));
+      setError(message(e, "録音の予約ができませんでした。時間をおいて、もう一度お試しください。"));
     } finally {
       setBusy(null);
     }
@@ -309,7 +309,7 @@ function AiringDetail({
     try {
       onDone(await stopOnce(airing.showName!, once, airing));
     } catch (e) {
-      setError(message(e, "この回の予約を削除できませんでした。時間をおいて、もう一度試してください。"));
+      setError(message(e, "この回の予約を削除できませんでした。時間をおいて、もう一度お試しください。"));
     } finally {
       setBusy(null);
     }
@@ -321,7 +321,7 @@ function AiringDetail({
     try {
       onDone(await recordSkipped(jobId, airing.showName ?? "", isSkipPlanned));
     } catch (e) {
-      setError(message(e, "この回を録音できる状態に戻せませんでした。時間をおいて、もう一度試してください。"));
+      setError(message(e, "この回を録音できる状態に戻せませんでした。時間をおいて、もう一度お試しください。"));
     } finally {
       setBusy(null);
     }
@@ -333,7 +333,7 @@ function AiringDetail({
     try {
       onDone(await skipPlanned(jobId, airing.showName ?? ""));
     } catch (e) {
-      setError(message(e, "この回を録らない予定にできませんでした。時間をおいて、もう一度試してください。"));
+      setError(message(e, "この回を録らない予定にできませんでした。時間をおいて、もう一度お試しください。"));
     } finally {
       setBusy(null);
     }
