@@ -266,7 +266,7 @@ func (a *App) attempt(ctx context.Context, cur live, log *slog.Logger, job domai
 				t, err := a.Fetcher.Authenticate(ctx)
 				a.authResult(ctx, log, err)
 				if err != nil {
-					return saved{}, failAt(domain.StageFetch, fmt.Errorf("認証できない: %w", err))
+					return saved{}, failAt(domain.StageFetch, fmt.Errorf(errAuthPrefix+"%w", err))
 				}
 				a.seeOwnArea(ctx, log, t.AreaID)
 				token = &t
@@ -880,11 +880,11 @@ func (a *App) finishAtDeadline(ctx context.Context, cur live, log *slog.Logger, 
 	if verdict == domain.VerdictExpire {
 		log.Warn("録音期限を過ぎ、何も取れていないので期限切れにする")
 		// 通知には、録音期限を過ぎる前の直近の試行のエラーを書く。
-		cause := "録音期限を過ぎ、何も取れていません"
+		cause := "録音期限を過ぎても、何も取れていません。"
 		if prev := a.lastError(ctx, job.ID); prev != "" {
-			cause += "。その前の試行のエラー: " + prev
+			cause += "その前の試行: " + prev
 		}
-		if err := a.record(ctx, job, started, saved{}, failAt(domain.StageFetch, errors.New("録音期限を過ぎた"))); err != nil {
+		if err := a.record(ctx, job, started, saved{}, failAt(domain.StageFetch, errors.New(errPastDeadline))); err != nil {
 			return err
 		}
 		return a.expire(ctx, log, job, cause)
@@ -893,11 +893,11 @@ func (a *App) finishAtDeadline(ctx context.Context, cur live, log *slog.Logger, 
 		// 録り直しの試行（前の保存先がある）は、一部しか取れていなければ取れた分を保存せずに期限切れにし、前のファイル・保存先・
 		// 欠落の印を前のまま残す（前のファイルを欠落のあるファイルで置き換えない。ADR 0036）。
 		log.Warn("録り直しで録音期限までに一部しか取れなかったので、前のファイルを残して期限切れにする", "fetched", len(job.Airings)-len(missing), "missing", len(missing), "path", job.OutputPath)
-		cause := fmt.Sprintf("録り直しで録音期限までに %d 個の放送回のうち %d 個しか取れなかったので、取れた分を保存せず、前に保存したファイル（%s）を残しました", len(job.Airings), len(job.Airings)-len(missing), job.OutputPath)
+		cause := fmt.Sprintf("録り直しで録音期限までに %d 個の放送回のうち %d 個しか取れなかったので、取れた分を保存せず、前に保存したファイル（%s）を残しました。", len(job.Airings), len(job.Airings)-len(missing), job.OutputPath)
 		if prev := a.lastError(ctx, job.ID); prev != "" {
-			cause += "。その前の試行のエラー: " + prev
+			cause += "その前の試行: " + prev
 		}
-		if err := a.record(ctx, job, started, saved{}, failAt(domain.StageFetch, errors.New("録音期限を過ぎ、録り直しで一部しか取れていない"))); err != nil {
+		if err := a.record(ctx, job, started, saved{}, failAt(domain.StageFetch, errors.New(errPastDeadlinePart))); err != nil {
 			return err
 		}
 		return a.expire(ctx, log, job, cause)
@@ -977,7 +977,7 @@ func (a *App) rescan(ctx context.Context, cur live, log *slog.Logger) {
 		log.Warn("ライブラリの再スキャンを頼めない", "err", err)
 		a.addAnomaly(ctx, log, notify.KindRescan, notify.KindRescan,
 			"【再スキャンの失敗】ライブラリの再スキャンを頼めませんでした。録音したものが Jellyfin に表示されるのが、Jellyfin の定期スキャンまで遅れます。"+
-				"対処は docs/settings.md の「ライブラリの再スキャン（jellyfin）」を見てください。\nエラー: "+oneLine(err.Error()))
+				"対処は docs/settings.md の「ライブラリの再スキャン（jellyfin）」を見てください。"+errorDetail(err.Error()))
 		return
 	}
 	log.Info("ライブラリの再スキャンを頼んだ")

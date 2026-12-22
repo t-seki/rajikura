@@ -83,7 +83,7 @@ func (a *App) BackupIfDue(ctx context.Context) {
 		log.Error("バックアップを取れない（1 時間後にまた取ろうとする）", "err", err)
 		a.addAnomaly(ctx, log, notify.KindBackup, notify.KindBackup,
 			"【バックアップの失敗】自動のバックアップを取れませんでした。DB を失ったときに戻せなくなります。バックアップの取る先（backup_dir）を確かめてください。\nバックアップの取る先: "+
-				cur.backupDir+"\nエラー: "+oneLine(err.Error()))
+				cur.backupDir+errorDetail(err.Error()))
 		return
 	}
 	log.Info("バックアップを取った", "file", path)

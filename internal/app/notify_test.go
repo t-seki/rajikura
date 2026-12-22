@@ -181,7 +181,7 @@ func TestNotifyExpired(t *testing.T) {
 		t.Fatalf("job = %+v", j)
 	}
 	e.checkNotifications()
-	d.expectOne(t, "【録音できなかった】", flatShow.Name, "2026-10-07", "直近のエラー: [fetch]")
+	d.expectOne(t, "【録音できなかった】", flatShow.Name, "2026-10-07", "直近のエラー: 入手に失敗しました。")
 }
 
 // 録音期限を過ぎて何も取れていないときも通知し、その前の試行のエラーを書く。
@@ -202,7 +202,7 @@ func TestNotifyExpiredAtDeadline(t *testing.T) {
 		t.Fatalf("job = %+v", j)
 	}
 	e.checkNotifications()
-	d.expectOne(t, "【録音できなかった】", flatShow.Name, "録音期限を過ぎ", "その前の試行のエラー: [fetch]")
+	d.expectOne(t, "【録音できなかった】", flatShow.Name, "録音期限を過ぎ", "その前の試行: 入手に失敗しました。")
 }
 
 // 欠落ありで保存したら通知する。再試行待ちになっただけでは通知しない。
@@ -307,7 +307,7 @@ func TestNotifyDeadlineNear(t *testing.T) {
 
 	// 次の周で送り直す。
 	e.checkNotifications()
-	d.expectOne(t, "【期限間近】", flatShow.Name, "retrying", "直近のエラー: [fetch]")
+	d.expectOne(t, "【期限間近】", flatShow.Name, "状態 再試行待ち", "直近のエラー: 入手に失敗しました。")
 	e.clock.Set(j.Deadline.Add(-time.Hour))
 	e.checkNotifications()
 	d.expectNone(t)
