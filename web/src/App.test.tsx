@@ -930,8 +930,8 @@ describe("画面ごとの URL", () => {
       body: {
         notifications: [
           { id: 3, kind: "expired", message: "【録音できなかった】番組A", createdAt: "2026-10-15T03:00:00Z", failed: false, read: false, link: "/jobs/5" },
-          { id: 2, kind: "unmatched_day", message: "【当たらない日】朝の/番組", createdAt: "2026-10-15T02:00:00Z", failed: false, read: false, link: `/shows/${enc(show.name)}` },
-          { id: 1, kind: "keyword_limit", message: "【キーワードの上限】", createdAt: "2026-10-15T01:00:00Z", failed: false, read: false, link: "/keywords" },
+          { id: 2, kind: "unmatched_day", message: "【予約に合う放送回がない日】朝の/番組", createdAt: "2026-10-15T02:00:00Z", failed: false, read: false, link: `/shows/${enc(show.name)}` },
+          { id: 1, kind: "keyword_limit", message: "【キーワードの上限で止めた】", createdAt: "2026-10-15T01:00:00Z", failed: false, read: false, link: "/keywords" },
         ],
       },
     }),

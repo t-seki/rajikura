@@ -268,7 +268,7 @@ func (a *App) wakeAnomaly(ctx context.Context, problems []error) {
 	for _, p := range problems {
 		if errors.Is(p, power.ErrWakeNotSupported) || errors.Is(p, power.ErrWakeTimersDisallowed) {
 			a.addAnomaly(ctx, a.log(), notify.KindWake, notify.KindWake,
-				"【スリープから起こせない】ライブ録音の前にスリープ中の PC を起こせない見込みです。放送の時刻に PC がスリープしていると、ライブで録る放送回を録れません。"+
+				"【スリープから起こせなかった】ライブ録音の前にスリープ中の PC を起こせない見込みです。放送の時刻に PC がスリープしていると、ライブで録る放送回を録れません。"+
 					"対処は docs/windows.md の「スリープ」（「起こせないと分かったときの警告」）を見てください。\n理由: "+oneLine(p.Error()))
 			return
 		}
