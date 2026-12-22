@@ -273,11 +273,14 @@ func (a *App) attempt(ctx context.Context, cur live, log *slog.Logger, job domai
 			}
 			var err error
 			base := fetched
-			if file, d, err = a.fetchAiring(ctx, *token, dir, ar, func(seconds float64) {
+			var used radiko.Token
+			if file, d, used, err = a.fetchAiring(ctx, *token, dir, ar, func(seconds float64) {
 				a.setFetched(job.ID, base+time.Duration(seconds*float64(time.Second)))
 			}); err != nil {
 				return saved{}, failAt(domain.StageFetch, fmt.Errorf("%s の放送回を取れない: %w", broadcastClock(ar.Day(), ar.Start), err))
 			}
+			// 取得の途中で認証をやり直したら、次の放送回はやり直した後のトークンで始める。
+			*token = used
 			fetched += d
 			a.setFetched(job.ID, fetched)
 		}
@@ -312,18 +315,18 @@ func doneAiring(dir string, ar domain.Airing) (string, time.Duration, bool) {
 
 // fetchAiring は放送回を <開始時刻>.aac に入手し、取り終えた印として #EXTINF の合計を <開始時刻>.extinf に書く。
 // 途中のファイルは消して取り直す。onChunk は、チャンクを書くたびに、この放送回でそれまでに書いた #EXTINF の合計秒数で呼ぶ
-// （radiko.Client.FetchTimefree の onChunk）。
-func (a *App) fetchAiring(ctx context.Context, token radiko.Token, dir string, ar domain.Airing, onChunk func(seconds float64)) (string, time.Duration, error) {
+// （radiko.Client.FetchTimefree の onChunk）。戻り値のトークンは、取り終えたときに使っていたもの（取得の途中で認証をやり直したら、やり直した後のもの）。
+func (a *App) fetchAiring(ctx context.Context, token radiko.Token, dir string, ar domain.Airing, onChunk func(seconds float64)) (string, time.Duration, radiko.Token, error) {
 	base := airingBase(dir, ar)
 	aac, mark, part := base+".aac", base+".extinf", base+".aac.part"
 	for _, p := range []string{mark, aac} {
 		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return "", 0, err
+			return "", 0, token, err
 		}
 	}
 	f, err := os.Create(part)
 	if err != nil {
-		return "", 0, err
+		return "", 0, token, err
 	}
 	res, err := a.Fetcher.FetchTimefree(ctx, token, ar.StationID, ar.Start, ar.End, f, onChunk)
 	if cerr := f.Close(); err == nil {
@@ -331,16 +334,16 @@ func (a *App) fetchAiring(ctx context.Context, token radiko.Token, dir string, a
 	}
 	if err != nil {
 		os.Remove(part)
-		return "", 0, err
+		return "", 0, token, err
 	}
 	if err := os.Rename(part, aac); err != nil {
 		os.Remove(part)
-		return "", 0, err
+		return "", 0, token, err
 	}
 	if err := os.WriteFile(mark, []byte(strconv.FormatFloat(res.DurationSeconds, 'f', -1, 64)), 0o644); err != nil {
-		return "", 0, err
+		return "", 0, token, err
 	}
-	return aac, time.Duration(res.DurationSeconds * float64(time.Second)), nil
+	return aac, time.Duration(res.DurationSeconds * float64(time.Second)), res.Token, nil
 }
 
 // fetchedAirings は、ジョブの放送回のうち取り終えたものの数と、放送回の並びでの取れたかどうかを返す。

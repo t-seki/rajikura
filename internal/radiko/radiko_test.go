@@ -280,6 +280,9 @@ func TestFetchTimefree(t *testing.T) {
 	if res.PlaylistCreateURL != f.srv.URL+"/tf/playlist.m3u8" {
 		t.Errorf("url = %q", res.PlaylistCreateURL)
 	}
+	if res.Token != tok {
+		t.Errorf("認証し直さなかったのに、結果のトークン = %+v, want %+v（渡したもの）", res.Token, tok)
+	}
 	if f.authCount != 1 {
 		t.Errorf("authCount = %d", f.authCount)
 	}
@@ -315,12 +318,16 @@ func TestFetchTimefreeTokenExpiry(t *testing.T) {
 	f, c, tok, start, end := fetchEnv(t)
 	f.expireAtPlaylistReq = 2 // 2 チャンク目の前に失効
 	var out bytes.Buffer
-	_, err := c.FetchTimefree(context.Background(), tok, "TBS", start, end, &out, nil)
+	res, err := c.FetchTimefree(context.Background(), tok, "TBS", start, end, &out, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if f.authCount != 2 {
 		t.Errorf("authCount = %d, want 2 (one re-authentication)", f.authCount)
+	}
+	// 認証し直したので、結果のトークンは、やり直した後のもの（呼び出し側が次の放送回に使う）。
+	if res.Token.Value == "" || res.Token == tok {
+		t.Errorf("結果のトークン = %+v, want 認証し直した後のもの（渡したのは %+v）", res.Token, tok)
 	}
 	if out.String() != expectedAudio(start, end) {
 		t.Errorf("audio mismatch: chunk 2 must not be duplicated or lost")
