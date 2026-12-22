@@ -33,7 +33,7 @@ docker logs rajikura 2>&1 | grep setup_code      # セットアップコード
 
 この後は、[初めて入れるとき](#初めて入れるとき)の手順 2 から続ける。手順 3 の保存先には `/library` を入れる。
 
-- Web UI を名前（`rajikura.example.com` など）で開くなら、その名前を `-allowed-hosts` に渡す（[起動の設定とデータのフォルダ](cli.md#起動の設定とデータのフォルダ)）。名前が無いと 421 で断られる。
+- Web UI をドメイン名（`rajikura.example.com` など）で開くなら、そのドメイン名を `-allowed-hosts` に渡す（[起動の設定とデータのフォルダ](cli.md#起動の設定とデータのフォルダ)）。渡さないと 421 で断られる。
   - イメージ名の後に引数を書くと既定の引数が置き換わるので、`-data /data` と `serve` も書く（例: `ghcr.io/t-seki/rajikura:vX.Y.Z -data /data -allowed-hosts rajikura.example.com serve`）。
 - バックアップを自動で取るなら、取る先のフォルダもマウントして、設定の `backup_dir` にする（[自動のバックアップ](backup.md#自動のバックアップ)）。
 
@@ -81,6 +81,6 @@ CLI（`jobs`・`retry`・`skip`・`record`・`rerecord`・`chapters`・`move`・
 - 版は、`rajikura version` か、Web UI のナビの下に出る。
 - ログは、コンソールで動かす `serve` では標準エラーに出る。コンテナでは `docker logs rajikura`。Windows のサービスでは、データのフォルダの `logs\rajikura.log`（[windows.md](windows.md)）。ログを人に見せるときは、Webhook の URL、パスワード、API トークン、セットアップコードを伏せる。 <!-- 足したら直す: データのフォルダ -->
 - Web UI のパスワードを忘れた・IdP のログインで締め出された: `serve -reset-password` で起動し、セットアップコードから決め直す。API トークンは発行し直しになり、IdP のログインの紐づけも消えるので紐づけ直す（IdP の設定は残る。[cli.md の「serve」](cli.md#serve)）。
-- Web UI を名前で開くと 421 で断られる: `-allowed-hosts` にその名前を渡す（[起動の設定とデータのフォルダ](cli.md#起動の設定とデータのフォルダ)）。
+- Web UI をドメイン名で開くと 421 で断られる: `-allowed-hosts` にそのドメイン名を渡す（[起動の設定とデータのフォルダ](cli.md#起動の設定とデータのフォルダ)）。
 - 録れない・録り終えなかった: ナビの「ジョブ」で、ジョブの状態と詳細を見る。
 - 上で足りないとき: [Issues](https://github.com/t-seki/rajikura/issues) に、[CONTRIBUTING.md](../CONTRIBUTING.md) のとおり書く。

@@ -19,7 +19,7 @@
 //
 // serve の起動の設定は、フラグ -data（データのフォルダ。DB・鍵のファイル・作業用フォルダと、Web UI のパスワードが決まるまでの間だけ setup-code.txt を置く。
 // Windows のサービスとして動くときは、ログのフォルダ logs も置く。既定は実行ファイルと同じフォルダ）と -listen（既定は :8080）と
-// -allowed-hosts（IP のアドレスと localhost のほかに、Web UI・API を名前で開くときの名前。カンマ区切り。既定は空。
+// -allowed-hosts（IP のアドレスと localhost のほかに、Web UI・API をドメイン名で開くときの、そのドメイン名。カンマ区切り。既定は空。
 // docs/adr/0021-web-ui-origin-host-and-login-limit.md）の 3 つだけ。serve の前にも後にも書ける（`rajikura -data /data serve` と
 // `rajikura serve -data /data` は同じ）。設定（保存先・通知先など）は DB に置き、Web UI で変える
 // （docs/adr/0015-settings-and-secrets-in-db.md）。0.x の -config は無くなったので、付けたら入れ方の docs を添えて止める。
@@ -106,7 +106,7 @@ func addBootFlags(fs *flag.FlagSet) bootFlags {
 	return bootFlags{
 		data:         fs.String("data", "", "serve のデータのフォルダ（DB・鍵のファイル・作業用フォルダと、Web UI のパスワードが決まるまでの間だけ setup-code.txt を置く。Windows のサービスとして動くときは logs も。既定は実行ファイルと同じフォルダ）"),
 		listen:       fs.String("listen", "", "serve が /healthz・/metrics・Web UI・API を待ち受けるアドレス（既定は "+config.DefaultListen+"）"),
-		allowedHosts: fs.String("allowed-hosts", "", "serve の Web UI・API を名前で開くときの名前（カンマ区切り。IP のアドレスと localhost は書かなくても開ける）"),
+		allowedHosts: fs.String("allowed-hosts", "", "serve の Web UI・API をドメイン名で開くときの、そのドメイン名（カンマ区切り。IP のアドレスと localhost は書かなくても開ける）"),
 		config:       fs.String("config", "", "無くなった（-data を使う）"),
 	}
 }
@@ -348,7 +348,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "-data は serve のデータのフォルダ（DB・鍵のファイル・作業用フォルダと、Web UI のパスワードが決まるまでの間だけ setup-code.txt を置く。")
 	fmt.Fprintln(w, "Windows のサービスとして動くときは、ログのフォルダ logs も置く）。既定は実行ファイルと同じフォルダ。")
 	fmt.Fprintf(w, "-listen は serve が待ち受けるアドレス。既定は %s。\n", config.DefaultListen)
-	fmt.Fprintln(w, "-allowed-hosts は、Web UI・API を名前で開くときの名前（カンマ区切り）。IP のアドレスと localhost は書かなくても開ける。")
+	fmt.Fprintln(w, "-allowed-hosts は、Web UI・API をドメイン名で開くときの、そのドメイン名（カンマ区切り）。IP のアドレスと localhost は書かなくても開ける。")
 	fmt.Fprintln(w, "設定（保存先・通知先など）は Web UI で変える。")
 	fmt.Fprintf(w, "jobs・retry・skip・record・rerecord・chapters・move・backup は serve の HTTP API を呼ぶ。接続先と API トークンは、-url・-token → 環境変数 %s・%s →\n", client.EnvURL, client.EnvToken)
 	fmt.Fprintln(w, "設定ファイル（Windows は %AppData%\\rajikura\\client.toml、Linux は ~/.config/rajikura/client.toml。キーは url と token）の順に読む。")

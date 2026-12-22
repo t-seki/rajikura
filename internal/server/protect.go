@@ -73,7 +73,7 @@ func (u *UI) protect(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		api := isAPIPath(r.URL.Path)
 		if !hostAllowed(r.Host, u.AllowedHosts) {
-			u.log().Warn("許していない Host の要求を断った（名前で開くなら serve の -allowed-hosts に足す）", "host", r.Host, "path", r.URL.Path)
+			u.log().Warn("許していない Host の要求を断った（このドメイン名で開くなら serve の -allowed-hosts に足す）", "host", r.Host, "path", r.URL.Path)
 			msg := fmt.Sprintf("Host %q は許可されていません。このドメイン名で開くには、サーバーの起動の設定で許可する Host に追加してください。", r.Host)
 			if api {
 				writeJSON(w, http.StatusMisdirectedRequest, map[string]string{"error": msg})
