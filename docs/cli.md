@@ -235,7 +235,7 @@ rajikura -url '<serve の URL>' -token '<発行したトークン>' move -show '
 | --- | --- | --- |
 | `-data` | データのフォルダ（下の表）。無ければ作る | 実行ファイルと同じフォルダ |
 | `-listen` | `serve` が `GET /healthz`・`GET /metrics`・Web UI・API を待ち受けるアドレス（`host:port`） | `:8080` <!-- 足したら直す: 待ち受ける口 --> |
-| `-allowed-hosts` | IP のアドレスと `localhost` のほかに、Web UI・API が受ける名前。カンマで区切って並べる（例 `rajikura.example.com,pc.example.ts.net`）。大文字小文字は区別せず、ポートは見ない。名前で開く構成（リバースプロキシ、Tailscale の MagicDNS など）では、その名前を足す（[api.md の「ブラウザ経由の攻撃とログインの総当たりへの守り」](api.md#ブラウザ経由の攻撃とログインの総当たりへの守り)） | 空（IP のアドレスと `localhost` だけ） |
+| `-allowed-hosts` | IP のアドレスと `localhost` のほかに、Web UI・API が受ける名前。カンマで区切って並べる（例 `rajikura.example.com,pc.example.ts.net`）。大文字小文字は区別せず、ポートは見ない。ドメイン名で開く構成（リバースプロキシ、Tailscale の MagicDNS など）では、そのドメイン名を足す（[api.md の「ブラウザ経由の攻撃とログインの総当たりへの守り」](api.md#ブラウザ経由の攻撃とログインの総当たりへの守り)） | 空（IP のアドレスと `localhost` だけ） |
 
 データのフォルダに置くもの: <!-- 足したら直す: データのフォルダ -->
 
