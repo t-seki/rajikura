@@ -222,7 +222,8 @@ function AiringDetail({
   const [join, setJoin] = useState(true);
   const [busy, setBusy] = useState<"once" | "weekly" | "stop" | "retry" | "skip" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // 無効な番組を追加先にして予約ボタンを押し、予約せずに知らせた番組の名前
+  const [noticeShow, setNoticeShow] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -286,9 +287,7 @@ function AiringDetail({
     if (disabledDest(dest) && !settingsOpen) {
       // 足す先の番組が無効な番組なら、すぐには足さない。折りたたみを開いて知らせる
       setSettingsOpen(true);
-      setNotice(
-        `番組「${dest.kind === "existing" ? dest.show.name : ""}」は無効です。このまま追加しても、有効にするまで録音されません。追加先を選び直すか、もう一度押すと追加します。`,
-      );
+      setNoticeShow(dest.kind === "existing" ? dest.show.name : null);
       return;
     }
     setBusy(kind);
@@ -492,9 +491,9 @@ function AiringDetail({
               <Loader />
             ) : (
               <Stack gap="xs" aria-label="詳細設定">
-                {notice && (
+                {noticeShow !== null && (
                   <Alert color="yellow" role="status">
-                    {notice}
+                    番組「{noticeShow}」は無効です。このまま追加しても、有効にするまで録音されません。追加先を選び直すか、もう一度押すと追加します。
                   </Alert>
                 )}
                 <Select
@@ -507,13 +506,13 @@ function AiringDetail({
                   onChange={(v) => {
                     if (!v) return;
                     setDestValue(v);
-                    setNotice(null);
+                    setNoticeShow(null);
                   }}
                   allowDeselect={false}
                   searchable
                 />
                 {chosenShow ? (
-                  <ExistingShowInfo show={chosenShow} stations={stations} />
+                  <ExistingShowInfo show={chosenShow} stations={stations} noticed={noticeShow === chosenShow.name} />
                 ) : (
                   <>
                     <TextInput
@@ -539,8 +538,11 @@ function AiringDetail({
 /** 番組の分割番組の設定の表示。 */
 const splitLabel = { none: "分割番組でない", join: "分割番組・つなぐ", separate: "分割番組・パートごと" } as const;
 
-/** 既存の番組を選んだときに、その番組の分割番組の設定と予約を表示する（変えない）。 */
-function ExistingShowInfo({ show, stations }: { show: Show; stations: { id: string; name: string }[] }) {
+/**
+ * 既存の番組を選んだときに、その番組の分割番組の設定と予約を表示する（変えない）。無効な番組の警告は、同じ番組の知らせを
+ * 出している間（noticed）は出さない（録音されないことを 2 回出さない）。
+ */
+function ExistingShowInfo({ show, stations, noticed }: { show: Show; stations: { id: string; name: string }[]; noticed: boolean }) {
   return (
     <Stack gap={4}>
       <Text size="sm" c="dimmed">
@@ -549,7 +551,7 @@ function ExistingShowInfo({ show, stations }: { show: Show; stations: { id: stri
       <Text size="sm" c="dimmed">
         毎週の予約: {show.weekly.length === 0 ? "なし" : weeklySummaries(show.weekly, stations).join("、")}
       </Text>
-      {!show.enabled && (
+      {!show.enabled && !noticed && (
         <Alert color="yellow" role="status">
           この番組は無効のため、放送回を追加しても録音されません。有効にすると録音されます。
         </Alert>
