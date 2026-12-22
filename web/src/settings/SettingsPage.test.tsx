@@ -1152,6 +1152,19 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
     expect(folderCalls(calls)).toEqual([""]);
   });
 
+  it("一覧の先頭の .. で親へ上がる。根の一覧では .. を出さない", async () => {
+    const calls = mockApi(base, undefined, (p) => (p === "" ? ok("", "", ["C:"]) : ok(p, "", [])));
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "保存先のフォルダを選ぶ" }));
+    const up = await screen.findByRole("button", { name: "上のフォルダ" });
+    expect(up).toHaveTextContent("..");
+    expect(screen.getByText("フォルダはありません。")).toBeInTheDocument();
+    await userEvent.click(up);
+    expect(await screen.findByRole("button", { name: "C:" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "上のフォルダ" })).toBeNull();
+    expect(folderCalls(calls)).toEqual(["/library", ""]);
+  });
+
   describe("IdP のログイン", () => {
     const configured: IdpView = {
       ...idpBase,
