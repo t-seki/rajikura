@@ -37,7 +37,7 @@ curl -i http://localhost:8080/healthz
 | メトリクス | 種類 | 意味 |
 | --- | --- | --- |
 | `rajikura_last_saved_timestamp_seconds` | gauge | 最後にジョブを保存した時刻（Unix 秒）。起動時に DB（`app_state` の `last_saved_at`）から読むので、再起動で 0 に戻らない。一度も保存していなければ 0 |
-| `rajikura_notify_failures_total{kind}` | counter | 通知先に送れなかった通知の数。作ってから 1 時間を過ぎた通知を送ろうとして送れず、「送れなかった」の印を付けたときに 1 つ数える（1 時間を過ぎる前の、送り直している間の失敗は数えない）。`kind` は通知の種類（`recorded`（録音済み）・`missing`（欠落あり）・`expired`（録音できなかった）・`skipped`（録らなかった）・`skip_planned`（録らない予定にした）・`unskipped`（録音予定に戻した）・`deadline_near`（期限間近）・`keyword_added`（キーワードで録音予定）・`keyword_limit`（キーワードの上限）・`unmatched_day`（当たらない日）・`area_changed`（自分のエリアが変わった）・`sync`（番組表の同期の失敗）・`out_of_area`（エリア外）・`login`（radiko のログインの失敗）・`backup`（バックアップの失敗）・`wake`（スリープから起こせない）・`rescan`（再スキャンの失敗）・`recovered`（復旧））。テスト通知（`test`）は送れなくても数えず、`kind="test"` の系列も出さない（人がその場で結果を見ている）。起動時に種類ごとに 0 で出す。再起動で 0 に戻る（Prometheus の `increase()` が扱う） <!-- 足したら直す: 通知の種類 --> |
+| `rajikura_notify_failures_total{kind}` | counter | 通知先に送れなかった通知の数。作ってから 1 時間を過ぎた通知を送ろうとして送れず、「送れなかった」の印を付けたときに 1 つ数える（1 時間を過ぎる前の、送り直している間の失敗は数えない）。`kind` は通知の種類（`recorded`（録音済み）・`missing`（欠落あり）・`expired`（録音できなかった）・`skipped`（録らなかった）・`skip_planned`（録らない予定にした）・`unskipped`（録音予定に戻した）・`deadline_near`（期限間近）・`keyword_added`（キーワードで録音予定にした）・`keyword_limit`（キーワードの上限で止めた）・`unmatched_day`（予約に合う放送回がない日）・`area_changed`（自分のエリアが変わった）・`sync`（番組表の同期の失敗）・`out_of_area`（エリア外）・`login`（radiko のログインの失敗）・`backup`（バックアップの失敗）・`wake`（スリープから起こせなかった）・`rescan`（再スキャンの失敗）・`recovered`（復旧））。テスト通知（`test`）は送れなくても数えず、`kind="test"` の系列も出さない（人がその場で結果を見ている）。起動時に種類ごとに 0 で出す。再起動で 0 に戻る（Prometheus の `increase()` が扱う） <!-- 足したら直す: 通知の種類 --> |
 
 - メトリクスの名前とラベルは、監視との約束なので変えない（足すことはある）。`kind` の値は、通知の種類が増えると増える。
 - ラベルに番組名・番組の名前は入れない（`kind` だけ）。秘密を出さず、ラベルの組み合わせが際限なく増えないようにするため。

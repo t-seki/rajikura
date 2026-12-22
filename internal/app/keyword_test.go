@@ -133,7 +133,7 @@ func TestKeywordSyncCreatesShowAndRecords(t *testing.T) {
 		t.Fatalf("記録 = %+v", recs)
 	}
 	e.checkNotifications()
-	d.expectOne(t, "【キーワードで録音予定】", "イモトアヤコ", suppin.title, "放送日 2026-10-07 11:00〜11:01 TBSラジオ",
+	d.expectOne(t, "【キーワードで録音予定にした】", "イモトアヤコ", suppin.title, "放送日 2026-10-07 11:00〜11:01 TBSラジオ",
 		"番組「"+suppin.title+"」は新しく作りました")
 	// 通知は足した先の番組を指す。
 	if ns := e.notifications(); len(ns) != 1 || ns[0].Kind != notify.KindKeywordAdded || ns[0].Show != suppin.title || ns[0].JobID != 0 {
@@ -314,7 +314,7 @@ func TestKeywordLimitAndOverlap(t *testing.T) {
 	got := d.take()
 	limits := 0
 	for _, m := range got {
-		if strings.HasPrefix(m, "【キーワードの上限】") {
+		if strings.HasPrefix(m, "【キーワードの上限で止めた】") {
 			limits++
 			if !strings.Contains(m, "「説明」") || !strings.Contains(m, "上限（1 件）") {
 				t.Errorf("上限の通知 = %q", m)

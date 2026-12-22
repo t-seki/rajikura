@@ -72,7 +72,7 @@ func TestSyncUnmatchedDays(t *testing.T) {
 		t.Fatalf("通知 = %+v", ns)
 	}
 	e.checkNotifications()
-	msg := d.expectOne(t, "【当たらない日】", "番組「パンサー向井のふらっと」",
+	msg := d.expectOne(t, "【予約に合う放送回がない日】", "番組「パンサー向井のふらっと」",
 		"\n- 10/7（水）09:00 は放送回が見つかりませんでした。その時刻は「ニュース」（08:31〜10:00）です。番組名の合う放送回: 08:30〜08:31、10:00〜10:01",
 		"\n- 10/14（水）09:00 は放送回が見つかりませんでした。")
 	if strings.Count(msg, "\n- ") != 2 {
@@ -107,7 +107,7 @@ func TestSyncUnmatchedDays(t *testing.T) {
 	e.putShows(second)
 	e.sync()
 	e.checkNotifications()
-	msg = d.expectOne(t, "【当たらない日】", "10/7（水）25:00 は放送回が見つかりませんでした。その時刻を含む放送回も番組表にありません。", "10/14（水）25:00")
+	msg = d.expectOne(t, "【予約に合う放送回がない日】", "10/7（水）25:00 は放送回が見つかりませんでした。その時刻を含む放送回も番組表にありません。", "10/14（水）25:00")
 	if strings.Contains(msg, "09:00") {
 		t.Errorf("通知した当たらない日は重ねない: %q", msg)
 	}
@@ -149,7 +149,7 @@ func TestExpandUnmatchedDays(t *testing.T) {
 		t.Fatalf("当たらない日 = %+v", got)
 	}
 	e.checkNotifications()
-	d.expectOne(t, "【当たらない日】", "10/7（水）09:00", "10/14（水）09:00")
+	d.expectOne(t, "【予約に合う放送回がない日】", "10/7（水）09:00", "10/14（水）09:00")
 
 	// 毎週の予約を放送回のある時刻に変えると消える。
 	moved := domain.NewShow(unmatchedShow.Name, domain.NewWeekly("TBS", time.Wednesday, domain.Clock{Hour: 8, Minute: 30}))

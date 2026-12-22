@@ -51,7 +51,7 @@ func TestSkipPlannedBeforeAiring(t *testing.T) {
 	if j.State != domain.StateSkipped || j.Settled || j.ByPerson {
 		t.Fatalf("食い違う: %+v", j)
 	}
-	if got := e.notificationOf(notify.KindSkipPlanned); got != "【録らない予定】イモトアヤコのすっぴんしゃん・放送日 2026-10-07 は、番組名が食い違うので録らない予定にしました（録りにいく時刻 2026-10-07 11:05）。録る場合は「録る」を選んでください。"+
+	if got := e.notificationOf(notify.KindSkipPlanned); got != "【録らない予定にした】イモトアヤコのすっぴんしゃん・放送日 2026-10-07 は、番組名が食い違うので録らない予定にしました（録りにいく時刻 2026-10-07 11:05）。録る場合は「録る」を選んでください。"+
 		"\n番組名の食い違い: 番組表の番組名 「特番」 が番組の名前で始まりません。" {
 		t.Errorf("録らない予定の通知 = %q", got)
 	}

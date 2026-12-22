@@ -84,8 +84,8 @@ describe("NotificationsPage", () => {
         status: 200,
         body: {
           notifications: [
-            { ...sent, id: 4, kind: "keyword_limit", message: "【キーワードの上限】向井", read: true },
-            { ...sent, id: 3, kind: "keyword_added", message: "【キーワードで録音予定】向井", read: true },
+            { ...sent, id: 4, kind: "keyword_limit", message: "【キーワードの上限で止めた】向井", read: true },
+            { ...sent, id: 3, kind: "keyword_added", message: "【キーワードで録音予定にした】向井", read: true },
           ],
         },
       }),
@@ -101,7 +101,7 @@ describe("NotificationsPage", () => {
     mockApi({
       "GET /api/notifications": () => ({
         status: 200,
-        body: { notifications: [{ ...sent, id: 5, kind: "unmatched_day", message: "【当たらない日】番組「チャリで30分」", read: true }] },
+        body: { notifications: [{ ...sent, id: 5, kind: "unmatched_day", message: "【予約に合う放送回がない日】番組「チャリで30分」", read: true }] },
       }),
       "POST /api/notifications/read": () => ({ status: 200, body: { marked: 0 } }),
     });
@@ -117,7 +117,7 @@ describe("NotificationsPage", () => {
         body: {
           notifications: [
             { ...sent, id: 7, kind: "rescan", message: "【再スキャンの失敗】ライブラリの再スキャンを頼めなかった。", read: true },
-            { ...sent, id: 6, kind: "wake", message: "【スリープから起こせない】ライブ録音の前にスリープ中の PC を起こせない見込み。", read: true },
+            { ...sent, id: 6, kind: "wake", message: "【スリープから起こせなかった】ライブ録音の前にスリープ中の PC を起こせない見込み。", read: true },
           ],
         },
       }),
