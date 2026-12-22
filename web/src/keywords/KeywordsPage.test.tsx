@@ -159,7 +159,7 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "向井 ゲスト を編集" }));
+    await user.click(await screen.findByRole("button", { name: "向井 ゲストを編集" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("textbox", { name: /^語/ })).toHaveValue("向井 ゲスト");
     expect(within(dialog).getByRole("textbox", { name: /^除外する語/ })).toHaveValue("再放送");
@@ -192,7 +192,7 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    const del = await screen.findByRole("button", { name: "向井 ゲスト を削除" });
+    const del = await screen.findByRole("button", { name: "向井 ゲストを削除" });
     expect(del).toHaveAttribute("data-variant", "outline");
     await user.click(del);
     expect(await screen.findByText("キーワードを削除")).toBeInTheDocument();
@@ -216,11 +216,11 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("switch", { name: "向井 ゲスト を有効にする" }));
+    await user.click(await screen.findByRole("switch", { name: "向井 ゲストを有効にする" }));
     expect(await screen.findByText("無効")).toBeInTheDocument();
     expect(calls.find((c) => c.key === "PUT /api/keywords/1")?.body).toEqual({ words: "向井 ゲスト", exclude: "再放送", stations: ["TBS"], enabled: false });
 
-    await user.click(screen.getByRole("button", { name: "向井 ゲスト を削除" }));
+    await user.click(screen.getByRole("button", { name: "向井 ゲストを削除" }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("追加済みの 1 回の予約と、作成された番組は残ります");
     await user.click(within(dialog).getByRole("button", { name: "削除" }));
@@ -236,10 +236,10 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    const sw = await screen.findByRole("switch", { name: "向井 ゲスト を有効にする" });
+    const sw = await screen.findByRole("switch", { name: "向井 ゲストを有効にする" });
     await user.click(sw);
     expect(await screen.findByRole("alert")).toHaveTextContent("保存できなかった");
-    expect(screen.getByRole("switch", { name: "向井 ゲスト を有効にする" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "向井 ゲストを有効にする" })).toBeChecked();
   });
 
   it("削除できなかったら、ダイアログを閉じてエラーを出し、キーワードは一覧に残る", async () => {
@@ -250,7 +250,7 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "向井 ゲスト を削除" }));
+    await user.click(await screen.findByRole("button", { name: "向井 ゲストを削除" }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "削除" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("キーワードが無い");
@@ -276,7 +276,7 @@ describe("KeywordsPage", () => {
     const onOpenShow = vi.fn();
     const user = userEvent.setup();
     renderPage({ onOpenShow });
-    await user.click(await screen.findByRole("button", { name: "向井 ゲスト が追加した放送回" }));
+    await user.click(await screen.findByRole("button", { name: "向井 ゲストが追加した放送回" }));
     const items = await screen.findAllByTestId("added-airing");
     expect(items).toHaveLength(3);
     expect(items[0]).toHaveTextContent("深夜の回");
@@ -304,7 +304,7 @@ describe("KeywordsPage", () => {
     });
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole("button", { name: "向井 ゲスト が追加した放送回" }));
+    await user.click(await screen.findByRole("button", { name: "向井 ゲストが追加した放送回" }));
     const items = await screen.findAllByTestId("added-airing");
     expect(within(items[0]).getByText("録らない予定")).toBeInTheDocument();
     expect(within(items[1]).getByText("録らなかった")).toBeInTheDocument();
@@ -338,7 +338,7 @@ describe("KeywordsPage", () => {
       const [item] = await screen.findAllByTestId("keyword");
       expect(await within(item).findByText("局: TBSラジオ・MBSラジオ（大阪府）")).toBeInTheDocument();
       expect(within(item).queryByTestId("not-area-free")).not.toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "向井 を編集" }));
+      await user.click(screen.getByRole("button", { name: "向井を編集" }));
       const dialog = await screen.findByRole("dialog");
       // 選んだ局の表示（と、選択肢）に、局のエリアの名前が付く。
       expect(within(dialog).getAllByText("MBSラジオ（大阪府）").length).toBeGreaterThan(0);
@@ -355,7 +355,7 @@ describe("KeywordsPage", () => {
       expect(await within(item).findByTestId("not-area-free")).toHaveTextContent(
         "エリアフリー・ダブルプランでないため、自分のエリアの外の局（MBSラジオ（大阪府））は対象になりません。",
       );
-      await user.click(screen.getByRole("button", { name: "向井 を編集" }));
+      await user.click(screen.getByRole("button", { name: "向井を編集" }));
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).getByTestId("not-area-free")).toHaveTextContent("MBSラジオ（大阪府）");
     });

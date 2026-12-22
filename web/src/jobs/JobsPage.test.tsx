@@ -175,7 +175,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail() }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     expect(await screen.findByText(/\/library\/番組A\/2026-10-11\.m4a/)).toBeInTheDocument();
     expect(screen.getByText("長さ: 1 時間 30 分")).toBeInTheDocument();
     expect(screen.getByText("番組A #1")).toBeInTheDocument();
@@ -192,7 +192,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail() }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     const rows = await screen.findAllByTestId("airing");
     expect(within(rows[0]).getByText(/^TBSラジオ ・ /)).toBeInTheDocument();
     expect(calls.filter((c) => c === "GET /api/stations")).toHaveLength(1);
@@ -214,7 +214,7 @@ describe("JobsPage", () => {
       }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     const airing = await screen.findByTestId("airing");
     expect(within(airing).getByText("TBS ・ 27:40〜28:00")).toBeInTheDocument();
     expect(within(airing).queryByText(/03:40/)).toBeNull();
@@ -233,7 +233,7 @@ describe("JobsPage", () => {
       });
       const { unmount } = renderPage();
       expect(screen.queryByText(/チャプター:/)).toBeNull();
-      await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+      await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
       expect(await screen.findByText(`チャプター: ${label}`)).toBeInTheDocument();
       unmount();
     }
@@ -242,7 +242,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail() }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await screen.findByText("長さ: 1 時間 30 分");
     expect(screen.queryByText(/チャプター:/)).toBeNull();
   });
@@ -253,7 +253,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail({ durationSeconds: 0 }) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     expect(await screen.findByText("長さ: 記録なし")).toBeInTheDocument();
   });
 
@@ -263,7 +263,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail({ saveRetryUntil: "2026-10-12T04:00:00Z" }) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     expect(await screen.findByText("録れた分を保存できなかったため、10/12(月) 13:00 まで自動で保存をやり直しています。")).toBeInTheDocument();
     expect(screen.queryByText(/まで残しています/)).toBeNull();
   });
@@ -274,7 +274,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail({ state: "expired", keepUntil: "2026-11-11T04:00:00Z" }) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     expect(
       await screen.findByText("録れた分を 11/11(水) 13:00 まで残しています。保存先などの原因を直してから「再試行」を押すと、保存からやり直します。"),
     ).toBeInTheDocument();
@@ -288,7 +288,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail() }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await screen.findByText(/保存先/);
     expect(screen.queryByText(/自動で保存をやり直しています/)).toBeNull();
     expect(screen.queryByText(/まで残しています/)).toBeNull();
@@ -300,7 +300,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail({ state: "done", retryable: false }) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await screen.findByText(/保存先/);
     expect(screen.queryByRole("button", { name: "再試行" })).not.toBeInTheDocument();
   });
@@ -316,7 +316,7 @@ describe("JobsPage", () => {
       },
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await userEvent.click(await screen.findByRole("button", { name: "再試行" }));
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: "再試行" })).not.toBeInTheDocument());
     expect(calls).toContain("POST /api/jobs/1/retry");
@@ -328,7 +328,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail({ state: "done", retryable: false, rerecordable: false }) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await screen.findByText(/保存先/);
     expect(screen.queryByRole("button", { name: "録り直す" })).not.toBeInTheDocument();
   });
@@ -339,7 +339,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail({ state: "done", retryable: false }) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     const audio = await screen.findByTestId("job-audio");
     expect(audio).toHaveAttribute("src", "/api/jobs/1/audio");
     expect(audio).toHaveAttribute("preload", "none");
@@ -352,7 +352,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail({ outputPath: "" }) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await screen.findByText(/保存先/);
     expect(screen.queryByTestId("job-audio")).not.toBeInTheDocument();
   });
@@ -364,7 +364,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1/audio": () => ({ status: 403, body: { error: "今の保存先（library）の外にあるので出さない" } }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     const audio = await screen.findByTestId("job-audio");
     expect(calls).not.toContain("GET /api/jobs/1/audio");
     fireEvent.error(audio);
@@ -381,7 +381,7 @@ describe("JobsPage", () => {
       "GET /api/jobs/1/audio": () => ({ status: 206 }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     fireEvent.error(await screen.findByTestId("job-audio"));
     expect(await screen.findByText("再生できませんでした。")).toBeInTheDocument();
   });
@@ -398,7 +398,7 @@ describe("JobsPage", () => {
     });
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await userEvent.click(await screen.findByRole("button", { name: "録り直す" }));
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(confirm.mock.calls[0][0]).toContain("上書き");
@@ -418,7 +418,7 @@ describe("JobsPage", () => {
     });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await userEvent.click(await screen.findByRole("button", { name: "録り直す" }));
     expect(await screen.findByText("録音期限を過ぎているので録り直せない")).toBeInTheDocument();
     confirm.mockRestore();
@@ -431,7 +431,7 @@ describe("JobsPage", () => {
       "POST /api/jobs/1/retry": () => ({ status: 409, body: { error: "録音期限を過ぎているので再試行できない" } }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await userEvent.click(await screen.findByRole("button", { name: "再試行" }));
     expect(await screen.findByText("録音期限を過ぎているので再試行できない")).toBeInTheDocument();
   });
@@ -587,7 +587,7 @@ describe("JobsPage", () => {
     });
     renderPage();
     const row = await screen.findByTestId("job");
-    const button = within(row).getByRole("button", { name: "番組Aの詳細" });
+    const button = within(row).getByRole("button", { name: "番組A の詳細" });
     expect(button).toHaveTextContent("›");
     const cells = row.querySelectorAll("td");
     expect(cells[1]).toHaveStyle({ whiteSpace: "nowrap" });
@@ -642,7 +642,7 @@ describe("JobsPage", () => {
       "POST /api/jobs/1/retry": () => ({ status: 200, body: base }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await userEvent.click(await screen.findByRole("button", { name: "再試行" }));
     expect(await screen.findByText("再試行を受け付けました。")).toBeInTheDocument();
   });
@@ -716,7 +716,7 @@ describe("JobsPage のライブ録音", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail({ live: true }) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     expect(await screen.findByText(liveSentence)).toBeInTheDocument();
   });
 
@@ -727,7 +727,7 @@ describe("JobsPage のライブ録音", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail() }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await screen.findByText(/保存先/);
     expect(screen.queryByText(liveSentence)).toBeNull();
   });
@@ -764,7 +764,7 @@ describe("JobsPage の録らない予定・録らなかった（ADR 0019）", ()
       "POST /api/jobs/1/skip": () => ({ status: 200, body: planned }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await userEvent.click(await screen.findByRole("button", { name: "録らない" }));
     expect(screen.queryByRole("button", { name: "録る" })).not.toBeInTheDocument();
     expect(await screen.findByText("録らないようにしました。")).toBeInTheDocument();
@@ -778,7 +778,7 @@ describe("JobsPage の録らない予定・録らなかった（ADR 0019）", ()
       "POST /api/jobs/1/record": () => ({ status: 200, body: waiting }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     expect(
       await screen.findByText("番組表の番組名「番組A #1」「番組A #2」が番組「番組A」の名前で始まらないため、録らない予定です。"),
     ).toBeInTheDocument();
@@ -795,7 +795,7 @@ describe("JobsPage の録らない予定・録らなかった（ADR 0019）", ()
       "GET /api/jobs/1": () => ({ status: 200, body: detail({ ...planned, byPerson: true }) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     expect(await screen.findByText("「録らない」の操作により、録らない予定です。")).toBeInTheDocument();
   });
 
@@ -806,7 +806,7 @@ describe("JobsPage の録らない予定・録らなかった（ADR 0019）", ()
       "POST /api/jobs/1/skip": () => ({ status: 409, body: { error: "このジョブの状態では受け付けられない" } }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await userEvent.click(await screen.findByRole("button", { name: "録らない" }));
     expect(await screen.findByText("このジョブの状態では受け付けられない")).toBeInTheDocument();
   });
@@ -914,7 +914,7 @@ describe("JobsPage の読み直し", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail({ state, retryable: false }) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await screen.findByText(/保存先/);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("録音予定")).toBeInTheDocument();
@@ -937,7 +937,7 @@ describe("JobsPage の読み直し", () => {
       "POST /api/jobs/1/retry": () => ({ status: 409, body: { error: "録音期限を過ぎているので再試行できない" } }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await userEvent.click(await screen.findByRole("button", { name: "再試行" }));
     await screen.findByText("録音期限を過ぎているので再試行できない");
     fail = true;
@@ -963,7 +963,7 @@ describe("JobsPage の読み直し", () => {
       }),
     );
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await userEvent.click(await screen.findByRole("button", { name: "再試行" }));
     await vi.waitFor(() => expect(calls).toContain("POST /api/jobs/1/retry"));
     const before = count(calls, "GET /api/jobs/1");
@@ -1010,7 +1010,7 @@ describe("JobsPage の読み直し", () => {
       "GET /api/jobs/1": () => (fail ? { status: 500, body: { error: "読めない" } } : { status: 200, body: detail() }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     expect(await screen.findByText("読めない")).toBeInTheDocument();
     fail = false;
     await tick();
@@ -1074,7 +1074,7 @@ describe("JobsPage の進捗", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail(running) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("入手中 42 分 / 60 分（70%）")).toBeInTheDocument();
     expect(within(dialog).getByRole("progressbar", { name: "入手の進捗" })).toHaveAttribute("aria-valuenow", "70");
@@ -1087,7 +1087,7 @@ describe("JobsPage の進捗", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail(verifying) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("検証中")).toBeInTheDocument();
     expect(within(dialog).queryByRole("progressbar")).toBeNull();
@@ -1100,7 +1100,7 @@ describe("JobsPage の進捗", () => {
       "GET /api/jobs/1": () => ({ status: 200, body: detail(plain) }),
     });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "番組Aの詳細" }));
+    await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText(/保存先/)).toBeInTheDocument();
     expect(within(dialog).queryByTestId("job-progress")).toBeNull();

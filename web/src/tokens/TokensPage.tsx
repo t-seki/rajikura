@@ -1,6 +1,7 @@
 import { Alert, Button, Card, Code, Group, Loader, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
 import { formatDateTime } from "../jobs/format";
+import { joinName } from "../ui/text";
 import { notifySuccess } from "../ui/toast";
 import { createToken, deleteToken, listTokens, type ApiToken, type CreatedApiToken } from "./tokensApi";
 
@@ -107,7 +108,7 @@ export function TokensPage() {
                 最後に使った日時 {t.lastUsedAt ? formatDateTime(t.lastUsedAt) : "未使用"}
               </Text>
             </Stack>
-            <Button size="compact-sm" color="red" variant="default" onClick={() => revoke(t)} aria-label={`${t.name}を失効`}>
+            <Button size="compact-sm" color="red" variant="default" onClick={() => revoke(t)} aria-label={joinName(t.name, "を失効")}>
               失効
             </Button>
           </Group>

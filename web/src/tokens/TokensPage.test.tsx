@@ -97,9 +97,9 @@ describe("TokensPage", () => {
     });
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "手元の CLIを失効" }));
+    await userEvent.click(await screen.findByRole("button", { name: "手元の CLI を失効" }));
     expect(calls.some((c) => c.key.startsWith("DELETE"))).toBe(false);
-    await userEvent.click(screen.getByRole("button", { name: "手元の CLIを失効" }));
+    await userEvent.click(screen.getByRole("button", { name: "手元の CLI を失効" }));
     expect(await screen.findByText("発行した API トークンはありません。")).toBeInTheDocument();
     expect(calls.some((c) => c.key === "DELETE /api/tokens/2")).toBe(true);
     expect(await screen.findByText("API トークン「手元の CLI」を失効しました。")).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe("TokensPage", () => {
     });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "手元の CLIを失効" }));
+    await userEvent.click(await screen.findByRole("button", { name: "手元の CLI を失効" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(msg);
     expect(screen.getAllByTestId("token")).toHaveLength(1);
     confirm.mockRestore();
@@ -130,7 +130,7 @@ describe("TokensPage", () => {
     });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "手元の CLIを失効" }));
+    await userEvent.click(await screen.findByRole("button", { name: "手元の CLI を失効" }));
     expect(await screen.findByText("API トークン「手元の CLI」を失効しました。")).toBeInTheDocument();
     expect(await screen.findByText("失効しましたが、一覧を読み直せませんでした。再読み込みしてください。")).toBeInTheDocument();
     confirm.mockRestore();

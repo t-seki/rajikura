@@ -4,6 +4,7 @@ import { getGuideAreas } from "../guide/api";
 import { listJobs } from "../jobs/jobsApi";
 import { SortableTh } from "../ui/SortableTh";
 import type { SortState } from "../ui/sort";
+import { joinName } from "../ui/text";
 import { notifySuccess } from "../ui/toast";
 import {
   createShow,
@@ -281,7 +282,7 @@ export function ShowsPage({
                   </Table.Td>
                   <Table.Td>
                     <Switch
-                      aria-label={`${s.name} を有効にする`}
+                      aria-label={joinName(s.name, "を有効にする")}
                       checked={s.enabled}
                       disabled={checking}
                       onChange={(e) => toggle(s, e.currentTarget.checked)}
@@ -332,7 +333,7 @@ export function ShowsPage({
                   </Table.Td>
                   <Table.Td>
                     <Group gap="xl" wrap="nowrap">
-                      <Button size="xs" variant="default" disabled={checking} onClick={() => startEdit(s)} aria-label={`${s.name} を編集`}>
+                      <Button size="xs" variant="default" disabled={checking} onClick={() => startEdit(s)} aria-label={joinName(s.name, "を編集")}>
                         編集
                       </Button>
                       <Button
@@ -341,7 +342,7 @@ export function ShowsPage({
                         color="red"
                         disabled={checking}
                         onClick={() => setDeleting(s)}
-                        aria-label={`${s.name} を削除`}
+                        aria-label={joinName(s.name, "を削除")}
                       >
                         削除
                       </Button>

@@ -15,6 +15,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { dayLabel } from "../guide/format";
 import { stationLabel } from "../keywords/keywordsApi";
+import { joinName } from "../ui/text";
 import { deleteOnce, getShow, suggestShowName, type Once, type Show, type Station } from "./api";
 import {
   airingStartLabel,
@@ -163,7 +164,7 @@ function OnceList({
                 </Badge>
               )}
             </Text>
-            <Button size="xs" variant="subtle" color="red" onClick={() => remove(o)} aria-label={`1 回の予約 ${label(o)} を削除`}>
+            <Button size="xs" variant="subtle" color="red" onClick={() => remove(o)} aria-label={`1 回の予約 ${joinName(label(o), "を削除")}`}>
               削除
             </Button>
           </Group>

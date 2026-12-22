@@ -2034,6 +2034,18 @@ describe("GuidePage の 1 局の表示", () => {
     expect(window.localStorage.getItem(VIEW)).toBe("station");
   });
 
+  it("局名の「だけを表示」「隠す」の読み上げと title は、英字・数字で終わる局名の後だけ半角スペースを挟む", async () => {
+    setWide(true);
+    const fm = airing({ title: "番組F", stationId: "FMF", stationName: "FM FUJI", start: at(today, "10:00"), end: at(today, "11:00") });
+    const two: GuideStation[] = [{ id: "FMF", name: "FM FUJI", airings: [fm] }, { id: "LFR", name: "ニッポン放送", airings: [lfr] }];
+    mockApi({ ...showsRoute, [guideKey(today)]: () => ({ status: 200, body: { day: today, stations: two } }) });
+    renderPage();
+    const grid = await screen.findByTestId("guide-grid");
+    for (const name of ["FM FUJI だけを表示", "FM FUJI を隠す", "ニッポン放送だけを表示", "ニッポン放送を隠す"]) {
+      expect(within(grid).getByRole("button", { name })).toHaveAttribute("title", name);
+    }
+  });
+
   it("× は局を隠すだけで、1 局の表示に移らない", async () => {
     const { user } = await pc();
     const grid = await screen.findByTestId("guide-grid");

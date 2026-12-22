@@ -3,6 +3,7 @@ import { useMediaQuery } from "@mantine/hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listStations } from "../shows/api";
 import { SortableTh } from "../ui/SortableTh";
+import { joinName } from "../ui/text";
 import type { SortState } from "../ui/sort";
 import { dayLabel } from "../guide/format";
 import { formatDateTime, formatTime, progressText, stageLabel, truncate } from "./format";
@@ -217,7 +218,7 @@ export function JobsPage({
                         e.stopPropagation();
                         setSelected(j.id);
                       }}
-                      aria-label={`${j.showName}の詳細`}
+                      aria-label={joinName(j.showName, "の詳細")}
                     >
                       ›
                     </Button>
@@ -252,7 +253,7 @@ export function JobsPage({
                 {j.live && <LiveBadge />}
                 <ChaptersBadge chapters={j.chapters} />
                 <ProgressText job={j} />
-                <Button size="compact-sm" variant="default" onClick={() => setSelected(j.id)} aria-label={`${j.showName}の詳細`}>
+                <Button size="compact-sm" variant="default" onClick={() => setSelected(j.id)} aria-label={joinName(j.showName, "の詳細")}>
                   詳細
                 </Button>
               </Stack>

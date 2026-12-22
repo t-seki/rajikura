@@ -29,6 +29,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
+import { joinName } from "../ui/text";
 import { AiringPanel, PANEL_WIDTH, StateBadge, type PanelSelection } from "./AiringPanel";
 import { getGuide, getGuideAreas, searchGuide, type GuideAiring, type GuideAreas, type GuideStation, type SearchResult } from "./api";
 import {
@@ -404,8 +405,8 @@ function Grid({
             >
               <UnstyledButton
                 onClick={() => onPick(st.id)}
-                aria-label={`${st.name}だけを表示`}
-                title={`${st.name}だけを表示`}
+                aria-label={joinName(st.name, "だけを表示")}
+                title={joinName(st.name, "だけを表示")}
                 fw={500}
                 fz="sm"
               >
@@ -413,8 +414,8 @@ function Grid({
               </UnstyledButton>
               <UnstyledButton
                 onClick={() => onHide(st.id)}
-                aria-label={`${st.name}を隠す`}
-                title={`${st.name}を隠す`}
+                aria-label={joinName(st.name, "を隠す")}
+                title={joinName(st.name, "を隠す")}
                 c="dimmed"
                 px={4}
               >
