@@ -164,7 +164,15 @@ function OnceList({
                 </Badge>
               )}
             </Text>
-            <Button size="xs" variant="subtle" color="red" onClick={() => remove(o)} aria-label={`1 回の予約 ${joinName(label(o), "を削除")}`}>
+            {/* 番組名が長く折り返しても、ボタンは縮めない（縮むと「削除」の文字が切れる） */}
+            <Button
+              size="xs"
+              variant="outline"
+              color="red"
+              style={{ flexShrink: 0 }}
+              onClick={() => remove(o)}
+              aria-label={`1 回の予約 ${joinName(label(o), "を削除")}`}
+            >
               削除
             </Button>
           </Group>
@@ -463,7 +471,7 @@ export function ShowForm({
                   </Button>
                 )}
                 <Button
-                  variant="subtle"
+                  variant="outline"
                   color="red"
                   size="xs"
                   onClick={() => {

@@ -994,6 +994,8 @@ describe("ShowsPage", () => {
     expect(within(list).getAllByText("番組表になし")).toHaveLength(1);
     // 有効な番組には、当たらないという知らせを出さない。
     expect(within(list).queryByRole("status")).not.toBeInTheDocument();
+    // 番組名が長く折り返しても、削除ボタンは縮まない（縮むと「削除」の文字が切れる）。
+    expect(within(list).getByRole("button", { name: /^1 回の予約 10\/7.*13:00 TBSラジオを削除$/ })).toHaveStyle({ flexShrink: "0" });
 
     await user.click(within(list).getByRole("button", { name: /^1 回の予約 10\/7.*13:00 TBSラジオを削除$/ }));
     await waitFor(() => expect(within(list).queryByText(/すっぴん/)).not.toBeInTheDocument());
