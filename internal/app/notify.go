@@ -408,8 +408,8 @@ func (a *App) LoginResult(ev radiko.LoginEvent) {
 		}
 		log.Warn("radiko のログインの応答のエリアフリーの値が、選んだ会員種別と食い違う", "areafree", value, "membership", a.membership())
 		a.addAnomaly(ctx, log, notify.KindLogin, notify.KindLogin,
-			fmt.Sprintf("【radiko のログインの失敗】radiko のログインの応答のエリアフリーの値（areafree = %s）が、選んだ会員種別（%s）と食い違っています。"+
-				"会員として録れない放送回があるかもしれません。設定の会員種別と、radiko の契約を確かめてください。", value, a.membership()))
+			fmt.Sprintf("【radiko のログインの失敗】radiko にはログインできましたが、エリアフリーの契約の状態が、選んだ会員種別「%s」と一致しません。"+
+				"会員として録れない放送回があるかもしれません。設定の会員種別と、radiko の契約を確かめてください。", a.membership().Label()))
 		return
 	}
 	a.addAnomaly(ctx, log, notify.KindRecovered, notify.KindLogin, "【復旧】radiko のログインが通りました。")

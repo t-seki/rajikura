@@ -417,6 +417,7 @@ function LibrarySection({ view, onChanged }: SectionProps) {
   );
 }
 
+// 括弧書きを除いた語は、通知の本文の domain.Membership.Label（internal/domain/membership.go）と揃える。
 const membershipOptions = [
   { value: "free", label: "非会員" },
   { value: "areafree", label: "エリアフリー（radiko プレミアム）" },
