@@ -6,8 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Shell } from "../Shell";
 import type { GuideAiring } from "./api";
-import { addDays, broadcastDayOf } from "./format";
-import { airingParam } from "./GuidePage";
+import { addDays, airingParam, broadcastDayOf } from "./format";
 
 type Handler = () => { status: number; body?: unknown };
 

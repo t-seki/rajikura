@@ -14,6 +14,8 @@ import {
   toBroadcastClock,
   ungroupWeekly,
   unmatchedDayLines,
+  unmatchedGuideHref,
+  unmatchedGuideLinkLabel,
   weeklySummaries,
 } from "./format";
 import { ShowsPage } from "./ShowsPage";
@@ -195,6 +197,18 @@ describe("format", () => {
     expect(unmatchedDayLines(unmatchedLate)).toEqual(["10/19(月) 25:00 開始の放送回は、番組表にありません。その時刻を含む放送回も、番組表にありません。", "番組名の合う放送回はありません。"]);
   });
 
+  it("番組名の合う放送回を番組表で開く URL は、当たらない日の放送日と、局・日本時間の開始時刻で指す（自分のエリアの外の局はエリアも）", () => {
+    const late = { title: "深夜の回", start: "2026-10-20T01:30:00+09:00", end: "2026-10-20T03:00:00+09:00" };
+    expect(unmatchedGuideHref(unmatched, unmatched.titled[0])).toBe("/?day=2026-10-19&airing=LFR_20261019190000");
+    // 24:00 を過ぎた放送回でも、day は暦の日付ではなく当たらない日の放送日
+    expect(unmatchedGuideHref({ ...unmatched, titled: [late] }, late)).toBe("/?day=2026-10-19&airing=LFR_20261020013000");
+    const osaka = [{ id: "LFR", name: "ニッポン放送", areaId: "JP13", outOfArea: false }, { id: "ABC", name: "ABCラジオ", areaName: "大阪府", areaId: "JP27", outOfArea: true }];
+    expect(unmatchedGuideHref(unmatched, unmatched.titled[0], osaka)).toBe("/?day=2026-10-19&airing=LFR_20261019190000");
+    expect(unmatchedGuideHref({ ...unmatched, station: "ABC" }, unmatched.titled[0], osaka)).toBe("/?day=2026-10-19&area=JP27&airing=ABC_20261019190000");
+    expect(unmatchedGuideLinkLabel({ ...unmatched, station: "ABC" }, late, osaka)).toBe("番組表で 10/19(月) ABCラジオ（大阪府） 25:30〜27:00 を開く");
+    expect(unmatchedGuideLinkLabel(unmatched, unmatched.titled[0])).toBe("番組表で 10/19(月) LFR 19:00〜19:30 を開く");
+  });
+
   it("次の放送予定（日本時間）。無ければ、7 日先まで番組表に無いと出す", () => {
     expect(nextAiringLabel("2026-10-11T23:30:00Z")).toBe("10/12(月) 08:30");
     // 放送回の開始なので、深夜は暦の翌日ではなく放送日と放送日の時刻で書く（ADR 0012）。
@@ -239,6 +253,35 @@ describe("ShowsPage", () => {
     expect(within(row2).getByText(/^10\/19\(月\) 17:40 開始の放送回は、番組表にありません。その時刻は「辛坊治郎/)).toBeInTheDocument();
     const row3 = screen.getByText(off.name).closest("tr")!;
     expect(within(row3).queryByText(/放送回は、番組表にありません/)).not.toBeInTheDocument();
+  });
+
+  it("番組名の合う放送回は、時刻ごとに番組表のその放送回を開くリンクにする。ふつうに押したら onOpenGuide に頼み、修飾キー付きはブラウザに任せる", async () => {
+    const two: UnmatchedDay = { ...unmatched, titled: [...unmatched.titled, { title: "チャリで30分", start: "2026-10-19T21:00:00+09:00", end: "2026-10-19T21:30:00+09:00" }] };
+    mockApi({
+      "GET /api/shows": () => ({ status: 200, body: [{ ...flat, unmatched_days: [two, unmatchedLate] }] }),
+      "GET /api/stations": () => ({ status: 200, body: [{ id: "LFR", name: "ニッポン放送" }] }),
+    });
+    const onOpenGuide = vi.fn();
+    render(
+      <MantineProvider env="test">
+        <ShowsPage onOpenGuide={onOpenGuide} />
+      </MantineProvider>,
+    );
+    const first = await screen.findByRole("link", { name: "番組表で 10/19(月) ニッポン放送 19:00〜19:30 を開く" });
+    const second = screen.getByRole("link", { name: "番組表で 10/19(月) ニッポン放送 21:00〜21:30 を開く" });
+    expect(first).toHaveAttribute("href", "/?day=2026-10-19&airing=LFR_20261019190000");
+    expect(first).toHaveTextContent(/^19:00〜19:30$/);
+    expect(second).toHaveAttribute("href", "/?day=2026-10-19&airing=LFR_20261019210000");
+    // 見える文はリンクにしないときと同じ
+    expect(first.closest("span[style]")!.textContent).toBe("番組名の合う放送回: 19:00〜19:30、21:00〜21:30");
+    // 番組名の合う放送回が無い当たらない日にはリンクを置かない
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.getByText("番組名の合う放送回はありません。")).toBeInTheDocument();
+
+    fireEvent.click(first, { ctrlKey: true });
+    expect(onOpenGuide).not.toHaveBeenCalled();
+    fireEvent.click(second);
+    expect(onOpenGuide).toHaveBeenCalledWith("/?day=2026-10-19&airing=LFR_20261019210000");
   });
 
   it("一覧は保存された順にかかわらず並べて出し、編集のフォームは開いたときに 1 回だけ並べる（分割番組の設定で変わらない）", async () => {

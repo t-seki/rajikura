@@ -1,5 +1,5 @@
 import type { UnmatchedDay, Weekly, Station } from "./api";
-import { broadcastClock, broadcastDayOf, dayLabel } from "../guide/format";
+import { airingParam, broadcastClock, broadcastDayOf, dayLabel } from "../guide/format";
 import { outOfAreaLabels, stationLabel as areaStationLabel } from "../keywords/keywordsApi";
 
 /** 曜日の名前。添字は 0 = 日曜。 */
@@ -157,9 +157,35 @@ export function nextAiringLabel(next: string | undefined, enabled = true): strin
  * 例: `10/19(月) 17:40 開始の放送回は、番組表にありません。その時刻は「辛坊治郎 ズーム そこまで言うか！」（15:30〜18:00）の放送中です。` と `番組名の合う放送回: 19:00〜19:30`。
  */
 export function unmatchedDayLines(u: UnmatchedDay): string[] {
-  const range = (a: { start: string; end: string }) => `${broadcastClock(a.start, u.day)}〜${broadcastClock(a.end, u.day)}`;
+  const range = (a: { start: string; end: string }) => unmatchedRange(u, a);
   let head = `${dayLabel(u.day)} ${broadcastClock(u.start, u.day)} 開始の放送回は、番組表にありません。`;
   head += u.covering ? `その時刻は「${u.covering.title}」（${range(u.covering)}）の放送中です。` : "その時刻を含む放送回も、番組表にありません。";
-  const titled = u.titled.length === 0 ? "番組名の合う放送回はありません。" : `番組名の合う放送回: ${u.titled.map(range).join("、")}`;
+  const titled = u.titled.length === 0 ? "番組名の合う放送回はありません。" : `${UNMATCHED_TITLED_PREFIX}${u.titled.map(range).join("、")}`;
   return [head, titled];
+}
+
+/** 当たらない日の 2 行目の、番組名の合う放送回を並べる前の文。 */
+export const UNMATCHED_TITLED_PREFIX = "番組名の合う放送回: ";
+
+/** 当たらない日に添える放送回の時刻（放送日の時刻で「23:00〜24:30」の形）。 */
+export function unmatchedRange(u: UnmatchedDay, a: { start: string; end: string }): string {
+  return `${broadcastClock(a.start, u.day)}〜${broadcastClock(a.end, u.day)}`;
+}
+
+/**
+ * 当たらない日の、番組名の合う放送回を番組表で開く URL（番組表のパスに `day`・`airing`。ADR 0024）。番組表は、その放送回の詳細を開く。
+ * day は当たらない日の放送日（24:00 を過ぎた放送回でも、放送回の暦の日付ではなく放送日）。自分のエリアの外の局（outOfArea）で、
+ * 局のエリアの ID が分かれば `area` も付ける（番組表は、選んでいるエリアの番組表から放送回を探すため）。
+ */
+export function unmatchedGuideHref(u: UnmatchedDay, a: { start: string }, stations: Station[] = []): string {
+  const p = new URLSearchParams({ day: u.day });
+  const st = stations.find((s) => s.id === u.station);
+  if (st?.outOfArea && st.areaId) p.set("area", st.areaId);
+  p.set("airing", airingParam({ stationId: u.station, start: a.start }));
+  return `/?${p}`;
+}
+
+/** 番組名の合う放送回のリンクの aria-label（例: 「番組表で 4/22(水) ほしぞらFM 21:00〜24:00 を開く」）。 */
+export function unmatchedGuideLinkLabel(u: UnmatchedDay, a: { start: string; end: string }, stations: Station[] = []): string {
+  return `番組表で ${dayLabel(u.day)} ${stationLabel(u.station, stations)} ${unmatchedRange(u, a)} を開く`;
 }

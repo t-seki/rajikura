@@ -17,9 +17,9 @@ package server
 //     1 回の予約は body に書かず、今の番組のものを残す（名前の変更なら引き継ぐ）
 //   - DELETE /api/shows/{name}: 番組を 1 回の予約ごと消す。ジョブは消さない
 //   - PUT /api/shows/{name}/enabled: 有効／無効を切り替える（{"enabled": bool}）
-//   - GET /api/stations: radiko の局の一覧（full.xml の全局）。局ごとに {id, name, areaName, outOfArea}。areaName は局のエリアの
-//     名前（full.xml の局の area_id から radiko.AreaName で引いた都道府県名）、outOfArea は自分のエリアの外の局か（今日の放送日の、
-//     自分のエリアの番組表の局一覧に無いか）。どちらも分からない（AreaGuide が無い・取れない・空）ときは付けない（一覧は 502 にしない）
+//   - GET /api/stations: radiko の局の一覧（full.xml の全局）。局ごとに {id, name, areaName, areaId, outOfArea}。areaName は局のエリアの
+//     名前（full.xml の局の area_id から radiko.AreaName で引いた都道府県名）、areaId は局のエリアの ID（full.xml の局の area_id）、
+//     outOfArea は自分のエリアの外の局か（今日の放送日の、自分のエリアの番組表の局一覧に無いか）。どれも分からない（AreaGuide が無い・取れない・空）ときは付けない（一覧は 502 にしない）
 //   - GET /api/show-name?station=&weekday=&start=: 新しい番組の補助。曜日 weekday（0 = 日曜）の、今日から
 //     6 日先までの放送日の番組表から、開始時刻 start（HH:MM）が一致する放送回を探し、番組名から番組名の末尾の
 //     印を落とした名前を返す。見つからなければ found が false
@@ -411,6 +411,8 @@ func (u *UI) stations(w http.ResponseWriter, r *http.Request) {
 		Name string `json:"name"`
 		// AreaName は局のエリアの名前（都道府県名）。分からなければ付けない。
 		AreaName string `json:"areaName,omitempty"`
+		// AreaID は局のエリアの ID（full.xml の局の area_id）。分からなければ付けない。番組の画面が、番組表のその局のエリアを指すのに使う。
+		AreaID string `json:"areaId,omitempty"`
 		// OutOfArea は自分のエリアの外の局か。自分のエリアの局一覧を取れなければ付けない。
 		OutOfArea *bool `json:"outOfArea,omitempty"`
 	}
@@ -421,6 +423,7 @@ func (u *UI) stations(w http.ResponseWriter, r *http.Request) {
 		out[i] = stationJSON{ID: s.ID, Name: s.Name}
 		if a := areas[s.ID]; a != "" {
 			out[i].AreaName = radiko.AreaName(a)
+			out[i].AreaID = a
 		}
 		if own != nil {
 			v := !own[s.ID]
