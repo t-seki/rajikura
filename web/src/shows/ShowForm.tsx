@@ -156,7 +156,8 @@ function OnceList({
       ) : (
         items.map((o) => (
           <Group key={o.id} justify="space-between" wrap="nowrap">
-            <Text size="sm">
+            {/* 印の Badge は <div> なので、<p> ではなく <div> で出す */}
+            <Text size="sm" component="div">
               {label(o)} {o.title} {o.missing && <Badge color="yellow">番組表になし</Badge>}{" "}
               {o.keywordId !== undefined && (
                 <Badge color="indigo" variant="light">

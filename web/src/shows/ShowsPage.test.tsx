@@ -1035,6 +1035,8 @@ describe("ShowsPage", () => {
     const list = await screen.findByLabelText("1 回の予約");
     expect(await within(list).findByText(/10\/7.*水.*13:00 TBSラジオ すっぴん/)).toBeInTheDocument();
     expect(within(list).getAllByText("番組表になし")).toHaveLength(1);
+    // 行の文は <p> ではない（<p> の中に印の <div> は入れられない）。
+    expect(list.querySelectorAll("p div")).toHaveLength(0);
     // 有効な番組には、当たらないという知らせを出さない。
     expect(within(list).queryByRole("status")).not.toBeInTheDocument();
     // 番組名が長く折り返しても、削除ボタンは縮まない（縮むと「削除」の文字が切れる）。
