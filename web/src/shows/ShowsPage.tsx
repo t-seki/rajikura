@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Group, Loader, Modal, Stack, Switch, Table, Text, Title } from "@mantine/core";
+import { Alert, Anchor, Badge, Button, Group, Loader, Modal, Stack, Switch, Table, Text, Title } from "@mantine/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getGuideAreas } from "../guide/api";
 import { listJobs } from "../jobs/jobsApi";
@@ -17,7 +17,17 @@ import {
   type Show,
   type Station,
 } from "./api";
-import { nextAiringLabel, notAreaFreeShowMessage, outOfAreaStations, unmatchedDayLines, weeklySummaries } from "./format";
+import {
+  nextAiringLabel,
+  notAreaFreeShowMessage,
+  outOfAreaStations,
+  UNMATCHED_TITLED_PREFIX,
+  unmatchedDayLines,
+  unmatchedGuideHref,
+  unmatchedGuideLinkLabel,
+  unmatchedRange,
+  weeklySummaries,
+} from "./format";
 import { ShowForm } from "./ShowForm";
 
 const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
@@ -54,13 +64,22 @@ function sortShows(list: Show[], sort: SortState<SortKey>): Show[] {
  * 「見つからない」を出して onMissingEdit を呼ぶ（一覧の URL に置き換える。閉じるボタンの onCloseEdit と違い、戻らない）。
  * 一覧を読めなかったときは、エラーを出したまま開かない（URL もそのまま）。作るダイアログは URL にしない。
  * onOpenEdit が無ければ、編集はこの画面の中だけで開く。
+ * 当たらない日の番組名の合う放送回は、番組表のその放送回を開くリンクにする。ふつうに押したら onOpenGuide で画面の中で移り
+ * （履歴に積む）、中クリック・Ctrl+クリックなどはブラウザに任せる（別タブで開く）。onOpenGuide が無ければブラウザに任せる。
  */
 export function ShowsPage({
   openName = null,
   onOpenEdit,
   onCloseEdit,
   onMissingEdit,
-}: { openName?: string | null; onOpenEdit?: (name: string) => void; onCloseEdit?: () => void; onMissingEdit?: () => void } = {}) {
+  onOpenGuide,
+}: {
+  openName?: string | null;
+  onOpenEdit?: (name: string) => void;
+  onCloseEdit?: () => void;
+  onMissingEdit?: () => void;
+  onOpenGuide?: (href: string) => void;
+} = {}) {
   const [shows, setShows] = useState<Show[] | null>(null);
   const [stations, setStations] = useState<Station[] | null>(null);
   // 会員種別がエリアフリー・ダブルプランか（番組表のエリアの一覧の switchable。読めなければ null で、当てない旨を出さない。
@@ -323,11 +342,38 @@ export function ShowsPage({
                     {s.enabled &&
                       (s.unmatched_days ?? []).map((u) => (
                         <Text key={`${u.station}@${u.start}`} size="xs" c="orange">
-                          {unmatchedDayLines(u).map((line, i) => (
-                            <span key={i} style={{ display: "block" }}>
-                              {line}
-                            </span>
-                          ))}
+                          {unmatchedDayLines(u).map((line, i) =>
+                            // 番組名の合う放送回は、時刻ごとに番組表のその放送回を開くリンクにする（文はリンクにしない時と同じ）
+                            i === 1 && u.titled.length > 0 ? (
+                              <span key={i} style={{ display: "block" }}>
+                                {UNMATCHED_TITLED_PREFIX}
+                                {u.titled.map((a, j) => {
+                                  const href = unmatchedGuideHref(u, a, stations ?? []);
+                                  return (
+                                    <span key={a.start}>
+                                      {j > 0 && "、"}
+                                      <Anchor
+                                        href={href}
+                                        inherit
+                                        aria-label={unmatchedGuideLinkLabel(u, a, stations ?? [])}
+                                        onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
+                                          if (!onOpenGuide || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                                          e.preventDefault();
+                                          onOpenGuide(href);
+                                        }}
+                                      >
+                                        {unmatchedRange(u, a)}
+                                      </Anchor>
+                                    </span>
+                                  );
+                                })}
+                              </span>
+                            ) : (
+                              <span key={i} style={{ display: "block" }}>
+                                {line}
+                              </span>
+                            ),
+                          )}
                         </Text>
                       ))}
                   </Table.Td>

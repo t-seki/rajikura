@@ -34,6 +34,7 @@ import { AiringPanel, PANEL_WIDTH, StateBadge, type PanelSelection } from "./Air
 import { getGuide, getGuideAreas, searchGuide, type GuideAiring, type GuideAreas, type GuideStation, type SearchResult } from "./api";
 import {
   addDays,
+  airingParam,
   broadcastClock,
   broadcastDayOf,
   broadcastRange,
@@ -719,14 +720,6 @@ const REFUSED_NOTICE = "予約済みの放送回は選べません。";
  * （詳細を閉じたら選択も捨てる）。rows・picked・auto・pending・error は詳細に渡す形（PanelSelection）。
  */
 type Selection = PanelSelection & { stationId: string; day: string; anchor: string; fromSearch: boolean };
-
-/**
- * URL のクエリ `airing` の値。放送回を局と開始時刻（日本時間の YYYYMMDDHHmmss）で指す（例: `TBS_20261023140000`。ADR 0024）。
- */
-export function airingParam(a: Pick<GuideAiring, "stationId" | "start">): string {
-  const jst = new Date(new Date(a.start).getTime() + 9 * 3600 * 1000);
-  return `${a.stationId}_${jst.toISOString().slice(0, 19).replace(/[-T:]/g, "")}`;
-}
 
 /** `airing` の値の開始時刻。形が違えば null。 */
 function airingStart(param: string): Date | null {

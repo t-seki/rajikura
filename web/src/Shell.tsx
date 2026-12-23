@@ -242,7 +242,7 @@ export function Shell({ onLogout, version }: { onLogout: () => Promise<void>; ve
             }}
           />
         ) : page === "shows" ? (
-          <ShowsPage openName={param} onOpenEdit={openShowPage} onCloseEdit={closeEdit} onMissingEdit={missingEdit} />
+          <ShowsPage openName={param} onOpenEdit={openShowPage} onCloseEdit={closeEdit} onMissingEdit={missingEdit} onOpenGuide={go} />
         ) : page === "keywords" ? (
           <KeywordsPage draftWords={keywordDraft} onDraftHandled={clearKeywordDraft} onOpenShow={openShowPage} />
         ) : page === "jobs" ? (

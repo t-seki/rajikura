@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Shell } from "../Shell";
 import type { GuideAiring, GuideAreas } from "./api";
-import { broadcastDayOf } from "./format";
+import { addDays, broadcastDayOf } from "./format";
 
 type Handler = () => { status: number; body?: unknown };
 
@@ -160,5 +160,58 @@ describe("番組表のエリアの切り替え", () => {
     await user.click(screen.getByRole("button", { name: "検索" }));
     await waitFor(() => expect(screen.getByLabelText("検索結果")).toHaveTextContent("大阪の番組"));
     expect(screen.queryByRole("button", { name: "このキーワードで録音" })).not.toBeInTheDocument();
+  });
+
+  it("番組の画面の当たらない日のリンクから、ほかのエリアの局の明日の放送回を、そのエリアの番組表のその放送日で開く", async () => {
+    window.history.replaceState(null, "", "/shows");
+    const tomorrow = addDays(today, 1);
+    const osakaTomorrow = {
+      ...airing("ABC", "ABCラジオ", "大阪の番組"),
+      start: `${tomorrow}T14:00:00+09:00`,
+      end: `${tomorrow}T15:00:00+09:00`,
+    };
+    const show = {
+      name: "大阪の番組",
+      enabled: true,
+      split: "none",
+      check_title: false,
+      weekly: [{ station: "ABC", weekday: 1, start: "15:00" }],
+      unmatched_days: [
+        {
+          day: tomorrow,
+          station: "ABC",
+          start: `${tomorrow}T15:00:00+09:00`,
+          covering: null,
+          titled: [{ title: "大阪の番組", start: osakaTomorrow.start, end: osakaTomorrow.end }],
+        },
+      ],
+    };
+    const calls = mockApi({
+      ...common,
+      "GET /api/guide/areas": areasOf(true),
+      [`GET /api/guide?${new URLSearchParams({ day: tomorrow, area: "JP27" })}`]: () => ({
+        status: 200,
+        body: { day: tomorrow, stations: [{ id: "ABC", name: "ABCラジオ", airings: [osakaTomorrow] }] },
+      }),
+      "GET /api/shows": () => ({ status: 200, body: [show] }),
+      "GET /api/jobs": () => ({ status: 200, body: [] }),
+      "GET /api/stations": () => ({
+        status: 200,
+        body: [
+          { id: "TBS", name: "TBSラジオ", areaName: "東京都", areaId: "JP13", outOfArea: false },
+          { id: "ABC", name: "ABCラジオ", areaName: "大阪府", areaId: "JP27", outOfArea: true },
+        ],
+      }),
+    });
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(await screen.findByRole("link", { name: /^番組表で .* ABCラジオ（大阪府） 14:00〜15:00 を開く$/ }));
+    expect(await screen.findByRole("heading", { name: "大阪の番組", level: 2 })).toBeInTheDocument();
+    expect(await screen.findByLabelText("エリア", { selector: "input" })).toHaveValue("大阪府");
+    expect(calls).toContain(`GET /api/guide?${new URLSearchParams({ day: tomorrow, area: "JP27" })}`);
+    expect(calls.filter((c) => c.startsWith("GET /api/guide?") && !c.includes("area=JP27"))).toEqual([]);
+    await waitFor(() =>
+      expect(here()).toBe(`/?${new URLSearchParams({ day: tomorrow, area: "JP27", airing: `ABC_${tomorrow.replace(/-/g, "")}140000` })}`),
+    );
   });
 });

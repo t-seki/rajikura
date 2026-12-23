@@ -254,7 +254,7 @@ groups:
 - `PUT /api/shows/{name}`: 丸ごと置き換え。body の `name` が違えば名前の変更。名前の変更では、古い名前の全部のジョブ（`done` を含む）を新しい名前に付け替え、保存先のあるジョブと録音中（`running`）のジョブに[保存先の移し](../GLOSSARY.md)の頼みを付けて、録音のループを起こす（保存したファイルは録音のループが新しい名前へ移す。録音中のジョブは、録音を始めたときの古い名前で保存してから移す。移し方は `POST /api/jobs/{id}/move` と同じ。[ADR 0039](adr/0039-saved-files-follow-show-rename.md)）。
 - `DELETE /api/shows/{name}`
 - `PUT /api/shows/{name}/enabled`: JSON `{"enabled": true}` で有効／無効の切り替え。
-- `GET /api/stations`: radiko の局の一覧（`full.xml` の全局）。`[{id, name, areaName, outOfArea}]`。`areaName` は局のエリアの名前（`full.xml` の局の `area_id` から引いた都道府県名）、`outOfArea` は自分のエリアの外の局か（今日の放送日の、自分のエリアの番組表の局一覧に無ければ `true`。局の本拠地のエリアでは決めない）。`areaName` は局のエリアが分からないとき、`outOfArea` は自分のエリアの局一覧を取れない・空のときは付かない（一覧そのものは返す）。
+- `GET /api/stations`: radiko の局の一覧（`full.xml` の全局）。`[{id, name, areaName, areaId, outOfArea}]`。`areaName` は局のエリアの名前（`full.xml` の局の `area_id` から引いた都道府県名）、`areaId` は局のエリアの ID（`full.xml` の局の `area_id`。番組の画面が、当たらない日のリンクで番組表のそのエリアを指すのに使う）、`outOfArea` は自分のエリアの外の局か（今日の放送日の、自分のエリアの番組表の局一覧に無ければ `true`。局の本拠地のエリアでは決めない）。`areaName`・`areaId` は局のエリアが分からないとき、`outOfArea` は自分のエリアの局一覧を取れない・空のときは付かない（一覧そのものは返す）。
 - `GET /api/show-name?station=<局>&weekday=<0〜6、0 = 日曜>&start=<HH:MM>`: 新しい番組の補助。
 - `{name}` は番組の名前を URL エンコードしたもの。
 - 作成と置き換えで `enabled`・`check_title` を省けば `true`、`split` を省けば `"none"`（分割番組でない）。

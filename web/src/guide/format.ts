@@ -179,3 +179,11 @@ export const hasTrailingMark = (title: string) => trailingMarkRe.test(title.trim
 export function titleKey(title: string): string {
   return trimTrailingMark(title).normalize("NFKC").replace(/\s+/g, "").toLowerCase();
 }
+
+/**
+ * URL のクエリ `airing` の値。放送回を局と開始時刻（日本時間の YYYYMMDDHHmmss）で指す（例: `TBS_20261023140000`。ADR 0024）。
+ */
+export function airingParam(a: Pick<GuideAiring, "stationId" | "start">): string {
+  const jst = new Date(new Date(a.start).getTime() + 9 * 3600 * 1000);
+  return `${a.stationId}_${jst.toISOString().slice(0, 19).replace(/[-T:]/g, "")}`;
+}
