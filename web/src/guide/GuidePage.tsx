@@ -243,6 +243,16 @@ const modsOf = (e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): M
 /** 放送回を見分ける鍵（局と開始）。 */
 const keyOf = (a: Pick<GuideAiring, "stationId" | "start">) => `${a.stationId}|${a.start}`;
 
+/** 番組表の時刻の列と、1 局の列の幅（px）。 */
+const TIME_COL_WIDTH = 48;
+const STATION_COL_WIDTH = 150;
+
+/**
+ * 見える位置まで送る放送回。airingKey は放送回の鍵（keyOf。無ければ null）で、番組表の部品は、その放送回が並びにあれば送って
+ * onRevealed を呼ぶ（送るのは 1 回だけ）。並びに無い間（放送日を読み替えている間や、隠した局）は何もしない。
+ */
+type Reveal = { airingKey: string | null; onRevealed: () => void };
+
 /** 選んだ放送回の枠（番組表の枠・行に付ける）。 */
 const SELECTED_OUTLINE: CSSProperties = { outline: "3px solid var(--mantine-color-blue-filled)", outlineOffset: -2 };
 
@@ -251,6 +261,7 @@ function Grid({
   now,
   stations,
   selected,
+  reveal,
   onOpen,
   onHide,
   onPick,
@@ -261,6 +272,7 @@ function Grid({
   stations: GuideStation[];
   /** 選んだ放送回の鍵（keyOf）。 */
   selected: Set<string>;
+  reveal: Reveal;
   onOpen: (a: GuideAiring, mods: Mods) => void;
   onHide: (id: string) => void;
   onPick: (id: string) => void;
@@ -281,6 +293,22 @@ function Grid({
     const mins = (Date.now() - start) / 60000;
     scroller.current.scrollTop = Math.max(0, mins * PX_PER_MIN - 40);
   }, [day, start]);
+
+  // URL から開いた放送回まで送る（今日の「今」まで送るのより後に置き、こちらを効かせる）。横は、局の列が見えていないときだけ送る
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !reveal.airingKey) return;
+    const col = stations.findIndex((s) => s.airings.some((a) => keyOf(a) === reveal.airingKey));
+    const a = stations[col]?.airings.find((b) => keyOf(b) === reveal.airingKey);
+    if (!a) return;
+    const mins = (new Date(a.start).getTime() - start) / 60000;
+    el.scrollTop = Math.max(0, mins * PX_PER_MIN - 40);
+    const left = TIME_COL_WIDTH + col * STATION_COL_WIDTH;
+    if (left < el.scrollLeft || left + STATION_COL_WIDTH > el.scrollLeft + el.clientWidth) {
+      el.scrollLeft = Math.max(0, left - (el.clientWidth - STATION_COL_WIDTH) / 2);
+    }
+    reveal.onRevealed();
+  }, [reveal.airingKey, stations, start]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // マウスのドラッグで上下左右に送る。DRAG_THRESHOLD px 以上動くまではドラッグにせず、押しただけなら枠の click が効く
   function onMouseDown(e: ReactMouseEvent) {
@@ -386,7 +414,7 @@ function Grid({
             </span>
           </div>
         )}
-        <div style={{ width: 48, flex: "none" }}>
+        <div style={{ width: TIME_COL_WIDTH, flex: "none" }}>
           <div style={{ height: 32, position: "sticky", top: 0, background: "var(--mantine-color-body)", zIndex: 2 }} />
           <div style={{ position: "relative", height: GRID_HEIGHT }}>
             {Array.from({ length: HOURS }, (_, i) => (
@@ -397,7 +425,7 @@ function Grid({
           </div>
         </div>
         {stations.map((st) => (
-          <div key={st.id} style={{ width: 150, flex: "none", borderLeft: "1px solid var(--mantine-color-default-border)" }}>
+          <div key={st.id} style={{ width: STATION_COL_WIDTH, flex: "none", borderLeft: "1px solid var(--mantine-color-default-border)" }}>
             <Group
               gap={2}
               justify="center"
@@ -479,28 +507,42 @@ function StationTable({
   now,
   station,
   selected,
+  reveal,
   onOpen,
 }: {
   day: string;
   now: number;
   station: GuideStation;
   selected: Set<string>;
+  reveal: Reveal;
   onOpen: (a: GuideAiring, mods: Mods) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
 
+  // i 番目の放送回の行を上の方に出す
+  function scrollToRow(i: number) {
+    const box = scroller.current;
+    const row = i < 0 ? undefined : box?.querySelectorAll("tbody tr")[i];
+    if (!box || !row) return;
+    const top = row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    box.scrollTop = Math.max(0, top - ROW_HEIGHT);
+  }
+
   // 今日を開いたら、今放送中（無ければ次）の放送回の行を上の方に出す。放送日を開いたときだけ送り、
   // 局を選ぶ・詳細を開くなどの描画し直しでは送り直さない（station を依存に入れない）
   useEffect(() => {
-    const box = scroller.current;
-    if (!box || broadcastDayOf(new Date()) !== day) return;
+    if (broadcastDayOf(new Date()) !== day) return;
     const now = Date.now();
-    const i = station.airings.findIndex((a) => new Date(a.end).getTime() > now);
-    const row = i < 0 ? undefined : box.querySelectorAll("tbody tr")[i];
-    if (!row) return;
-    const top = row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
-    box.scrollTop = Math.max(0, top - ROW_HEIGHT);
+    scrollToRow(station.airings.findIndex((a) => new Date(a.end).getTime() > now));
   }, [day]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // URL から開いた放送回の行まで送る（「今」まで送るのより後に置き、こちらを効かせる）
+  useEffect(() => {
+    const i = reveal.airingKey ? station.airings.findIndex((a) => keyOf(a) === reveal.airingKey) : -1;
+    if (i < 0) return;
+    scrollToRow(i);
+    reveal.onRevealed();
+  }, [reveal.airingKey, station]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Box ref={scroller} data-testid="guide-station-table" style={{ overflow: "auto", maxHeight: "72dvh" }}>
@@ -678,16 +720,29 @@ function List({
   now,
   station,
   selected,
+  reveal,
   onOpen,
 }: {
   day: string;
   now: number;
   station: GuideStation;
   selected: Set<string>;
+  reveal: Reveal;
   onOpen: (a: GuideAiring, mods: Mods) => void;
 }) {
+  const list = useRef<HTMLDivElement>(null);
+
+  // URL から開いた放送回の行まで、画面を送る（リストは自分ではスクロールしない）
+  useEffect(() => {
+    const i = reveal.airingKey ? station.airings.findIndex((a) => keyOf(a) === reveal.airingKey) : -1;
+    const row = i < 0 ? undefined : list.current?.children[i];
+    if (!row) return;
+    row.scrollIntoView({ block: "center" });
+    reveal.onRevealed();
+  }, [reveal.airingKey, station]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <Stack gap={0} data-testid="guide-list">
+    <Stack ref={list} gap={0} data-testid="guide-list">
       {station.airings.map((a) => (
         <AiringRow
           key={a.start}
@@ -783,7 +838,8 @@ const sortedUnique = (as: GuideAiring[]) =>
  * onNavigate があれば、放送日・検索の語・エリア・検索の対象・詳細を開いた放送回を URL のクエリ（search。`?day=`・`?q=`・`?area=`・`?scope=`・`?airing=`）と揃える（ADR 0024）:
  * 開いたときと、「戻る」などで search が変わったときはクエリの状態にし、状態を変えたら onNavigate でクエリを書き換える
  * （詳細を開くのは push、閉じるのは close、放送日と検索の語は replace）。今日の放送日はクエリに載せない。範囲の外の放送日は
- * 今日にし、クエリを直す。指す放送回が無ければ、詳細を開かない。
+ * 今日にし、クエリを直す。指す放送回が無ければ、詳細を開かない。`airing` で詳細を開いたら、番組表をその放送回まで 1 回だけ送る
+ * （1 局の表・スマホのリストは、その局にする）。番組表で放送回を押して開いたときは送らない。
  */
 export function GuidePage({
   search: urlSearch = "",
@@ -839,6 +895,8 @@ export function GuidePage({
   const [detailArea, setDetailArea] = useState<string | null>(null);
   // URL の `airing` が指す、まだ開いていない放送回（番組表か検索の結果を読んでから開く）
   const [pendingAiring, setPendingAiring] = useState<string | null>(initial.airing);
+  // URL から開いた、番組表をその位置まで送る放送回の鍵。送ったら null にする
+  const [revealKey, setRevealKey] = useState<string | null>(null);
   const [sel, setSel] = useState<Selection | null>(null);
   // タッチの「ほかの回も選ぶ」の後。押すたびに選択に足す・外す
   const [touchSelect, setTouchSelect] = useState(false);
@@ -983,6 +1041,7 @@ export function GuidePage({
   function openPlain(a: GuideAiring, fromSearch = false) {
     const my = ++groupToken.current;
     setPendingAiring(null);
+    setRevealKey(null);
     setOpened(a);
     // 詳細の番組表のエリアを決める式はここの 1 か所だけ（パート探しと詳細の loadDay が同じ値を使う）
     const partsArea = fromSearch && search?.scope === "all" ? (a.stationAreaId ?? "") : areaRef.current;
@@ -1150,8 +1209,12 @@ export function GuidePage({
       (st) => {
         if (!live) return;
         const a = st.flatMap((s) => s.airings).find((b) => airingParam(b) === pendingAiring);
-        if (a) openPlain(a);
-        else setPendingAiring(null);
+        if (a) {
+          openPlain(a);
+          // 番組表をその放送回まで送る。1 局だけを出す表示でも見えるよう、その局にする（URL で開いただけなので、ブラウザには覚えない）
+          setStationId(a.stationId);
+          setRevealKey(keyOf(a));
+        } else setPendingAiring(null);
       },
       () => live && setPendingAiring(null),
     );
@@ -1216,6 +1279,11 @@ export function GuidePage({
   // 選択の帯。詳細を閉じていて、2 件以上（タッチの選択の状態なら 1 件以上）を選んでいるとき
   const showSelectionBar = sel !== null && !opened && !sel.fromSearch && pickedAirings.length >= (touchSelect ? 1 : 2);
   const dayIndex = days.indexOf(day);
+  // 詳細を閉じたら、まだ送っていなくても（隠した局など）送らない
+  const reveal: Reveal = {
+    airingKey: opened && keyOf(opened) === revealKey ? revealKey : null,
+    onRevealed: () => setRevealKey(null),
+  };
 
   const changeHidden = (next: string[]) => {
     const ids = [...new Set(next)]; // 「隠した局も表示」の間に隠し直しても重複を入れない
@@ -1496,7 +1564,7 @@ export function GuidePage({
                 </Box>
               </Group>
               {view === "station" ? (
-                selected && <StationTable day={day} now={now} station={selected} selected={selectedKeys} onOpen={openWithMods} />
+                selected && <StationTable day={day} now={now} station={selected} selected={selectedKeys} reveal={reveal} onOpen={openWithMods} />
               ) : shown && shown.length === 0 ? (
                 <Text c="dimmed">表示する局がありません。「表示する局」から選んでください。</Text>
               ) : (
@@ -1505,6 +1573,7 @@ export function GuidePage({
                   now={now}
                   stations={shown ?? []}
                   selected={selectedKeys}
+                  reveal={reveal}
                   onOpen={openWithMods}
                   onHide={(id) => changeHidden([...hidden, id])}
                   onPick={(id) => {
@@ -1517,7 +1586,7 @@ export function GuidePage({
               )}
             </>
           ) : (
-            selected && <List day={day} now={now} station={selected} selected={selectedKeys} onOpen={openWithMods} />
+            selected && <List day={day} now={now} station={selected} selected={selectedKeys} reveal={reveal} onOpen={openWithMods} />
           )}
         </>
       )}
