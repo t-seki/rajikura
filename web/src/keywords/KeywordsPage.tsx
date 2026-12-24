@@ -255,7 +255,7 @@ export function KeywordsPage({
 
       <Modal opened={deleting !== null} onClose={() => setDeleting(null)} title="キーワードを削除">
         <Stack>
-          <Text>キーワード「{deleting?.words}」を削除しますか。追加済みの 1 回の予約と、作成された番組は残ります。</Text>
+          <Text>キーワード「{deleting?.words}」を削除しますか？ 追加済みの 1 回の予約と、作成された番組は残ります。</Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setDeleting(null)}>
               キャンセル
