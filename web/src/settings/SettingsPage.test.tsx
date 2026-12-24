@@ -672,7 +672,7 @@ describe("SettingsPage", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
     await userEvent.click(del);
     expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(0);
-    expect(confirm.mock.calls[0][0]).toBe("Discord の Webhook の URL を削除しますか。今の通知先が使っているため、通知先を「なし」にして削除します。");
+    expect(confirm.mock.calls[0][0]).toBe("Discord の Webhook の URL を削除しますか？ 今の通知先が使っているため、通知先を「なし」にして削除します。");
     confirm.mockReturnValueOnce(true);
     await userEvent.click(del);
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ notify: { channel: "none", discord_webhook: "" } });
@@ -687,7 +687,7 @@ describe("SettingsPage", () => {
     renderPage();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     await userEvent.click(await screen.findByRole("button", { name: "SMTP のパスワードを削除" }));
-    expect(confirm.mock.calls[0][0]).toBe("SMTP のパスワードを削除しますか。今の通知先が使っているため、通知先を「なし」にして削除します。");
+    expect(confirm.mock.calls[0][0]).toBe("SMTP のパスワードを削除しますか？ 今の通知先が使っているため、通知先を「なし」にして削除します。");
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ notify: { channel: "none", smtp: { password: "" } } });
   });
 
@@ -699,7 +699,7 @@ describe("SettingsPage", () => {
     await userEvent.click(await screen.findByRole("option", { name: "Slack", hidden: true }));
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     await userEvent.click(await screen.findByRole("button", { name: "Slack の Webhook の URL を削除" }));
-    expect(confirm.mock.calls[0][0]).toBe("Slack の Webhook の URL を削除しますか。");
+    expect(confirm.mock.calls[0][0]).toBe("Slack の Webhook の URL を削除しますか？");
     expect(calls.find((c) => c.method === "PATCH")!.body).toEqual({ notify: { slack_webhook: "" } });
   });
 

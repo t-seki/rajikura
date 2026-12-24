@@ -370,7 +370,7 @@ describe("ShowsPage", () => {
     renderPage();
     await user.click(await screen.findByRole("switch", { name: `${flat.name}を有効にする` }));
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent(`番組「${flat.name}」を無効にしますか。録音予定のジョブ 2 件が削除されます`);
+    expect(dialog).toHaveTextContent(`番組「${flat.name}」を無効にしますか？ 録音予定のジョブ 2 件が削除されます`);
     await user.click(within(dialog).getByRole("button", { name: "キャンセル" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(calls.some((c) => c.key.endsWith("/enabled"))).toBe(false);
@@ -457,7 +457,7 @@ describe("ShowsPage", () => {
     expect(screen.getByRole("button", { name: `${flat.name}を削除` })).toBeDisabled();
     release();
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent(`番組「${flat.name}」を無効にしますか。録音予定のジョブ 1 件が削除されます`);
+    expect(dialog).toHaveTextContent(`番組「${flat.name}」を無効にしますか？ 録音予定のジョブ 1 件が削除されます`);
     expect(calls.filter((c) => c.key.startsWith("GET /api/jobs"))).toHaveLength(1);
   });
 

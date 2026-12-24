@@ -42,7 +42,7 @@ export function TokensPage() {
   }
 
   async function revoke(t: ApiToken) {
-    if (!window.confirm(`API トークン「${t.name}」を失効しますか。このトークンを使っている CLI や AI は、API を使えなくなります。`)) return;
+    if (!window.confirm(`API トークン「${t.name}」を失効しますか？ このトークンを使っている CLI や AI は、API を使えなくなります。`)) return;
     setError(null);
     try {
       await deleteToken(t.id);

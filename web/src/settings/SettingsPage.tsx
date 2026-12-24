@@ -464,8 +464,8 @@ function MembershipSection({ view, onChanged }: SectionProps) {
   async function clearPassword() {
     const inUse = (view.settings.membership ?? "free") !== "free";
     const msg = inUse
-      ? joinName(secretLabels["radiko.password"], "を削除しますか。会員種別がログイン情報を使っているため、会員種別を非会員にして削除します。")
-      : joinName(secretLabels["radiko.password"], "を削除しますか。");
+      ? joinName(secretLabels["radiko.password"], "を削除しますか？ 会員種別がログイン情報を使っているため、会員種別を非会員にして削除します。")
+      : joinName(secretLabels["radiko.password"], "を削除しますか？");
     if (!window.confirm(msg)) return;
     if (await save(inUse ? { membership: "free", radiko: { password: "" } } : { radiko: { password: "" } })) {
       if (inUse) setMembership("free");
@@ -610,8 +610,8 @@ function NotifySection({ view, onChanged, onTestSent }: SectionProps & { onTestS
   async function clearSecret(name: string, usedBy: string, secret: NonNullable<SettingsValues["notify"]>) {
     const inUse = n?.channel === usedBy;
     const msg = inUse
-      ? joinName(secretLabels[name], "を削除しますか。今の通知先が使っているため、通知先を「なし」にして削除します。")
-      : joinName(secretLabels[name], "を削除しますか。");
+      ? joinName(secretLabels[name], "を削除しますか？ 今の通知先が使っているため、通知先を「なし」にして削除します。")
+      : joinName(secretLabels[name], "を削除しますか？");
     if (!window.confirm(msg)) return;
     if (await save({ notify: inUse ? { channel: "none", ...secret } : secret })) {
       if (inUse) setChannel("none");
@@ -712,8 +712,8 @@ function JellyfinSection({ view, onChanged }: SectionProps) {
               // 保存してある連携（URL がある）は API キーが要るので、連携をやめて消す。連携を使っていなければ、API キーだけを消す
               const inUse = (j?.url ?? "") !== "";
               const msg = inUse
-                ? joinName(secretLabels["jellyfin.api_key"], "を削除しますか。連携が API キーを使っているため、Jellyfin との連携を解除して削除します。")
-                : joinName(secretLabels["jellyfin.api_key"], "を削除しますか。");
+                ? joinName(secretLabels["jellyfin.api_key"], "を削除しますか？ 連携が API キーを使っているため、Jellyfin との連携を解除して削除します。")
+                : joinName(secretLabels["jellyfin.api_key"], "を削除しますか？");
               if (!window.confirm(msg)) return;
               if (await save({ jellyfin: inUse ? { url: "", library: "", api_key: "" } : { api_key: "" } }) && inUse) {
                 setEnabled(false);

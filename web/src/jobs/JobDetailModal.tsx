@@ -32,7 +32,7 @@ export function skipReason(job: JobDetail): string {
 }
 
 /** 「録り直す」を押したときの確かめの文。 */
-export const rerecordConfirm = "radiko から録り直します。前に保存したファイルと同じ名前なら上書きします。よろしいですか。";
+export const rerecordConfirm = "radiko から録り直します。前に保存したファイルと同じ名前なら上書きします。よろしいですか？";
 
 // ジョブの一覧と開いている詳細を読み直す間隔。録音の状態が変わっても知らせは出さず、表示を最新にするだけ
 // （完了と失敗は通知の画面と通知先に出る）。録音中かどうかでは変えない。
