@@ -1,6 +1,6 @@
 # 不具合の報告・要望・質問の出し方
 
-rajikura は個人の私的利用に限る道具で、立場は [ADR 0028](docs/adr/0028-publish-as-oss-under-radiko-terms.md) にある。
+rajikura は個人の私的利用に限るツールで、立場は [ADR 0028](docs/adr/0028-publish-as-oss-under-radiko-terms.md) にある。
 
 ## 受け口
 
