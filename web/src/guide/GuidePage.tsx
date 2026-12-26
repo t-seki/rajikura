@@ -159,7 +159,7 @@ const airingLabel = (a: GuideAiring, onAir = false) =>
   `${a.title} ${broadcastRange(a)}${onAir ? ` ${ON_AIR_LABEL}` : ""} ${stateLabel[a.state]}${a.notAvailable ? ` ${notAvailableLabel}` : ""}`;
 
 const ON_AIR_LABEL = "放送中";
-/** 今の時刻の線・札と放送中の印の色。選択の青、録音予定の塗りとまぎれない赤。 */
+/** 今の時刻の線・札と放送中の印の色。選択の主色（青系）、録音予定の塗り（青）とまぎれない赤。 */
 const NOW_COLOR = "var(--mantine-color-red-6)";
 /** 今の時刻を読み直す間隔。 */
 const NOW_REFRESH_MS = 60 * 1000;
@@ -198,6 +198,9 @@ const clampLines = (n: number): CSSProperties => ({
   overflowWrap: "anywhere",
 });
 
+/** 録音予定の枠の塗り。暗い表示の既定の淡い青は紺の地に溶けるので、番組表の枠だけ濃い青にする。 */
+const PLANNED_BACKGROUND = "light-dark(var(--mantine-color-blue-light), #1864AB)";
+
 /** 枠の塗り分け。予約なしは淡く、録音予定・録音済みは色で塗り、録音できなかった・録らない予定・録らなかったは破線の枠。 */
 function cellStyle(state: GuideAiring["state"], color: string): CSSProperties {
   switch (state) {
@@ -210,7 +213,7 @@ function cellStyle(state: GuideAiring["state"], color: string): CSSProperties {
     default:
       return {
         border: `1px solid var(--mantine-color-${color}-6)`,
-        background: `var(--mantine-color-${color}-light)`,
+        background: state === "planned" ? PLANNED_BACKGROUND : `var(--mantine-color-${color}-light)`,
       };
   }
 }
@@ -254,7 +257,7 @@ const STATION_COL_WIDTH = 150;
 type Reveal = { airingKey: string | null; onRevealed: () => void };
 
 /** 選んだ放送回の枠（番組表の枠・行に付ける）。 */
-const SELECTED_OUTLINE: CSSProperties = { outline: "3px solid var(--mantine-color-blue-filled)", outlineOffset: -2 };
+const SELECTED_OUTLINE: CSSProperties = { outline: "3px solid var(--mantine-primary-color-filled)", outlineOffset: -2 };
 
 function Grid({
   day,
@@ -569,7 +572,7 @@ function StationTable({
               style={{
                 cursor: "pointer",
                 height: ROW_HEIGHT,
-                ...(isSelected ? { ...SELECTED_OUTLINE, background: "var(--mantine-color-blue-light)" } : {}),
+                ...(isSelected ? { ...SELECTED_OUTLINE, background: "var(--mantine-primary-color-light)" } : {}),
               }}
             >
               <Table.Td style={onAir ? { boxShadow: `inset 4px 0 0 ${NOW_COLOR}` } : undefined}>
@@ -649,7 +652,7 @@ function AiringRow({
         padding: onAir ? "8px 4px 8px 10px" : "8px 4px",
         textAlign: "left",
         ...(onAir ? { boxShadow: `inset 4px 0 0 ${NOW_COLOR}` } : {}),
-        ...(selected ? { ...SELECTED_OUTLINE, background: "var(--mantine-color-blue-light)" } : {}),
+        ...(selected ? { ...SELECTED_OUTLINE, background: "var(--mantine-primary-color-light)" } : {}),
       }}
     >
       <Group justify="space-between" wrap="nowrap" align="flex-start">
