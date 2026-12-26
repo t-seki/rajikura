@@ -129,6 +129,22 @@ func TestUsageWithoutTOMLTransfer(t *testing.T) {
 	}
 }
 
+// Given 直した後の rajikura、When 引数なしの使い方の表示など、rerecord のヘルプの文を出す、
+// Then その文に「録音期限まで」と出て、「内側」が出ない（#274）。
+func TestUsageRerecordSaysUntilDeadline(t *testing.T) {
+	var buf bytes.Buffer
+	usage(&buf)
+	var line string
+	for _, l := range strings.Split(buf.String(), "\n") {
+		if strings.Contains(l, "rerecord ID") {
+			line = l
+		}
+	}
+	if !strings.Contains(line, "録音期限まで") || strings.Contains(line, "内側") {
+		t.Errorf("rerecord の使い方の文 = %q、want 「録音期限まで」を含み「内側」を含まない", line)
+	}
+}
+
 // 使い方に、tray の install と uninstall が出る。
 func TestUsageListsTray(t *testing.T) {
 	var buf bytes.Buffer

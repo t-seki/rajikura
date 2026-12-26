@@ -6,7 +6,7 @@
 //	rajikura [-url <URL>] [-token <トークン>] retry <ID>...          retrying / expired / skipped（録らなかった）のジョブの次の試行をすぐに行わせる
 //	rajikura [-url <URL>] [-token <トークン>] skip <ID>...           試行がまだ無い waiting のジョブを録らないにする
 //	rajikura [-url <URL>] [-token <トークン>] record <ID>...         skipped のジョブを録るに戻す
-//	rajikura [-url <URL>] [-token <トークン>] rerecord <ID>...       録音済み（done）のタイムフリーのジョブを録り直す（録音期限の内側）
+//	rajikura [-url <URL>] [-token <トークン>] rerecord <ID>...       録音済み（done）のタイムフリーのジョブを録り直す（録音期限を過ぎていないもの）
 //	rajikura [-url <URL>] [-token <トークン>] chapters <ID>... | -all  録音済みのタイムフリーのジョブの保存したファイルにチャプターを入れ直す
 //	rajikura [-url <URL>] [-token <トークン>] move [-show <番組>] <ID>...  ジョブの保存したファイルを今の番組の名前のフォルダ・ファイル名へ移す（保存先の移し）
 //	rajikura [-url <URL>] [-token <トークン>] backup [-o <file>]     serve から DB のバックアップを受け取り、ファイルに書く
@@ -333,7 +333,7 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  retry ID...           retrying / expired / skipped（録らなかった）のジョブの次の試行をすぐに行わせる（serve がすぐ拾う）")
 	fmt.Fprintln(w, "  skip ID...            試行がまだ無い waiting のジョブを録らないにする（放送の前なら録らない予定、後なら録らなかった）")
 	fmt.Fprintln(w, "  record ID...          skipped のジョブを録るに戻す（録らない予定は録音予定に、録らなかったは手動再試行と同じく retrying に）")
-	fmt.Fprintln(w, "  rerecord ID...        done のタイムフリーのジョブを録り直す（録音期限の内側だけ。前の保存先と同じ名前なら上書きする）")
+	fmt.Fprintln(w, "  rerecord ID...        done のタイムフリーのジョブを録り直す（録音期限まで。前の保存先と同じ名前なら上書きする）")
 	fmt.Fprintln(w, "  chapters ID...        done のタイムフリーのジョブの保存したファイルにチャプターを入れ直す（音声は取り直さない。入ったジョブも置き換える）")
 	fmt.Fprintln(w, "  chapters -all         チャプターの入っていない（値なし・入らなかった）done のタイムフリーのジョブの全部に入れ直す")
 	fmt.Fprintln(w, "  move [-show 番組] ID... 保存したファイルを今の番組（-show なら、その番組に付け替えて）の名前のフォルダ・ファイル名へ移す（音声は取り直さない）")
