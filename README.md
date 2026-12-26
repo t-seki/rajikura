@@ -39,14 +39,14 @@ radiko の放送を録音し、Jellyfin などのライブラリへ自動で保�
 - コンテナのイメージ: `ghcr.io/t-seki/rajikura:vX.Y.Z`（x64）。
 - バイナリ: GitHub Release の Windows（x64）・Linux（x64・arm64）。`serve` と手元で使う CLI は同じバイナリ。
 
-入れ方は [はじめに](docs/getting-started.md)。Windows の PC に常駐させる入れ方は [Windows のサービスとして入れる](docs/windows.md)。
+インストール方法は [はじめに](docs/getting-started.md)。Windows の PC に常駐させるときのインストール方法は [Windows のサービスとしてインストールする](docs/windows.md)。
 
 ## ドキュメント
 
 ### 使う人向け
 
-- [はじめに](docs/getting-started.md): 入れ方と、初めて動かすときの手順
-- [Windows のサービスとして入れる](docs/windows.md)
+- [はじめに](docs/getting-started.md): インストール方法と、初めて動かすときの手順
+- [Windows のサービスとしてインストールする](docs/windows.md)
 - [コマンド](docs/cli.md)
 - [設定](docs/settings.md)
 - [通知](docs/notifications.md)

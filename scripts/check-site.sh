@@ -2,7 +2,7 @@
 # 組み立てた案内のサイト（scripts/build-site.sh の出力）だけを調べる。
 # - index.html が指す画像（img・source の src と srcset）・CSS（link href）・アイコン（link rel=icon）・script src のファイルが有る
 # - CSS（link rel=stylesheet）とアイコン（link rel=icon）の link が有る
-# - 入れ方のリンクが GitHub Release の最新（releases/latest）と docs/getting-started.md・docs/windows.md を指す
+# - インストール方法のリンクが GitHub Release の最新（releases/latest）と docs/getting-started.md・docs/windows.md を指す
 # - 外の URL の <script src> が無い。アクセス解析のタグ・広告を読み込まない。CSS が外の URL を読み込まない
 # - ページを開くとブラウザが外へつなぎに行く link（stylesheet・preconnect・dns-prefetch・preload・prefetch・modulepreload・icon・apple-touch-icon・manifest）が、
 #   外の URL を指さない。許すのは Google Fonts（https://fonts.googleapis.com の stylesheet と、そことhttps://fonts.gstatic.com への preconnect）だけ。
@@ -53,7 +53,7 @@ rels=$(tags 'link' | attr rel)
 grep -qiE '(^|[[:space:]])stylesheet([[:space:]]|$)' <<<"$rels" || bad "CSS（link rel=stylesheet）が無い"
 grep -qiE '(^|[[:space:]])icon([[:space:]]|$)' <<<"$rels" || bad "アイコン（link rel=icon）が無い"
 
-# 入れ方のリンクの向き
+# インストール方法のリンクの向き
 hrefs=$(tags 'a' | attr href)
 grep -qxF 'https://github.com/t-seki/rajikura/releases/latest' <<<"$hrefs" || bad "GitHub Release の最新（https://github.com/t-seki/rajikura/releases/latest）へのリンクが無い"
 grep -qE '^https://github\.com/t-seki/rajikura/blob/main/docs/getting-started\.md(#.*)?$' <<<"$hrefs" || bad "docs/getting-started.md へのリンクが無い"

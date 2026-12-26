@@ -278,7 +278,7 @@ func TestInstallPlacesTrayAndRegistersRun(t *testing.T) {
 	if c, err := readConfig(in.trayConfigPath); err != nil || c != (trayconf.Config{URL: url}) {
 		t.Errorf("tray.toml = %+v, %v", c, err)
 	}
-	for _, s := range []string{"トレイを " + in.trayPath() + " に入れ", trayRunValue, "トレイを起動した", "トレイの接続先 " + url + " を " + in.trayConfigPath + " に書いた", "「Web UI と連携する」で連携する"} {
+	for _, s := range []string{"トレイを " + in.trayPath() + " にインストールし", trayRunValue, "トレイを起動した", "トレイの接続先 " + url + " を " + in.trayConfigPath + " に書いた", "「Web UI と連携する」で連携する"} {
 		if !strings.Contains(out.String(), s) {
 			t.Errorf("stdout に %q が無い: %q", s, out.String())
 		}
@@ -304,7 +304,7 @@ func TestInstallWithoutEmbeddedTray(t *testing.T) {
 	if _, err := os.Stat(in.trayPath()); !os.IsNotExist(err) {
 		t.Errorf("トレイの exe ができた（err = %v）", err)
 	}
-	if !strings.Contains(out.String(), "トレイが入っていない") || strings.Contains(out.String(), "トレイを起動") {
+	if !strings.Contains(out.String(), "トレイが入っていないので、トレイはインストールしない") || strings.Contains(out.String(), "トレイを起動") {
 		t.Errorf("stdout = %q", out.String())
 	}
 }

@@ -40,7 +40,7 @@ SPA は `web/` にある（TypeScript + React + Mantine、Vite、pnpm）。Node 
 
 共通の部品は `web/src/ui/` にある。成功の知らせは `notifySuccess`（`toast.ts`）で、操作の API が成功した直後にトーストに出す（そのあとの一覧の読み直しの失敗は別のエラー）。失敗は消えると読み逃すのでその画面の Alert に出す。表の見出しは `SortableTh` で並べ替える。
 
-開発サーバー: 依存を入れ、`rajikura serve` を起動しておいて Vite の開発サーバーを `/api` の中継先につなぐ。初めて起動したときは、ログか `./data/setup-code.txt` のセットアップコードを画面に入れてパスワードを決める（[web-ui.md の「初めて開いたとき」](web-ui.md#初めて開いたとき)）。
+開発サーバー: 依存を入れ、`rajikura serve` を起動しておいて Vite の開発サーバーを `/api` の中継先につなぐ。初めて起動したときは、ログか `./data/setup-code.txt` のセットアップコードを画面に入力してパスワードを決める（[web-ui.md の「初めて開いたとき」](web-ui.md#初めて開いたとき)）。
 
 ```bash
 mise install                  # mise.toml の Node と pnpm を入れる
@@ -79,7 +79,7 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui" -o cmd
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o rajikura.exe ./cmd/rajikura
 ```
 
-- 置かずにビルドした `rajikura.exe` の `service install` は、「この rajikura.exe にはトレイが入っていないので、トレイは入れない」と出して、トレイを入れずにサービスを入れる。
+- 置かずにビルドした `rajikura.exe` の `service install` は、「この rajikura.exe にはトレイが入っていないので、トレイはインストールしない」と出して、トレイをインストールせずにサービスをインストールする。
 - 置かずにビルドした `rajikura.exe` の `tray install` は、何もせずに「この rajikura.exe にはトレイが入っていない（Release の rajikura.exe には入っている）」と出して失敗する（終了コード 1）。
 - トレイの exe だけを試すときは、1 行目で `cmd/rajikura/traybin` にできた `rajikura-tray.exe` をダブルクリックで起動する（ログイン時の起動は、トレイのメニューで登録する）。
 - `-H windowsgui` でビルドするので、起動しても窓は出ず、端末にも何も出さない。出すものは [windows.md のトレイのログ](windows.md#トレイのログ)に書いてある。
@@ -133,7 +133,7 @@ pnpm screenshots
 - 置き換え済み（索引で `Obsoleted by 新`）の ADR を指す参照は、コードのコメントと docs に残さず、置き換え先へ向ける（`scripts/check-adr-refs.sh` が CI の Linux で検査する）。対象は `cmd/`・`internal/`・`web/src/`・`scripts/` のソースのコメントと、`docs/`（`docs/adr/` を除く）・`README.md`・`GLOSSARY.md`。`docs/adr/` の中は対象外で、`Updated by`（一部だけの更新）の ADR を指す参照は通す。参照の形・免除（決めた当時の文脈で古い ADR を指す行だけ）・細則はスクリプトの冒頭に書いてある。検査の形を変えたら `scripts/check-adr-refs_test.sh` に例を足す。
 - 「足したら直す列挙」の印は、列挙の項の名前で書く（`scripts/check-fix-markers.sh` が CI の Linux で検査する。git が追うファイルが対象で、`docs/adr/` とこの docs の「足したら直す列挙」の節は対象外）。列挙のどれかの項の印が 1 つも無いか、列挙に無い名前の印があるか、Go・TS の行だけのコメントの印がコメントのブロックの途中（次の行が文字のある `//` の行）にあると落ちる。印の付け忘れは見つけない。細則はスクリプトの冒頭に書いてある。検査の形を変えたら `scripts/check-fix-markers_test.sh` に例を足す。
 - docs の頭の目次（本文の `## ` の見出しへのリンクの箇条書き）は、本文の `## ` の見出しと順・数・アンカー・表示を合わせる（`scripts/check-toc.sh` が CI の Linux で検査する。`docs/*.md` が対象で、目次を持たない docs と `###` 以下の入れ子の項は見ない）。目次の作り直しはしない。細則はスクリプトの冒頭に書いてある。検査の形を変えたら `scripts/check-toc_test.sh` に例を足す。
-- 案内のサイト（`site/`）は、`scripts/build-site.sh` で `site/` と `docs/images/` の画像とアイコン（`web/public/favicon.svg`）を 1 つのフォルダに組み立てて出す。CI と Workers Builds は同じこのスクリプトで組み立てる。Workers Builds は main への push で組み立てとデプロイを行い（設定は `wrangler.jsonc`、Worker のソースは `site-worker/index.js`）、`scripts/check-site.sh` の検査が通ったときだけデプロイする。本番以外のブランチの Preview は作らない。組み立てに要るファイルを `site/` の外に足したら、Workers Builds の build watch paths にも足す。組み立てた中身は、`index.html` が指す画像・CSS・アイコンが全部有ること、入れ方のリンクが GitHub Release の最新（`releases/latest`）と `docs/getting-started.md`・`docs/windows.md` を指すこと、外の URL のスクリプトとアクセス解析が無いこと、ページを開くと外へつなぎに行く link（stylesheet・preconnect・dns-prefetch・preload・prefetch・modulepreload・icon・apple-touch-icon・manifest）が Google Fonts の分（`https://fonts.googleapis.com` の stylesheet と、そことhttps://fonts.gstatic.com への preconnect）を除いて外の URL を指さないこと（canonical・alternate の link と `<a href>` は外の URL でもよい）、`<style>` の中の外の `@import`・`url()` と、`<img>`・`<source>`（`src`・`srcset`）・`<iframe>`・`<video>`・`<audio>`（`src`。`<video>` は `poster` も）の外の URL と、style 属性の `url()` の外の URL と、`<style>` の中で文字列で書いた外の URL（`image-set` など）が無いこと、src の無いインラインの `<script>` の中の外の `import` が無いこと、OGP の meta（`og:title`・`og:description`・`og:image`）が有り、`og:image` が案内のサイトの URL からの絶対の URL で、組み立てた中にその画像が有ることを、`scripts/check-site.sh` が CI の Linux で検査する。細則はスクリプトの冒頭に書いてある。検査の形を変えたら `scripts/check-site_test.sh` に例を足す。
+- 案内のサイト（`site/`）は、`scripts/build-site.sh` で `site/` と `docs/images/` の画像とアイコン（`web/public/favicon.svg`）を 1 つのフォルダに組み立てて出す。CI と Workers Builds は同じこのスクリプトで組み立てる。Workers Builds は main への push で組み立てとデプロイを行い（設定は `wrangler.jsonc`、Worker のソースは `site-worker/index.js`）、`scripts/check-site.sh` の検査が通ったときだけデプロイする。本番以外のブランチの Preview は作らない。組み立てに要るファイルを `site/` の外に足したら、Workers Builds の build watch paths にも足す。組み立てた中身は、`index.html` が指す画像・CSS・アイコンが全部有ること、インストール方法のリンクが GitHub Release の最新（`releases/latest`）と `docs/getting-started.md`・`docs/windows.md` を指すこと、外の URL のスクリプトとアクセス解析が無いこと、ページを開くと外へつなぎに行く link（stylesheet・preconnect・dns-prefetch・preload・prefetch・modulepreload・icon・apple-touch-icon・manifest）が Google Fonts の分（`https://fonts.googleapis.com` の stylesheet と、そことhttps://fonts.gstatic.com への preconnect）を除いて外の URL を指さないこと（canonical・alternate の link と `<a href>` は外の URL でもよい）、`<style>` の中の外の `@import`・`url()` と、`<img>`・`<source>`（`src`・`srcset`）・`<iframe>`・`<video>`・`<audio>`（`src`。`<video>` は `poster` も）の外の URL と、style 属性の `url()` の外の URL と、`<style>` の中で文字列で書いた外の URL（`image-set` など）が無いこと、src の無いインラインの `<script>` の中の外の `import` が無いこと、OGP の meta（`og:title`・`og:description`・`og:image`）が有り、`og:image` が案内のサイトの URL からの絶対の URL で、組み立てた中にその画像が有ることを、`scripts/check-site.sh` が CI の Linux で検査する。細則はスクリプトの冒頭に書いてある。検査の形を変えたら `scripts/check-site_test.sh` に例を足す。
 
 ## docs の書き方
 
@@ -239,7 +239,7 @@ Web UI の画面に出る文言（ラベル、ボタン、説明、エラー、�
 | IdP | 設定は config の `config.IdP`（確かめるのは `config.NormalizeIdP`、戻り先の URL は `IdP.RedirectURL`）。DB は `app_state` のキー `idp_settings`（読み書きは `Store.IdPSettings`・`Store.SaveIdPSettings`）、client secret は `secrets` の `idp.client_secret`（`config.SecretIdPClientSecret`。`config.SecretNames` には入れず、`GET /api/settings` に出さない）。API は `/api/idp`（server の `internal/server/idp.go`。セッションでだけ通すのは `UI.sessionOnly`）（[ADR 0042](adr/0042-idp-binding-shows-preferred-username.md)） |
 | IdP のログイン | server の `internal/server/idp.go`（始めるのは `UI.startIdPLogin`、戻り先は `UI.idpCallback`、ID トークンの検証は `UI.verifyIdP`。ログインの途中の状態は `idpFlows`、state の cookie は `rajikura_idp_state`）。API は `/api/idp/login`・`/api/idp/callback`・`/api/idp/login-option` |
 | 紐づけ | DB は `app_state` のキー `idp_binding`（読み書きは `Store.IdPBinding`・`Store.SetIdPBinding`・`Store.DeleteIdPBinding`。`serve -reset-password` の `Store.ResetPassword` も消す）。API は `/api/idp/link`、JSON は `binding`（[ADR 0041](adr/0041-first-password-by-setup-code-and-reset-clears-binding.md)） |
-| トレイ | `cmd/rajikura-tray`（exe は `rajikura-tray.exe`。接続先とトークンのファイルは `tray.toml` で、読み書きはトレイと `rajikura` の `service install`・`tray install` が共有する `internal/trayconf`。アイコンの状態は `iconState`）。入れる・消すのは `cmd/rajikura/tray_windows.go`（`service` と `tray` が共有する処理）と `cmd/rajikura/tray_command_windows.go`（`tray` のサブコマンド） |
+| トレイ | `cmd/rajikura-tray`（exe は `rajikura-tray.exe`。接続先とトークンのファイルは `tray.toml` で、読み書きはトレイと `rajikura` の `service install`・`tray install` が共有する `internal/trayconf`。アイコンの状態は `iconState`）。インストール・アンインストールするのは `cmd/rajikura/tray_windows.go`（`service` と `tray` が共有する処理）と `cmd/rajikura/tray_command_windows.go`（`tray` のサブコマンド） |
 | 連携 | トレイの受け口は `cmd/rajikura-tray/link.go`（`startLink`、`POST /callback`）、Web UI の画面は `web/src/tray/TrayLinkPage.tsx`（URL は `/tray-link`）。発行するトークンの名前は「トレイ（<name>）」 |
 
 ## 足したら直す列挙
@@ -254,7 +254,7 @@ Web UI の画面に出る文言（ラベル、ボタン、説明、エラー、�
 - 通知の種類を足す・やめる、または既にある種類を送る時期や作る者を変える: 印 `足したら直す: 通知の種類` を repo 全体で grep する。通知の源の数や作り手を変えるなら、`internal/app/notify.go` の package doc も直す。探す語: 既にある種類の定数（`KindSkipped` など）と日本語の言い方（「録らなかった」など）。
 - サービスの異常を足す・やめる、または既にある異常の始まり・復旧を書く時期や作る者を変える（上の項も直す）: 印 `足したら直す: サービスの異常` を repo 全体で grep する。探す語: 既にある異常の定数（`KindOutOfArea` など）と日本語の言い方（「エリア外」など）。
 - CLI のサブコマンド（`jobs`・`retry`・`skip`・`record`・`rerecord`・`chapters`・`move`・`backup`・`service`・`tray` など）を足す・やめる: 印 `足したら直す: CLI のサブコマンド` を repo 全体で grep する。探す語: 既にあるサブコマンドの名前の並び（`jobs・retry` や `retry`・`skip`）と `rajikura <名前>`。
-  - `serve` の API を呼ばないサブコマンド（`version`・`licenses` と、Windows だけの `service`・`tray`）は、`-url`/`-token` の説明・`client_commands.go`・`internal/client/client.go` の列挙には入れない。`service` の操作（`install`・`uninstall`）を足す・やめるとき、`service` とトレイを入れる・消す振る舞いを変えるとき、`tray` の操作（`install`・`uninstall`）を足す・やめるときは、印 `足したら直す: service の操作` を repo 全体で grep する（`tray` の操作を並べる場所にも、この印を置く）。
+  - `serve` の API を呼ばないサブコマンド（`version`・`licenses` と、Windows だけの `service`・`tray`）は、`-url`/`-token` の説明・`client_commands.go`・`internal/client/client.go` の列挙には入れない。`service` の操作（`install`・`uninstall`）を足す・やめるとき、`service` とトレイをインストール・アンインストールする振る舞いを変えるとき、`tray` の操作（`install`・`uninstall`）を足す・やめるときは、印 `足したら直す: service の操作` を repo 全体で grep する（`tray` の操作を並べる場所にも、この印を置く）。
 - 録音の方式（入手の経路、録る時刻、再試行の有無）を足す・変える・やめる: サービスが何をするかの 1 文を、印 `足したら直す: 録音の方式` の場所（repo 全体で grep する）で揃える。探す語: 「録音」「タイムフリー」「ライブ」「再試行」。過去の ADR は直さない。
 - ジョブの状態の移り方（どの失敗で retrying・expired にするか、起動時の回復、手動再試行を受け付ける条件、作業用フォルダを残すか消すか）を変える: 印 `足したら直す: ジョブの状態の移り方` を repo 全体で grep する。散文で機械では食い違いが見つからない。探す語: 「retrying」「expired」「再試行」「作業用フォルダ」。過去の ADR は直さない。
 - 機能を足す・変える・やめる: 案内のサイト（`site/index.html`）の売りの文と動かせる条件も見て直す（macOS への対応など。[ADR 0045](adr/0045-landing-site-on-own-domain-and-announce-by-hand.md)）。

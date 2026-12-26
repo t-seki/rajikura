@@ -10,10 +10,10 @@
 //	rajikura [-url <URL>] [-token <トークン>] chapters <ID>... | -all  録音済みのタイムフリーのジョブの保存したファイルにチャプターを入れ直す
 //	rajikura [-url <URL>] [-token <トークン>] move [-show <番組>] <ID>...  ジョブの保存したファイルを今の番組の名前のフォルダ・ファイル名へ移す（保存先の移し）
 //	rajikura [-url <URL>] [-token <トークン>] backup [-o <file>]     serve から DB のバックアップを受け取り、ファイルに書く
-//	rajikura service install [-listen <アドレス>]   Windows のサービスとトレイを入れる・更新する（Windows だけ。管理者で動かす）
-//	rajikura service uninstall                     Windows のサービスとトレイを消す（データのフォルダと tray.toml は残す）
-//	rajikura tray install -url <URL> [-token <トークン>]   Windows のトレイだけを入れる・更新する（Windows だけ。管理者は要らない）
-//	rajikura tray uninstall                        tray install で入れたトレイを消す（tray.toml は残す）
+//	rajikura service install [-listen <アドレス>]   Windows のサービスとトレイをインストール・更新する（Windows だけ。管理者で動かす）
+//	rajikura service uninstall                     Windows のサービスとトレイをアンインストールする（データのフォルダと tray.toml は残す）
+//	rajikura tray install -url <URL> [-token <トークン>]   Windows のトレイだけをインストール・更新する（Windows だけ。管理者は要らない）
+//	rajikura tray uninstall                        tray install でインストールしたトレイをアンインストールする（tray.toml は残す）
 //	rajikura version                                 版を表示する
 //	rajikura licenses                                含むソフトウェアのライセンスの一覧を出す（licenses.go）
 //
@@ -22,7 +22,7 @@
 // -allowed-hosts（IP のアドレスと localhost のほかに、Web UI・API をドメイン名で開くときの、そのドメイン名。カンマ区切り。既定は空。
 // docs/adr/0021-web-ui-origin-host-and-login-limit.md）の 3 つだけ。serve の前にも後にも書ける（`rajikura -data /data serve` と
 // `rajikura serve -data /data` は同じ）。設定（保存先・通知先など）は DB に置き、Web UI で変える
-// （docs/adr/0015-settings-and-secrets-in-db.md）。0.x の -config は無くなったので、付けたら入れ方の docs を添えて止める。
+// （docs/adr/0015-settings-and-secrets-in-db.md）。0.x の -config は無くなったので、付けたらインストール方法の docs を添えて止める。
 //
 // Web UI のパスワードは、初めて Web UI を開いた人が、serve が作ったセットアップコード（データのフォルダの
 // setup-code.txt とログに出す）を入れて決める（docs/adr/0041-first-password-by-setup-code-and-reset-clears-binding.md）。忘れたときは
@@ -89,7 +89,7 @@ var errUsage = errors.New("使い方の誤り")
 
 // configRemoved は -config を付けたときに出す案内。
 const configRemoved = "-config は無くなった。データのフォルダは -data で渡し、設定は Web UI で決め直す" +
-	"（docs/getting-started.md の「初めて入れるとき」）"
+	"（docs/getting-started.md の「初めて動かすとき」）"
 
 // clientCommand は serve の HTTP API を呼ぶサブコマンド。引数を確かめてから connect でクライアントを作る
 // （使い方の誤りは、接続先とトークンが無くても先に知らせる）。
@@ -338,10 +338,10 @@ func usage(w io.Writer) {
 	fmt.Fprintln(w, "  chapters -all         チャプターの入っていない（値なし・入らなかった）done のタイムフリーのジョブの全部に入れ直す")
 	fmt.Fprintln(w, "  move [-show 番組] ID... 保存したファイルを今の番組（-show なら、その番組に付け替えて）の名前のフォルダ・ファイル名へ移す（音声は取り直さない）")
 	fmt.Fprintln(w, "  backup [-o FILE]      DB のバックアップを受け取ってファイルに書く（既定は今のフォルダの rajikura-<日時>.db。秘密の鍵は含まない）")
-	fmt.Fprintln(w, "  service install       Windows のサービスとトレイを入れる・更新する（Windows だけ。管理者で動かす。-listen の既定は 127.0.0.1:8080）")
-	fmt.Fprintln(w, "  service uninstall     Windows のサービスとトレイを消す（データのフォルダと tray.toml は残す）")
-	fmt.Fprintln(w, "  tray install          Windows のトレイだけを入れる・更新する（Windows だけ。管理者は要らない。-url は必須、-token は任意）")
-	fmt.Fprintln(w, "  tray uninstall        tray install で入れたトレイを消す（tray.toml は残す）")
+	fmt.Fprintln(w, "  service install       Windows のサービスとトレイをインストール・更新する（Windows だけ。管理者で動かす。-listen の既定は 127.0.0.1:8080）")
+	fmt.Fprintln(w, "  service uninstall     Windows のサービスとトレイをアンインストールする（データのフォルダと tray.toml は残す）")
+	fmt.Fprintln(w, "  tray install          Windows のトレイだけをインストール・更新する（Windows だけ。管理者は要らない。-url は必須、-token は任意）")
+	fmt.Fprintln(w, "  tray uninstall        tray install でインストールしたトレイをアンインストールする（tray.toml は残す）")
 	fmt.Fprintln(w, "  version               版を表示する")
 	fmt.Fprintln(w, "  licenses              含むソフトウェアのライセンスの一覧を出す（一覧はリリースのビルドにだけ入る）")
 	fmt.Fprintln(w)

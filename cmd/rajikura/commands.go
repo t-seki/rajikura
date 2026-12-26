@@ -191,7 +191,7 @@ func prepareSetupCode(ctx context.Context, st *store.Store, boot config.Boot, op
 	if err := os.WriteFile(file, []byte(code+"\n"), 0o600); err != nil {
 		return nil, fmt.Errorf("セットアップコードを %s に書けない: %w", file, err)
 	}
-	log.Info("Web UI のパスワードが決まっていない。Web UI を開き、セットアップコードを入れてパスワードを決める", "setup_code", code, "file", file)
+	log.Info("Web UI のパスワードが決まっていない。Web UI を開き、セットアップコードを入力してパスワードを決める", "setup_code", code, "file", file)
 	return &server.SetupCode{Code: code, File: file}, nil
 }
 

@@ -67,7 +67,7 @@ func TestRun(t *testing.T) {
 		{"licenses の引数が多い", []string{"licenses", "x"}, 2, "", "使い方: rajikura licenses"},
 		{"引数なし", nil, 2, "", "使い方"},
 		{"不明なサブコマンド", []string{"nope"}, 2, "", "不明なサブコマンド"},
-		// 0.x の -config は、入れ方の docs を添えて止める（serve の前でも後でも）。
+		// 0.x の -config は、インストール方法の docs を添えて止める（serve の前でも後でも）。
 		{"serve に -config", []string{"-config", "config.toml", "serve"}, 2, "", "-config は無くなった。データのフォルダは -data で渡し、設定は Web UI で決め直す"},
 		{"serve の後に -config", []string{"serve", "-config", "config.toml"}, 2, "", "-config は無くなった"},
 		{"jobs に -config", []string{"-config", "config.toml", "jobs"}, 2, "", "-config は無くなった"},
@@ -1059,4 +1059,34 @@ func (l lockedWriter) Write(p []byte) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.w.Write(p)
+}
+
+// Given -config を付ける、When rajikura を起動する、Then docs/getting-started.md に実在する見出し「初めて動かすとき」を案内して止まる。
+func TestConfigRemovedPointsToExistingHeading(t *testing.T) {
+	code, _, errOut := runCmd(t, context.Background(), "-config", "config.toml", "serve")
+	if code != 2 || !strings.Contains(errOut, "（docs/getting-started.md の「初めて動かすとき」）") {
+		t.Fatalf("終了コード = %d, stderr = %s", code, errOut)
+	}
+	doc, err := os.ReadFile(filepath.Join("..", "..", "docs", "getting-started.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(doc), "\n## 初めて動かすとき\n") {
+		t.Error("docs/getting-started.md に見出し「初めて動かすとき」が無い")
+	}
+}
+
+// Given Windows、When rajikura service・tray の install・uninstall のヘルプを見る、Then インストール・アンインストールの言い方で出る。
+func TestUsageSaysInstallAndUninstall(t *testing.T) {
+	_, _, errOut := runCmd(t, context.Background())
+	for _, s := range []string{
+		"Windows のサービスとトレイをインストール・更新する",
+		"Windows のサービスとトレイをアンインストールする",
+		"Windows のトレイだけをインストール・更新する",
+		"tray install でインストールしたトレイをアンインストールする",
+	} {
+		if !strings.Contains(errOut, s) {
+			t.Errorf("使い方に %q が無い: %s", s, errOut)
+		}
+	}
 }

@@ -16,7 +16,7 @@ Webhook の URL、パスワード、API トークン、セットアップコー�
 ## 書いてほしいもの
 
 - rajikura の版（`rajikura version`、または Web UI のナビの下の表示）
-- OS と入れ方（Windows のサービス、コンテナなど）
+- OS とインストール方法（Windows のサービス、コンテナなど）
 - 何をして、何が起きたか
 - ログ（秘密を伏せたもの）。場所は [困ったとき](docs/getting-started.md#困ったとき)
 

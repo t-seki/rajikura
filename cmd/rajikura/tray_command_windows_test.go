@@ -42,7 +42,7 @@ func TestTrayInstallPlacesTrayInUserDir(t *testing.T) {
 	if c, err := readConfig(in.trayConfigPath); err != nil || c != (trayconf.Config{URL: url}) {
 		t.Errorf("tray.toml = %+v, %v", c, err)
 	}
-	for _, s := range []string{"トレイを " + exe + " に入れ", "トレイを起動した", "「Web UI と連携する」で連携する"} {
+	for _, s := range []string{"トレイを " + exe + " にインストールし", "トレイを起動した", "「Web UI と連携する」で連携する"} {
 		if !strings.Contains(out.String(), s) {
 			t.Errorf("stdout に %q が無い: %q", s, out.String())
 		}
@@ -306,7 +306,7 @@ func TestTrayUninstallWithoutTray(t *testing.T) {
 	if err := in.trayUninstall(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "トレイ "+in.userTrayPath()+" は入っていない") {
+	if !strings.Contains(out.String(), "トレイ "+in.userTrayPath()+" はインストールされていない") {
 		t.Errorf("stdout = %q", out.String())
 	}
 	if len(f.events) != 0 {
@@ -348,5 +348,15 @@ func TestTrayInstallFailureRestartsTray(t *testing.T) {
 	}
 	if last := f.events[len(f.events)-1]; !strings.HasPrefix(last, "start-tray(tray-v2) ") {
 		t.Errorf("起動し直していない: %q", f.events)
+	}
+}
+
+// Given Windows、When rajikura tray のヘルプを見る、Then インストール・アンインストールの言い方で出る。
+func TestTrayUsageSaysInstallAndUninstall(t *testing.T) {
+	_, _, errOut := runCmd(t, context.Background(), "tray")
+	for _, s := range []string{"トレイだけをインストール・更新する", "tray install でインストールしたトレイをアンインストールする"} {
+		if !strings.Contains(errOut, s) {
+			t.Errorf("使い方に %q が無い: %s", s, errOut)
+		}
 	}
 }

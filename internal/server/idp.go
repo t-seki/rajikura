@@ -179,7 +179,7 @@ func (u *UI) loadIdP(ctx context.Context) (idpConfig, error) {
 		v, err := u.IdPSecrets.Open(config.SecretIdPClientSecret, sealed)
 		if err != nil {
 			c.secretUnreadable = true
-			u.log().Error("IdP の client secret を復号できないので、未設定として扱う（Web UI で入れ直す）", "err", err)
+			u.log().Error("IdP の client secret を復号できないので、未設定として扱う（Web UI で入力し直す）", "err", err)
 		} else {
 			c.clientSecret = v
 		}

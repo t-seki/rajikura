@@ -1,6 +1,6 @@
 # コマンド
 
-rajikura のコマンド（CLI）と、`serve` の起動の設定、データのフォルダをまとめる。用語は [GLOSSARY.md](../GLOSSARY.md) に従う。入れ方は [getting-started.md](getting-started.md)、設定は [settings.md](settings.md) にある。
+rajikura のコマンド（CLI）と、`serve` の起動の設定、データのフォルダをまとめる。用語は [GLOSSARY.md](../GLOSSARY.md) に従う。インストール方法は [getting-started.md](getting-started.md)、設定は [settings.md](settings.md) にある。
 
 - [コマンドの一覧](#コマンドの一覧)
 - [接続先と API トークン](#接続先と-api-トークン)
@@ -21,10 +21,10 @@ rajikura [-url <URL>] [-token <トークン>] rerecord <ID>...         # done �
 rajikura [-url <URL>] [-token <トークン>] chapters <ID>... | -all  # done のタイムフリーのジョブの保存したファイルにチャプターを入れ直す（音声は取り直さない）
 rajikura [-url <URL>] [-token <トークン>] move [-show <番組>] <ID>...  # 保存したファイルを今の番組の名前のフォルダ・ファイル名へ移す（音声は取り直さない）
 rajikura [-url <URL>] [-token <トークン>] backup [-o <file>]       # DB のバックアップを受け取ってファイルに書く（既定は今のフォルダの rajikura-<日時>.db）
-rajikura service install [-listen <アドレス>]                      # Windows のサービスとトレイを入れる・更新する（Windows だけ。管理者で動かす）
-rajikura service uninstall                                         # Windows のサービスとトレイを消す（データのフォルダと tray.toml は残す）
-rajikura tray install -url <URL> [-token <トークン>]               # Windows のトレイだけを入れる・更新する（Windows だけ。管理者は要らない）
-rajikura tray uninstall                                            # tray install で入れたトレイを消す（tray.toml は残す）
+rajikura service install [-listen <アドレス>]                      # Windows のサービスとトレイをインストール・更新する（Windows だけ。管理者で動かす）
+rajikura service uninstall                                         # Windows のサービスとトレイをアンインストールする（データのフォルダと tray.toml は残す）
+rajikura tray install -url <URL> [-token <トークン>]               # Windows のトレイだけをインストール・更新する（Windows だけ。管理者は要らない）
+rajikura tray uninstall                                            # tray install でインストールしたトレイをアンインストールする（tray.toml は残す）
 rajikura version
 rajikura licenses                                                  # 含むソフトウェアのライセンスの一覧を出す
 ```
@@ -205,17 +205,17 @@ rajikura -url '<serve の URL>' -token '<発行したトークン>' move -show '
 
 ### service・tray
 
-`service` は、Windows で `serve` をサービスとして入れる・消す（[ADR 0020](adr/0020-windows-service-with-virtual-account.md)。手順は [windows.md](windows.md)）。 <!-- 足したら直す: service の操作 -->
+`service` は、Windows で `serve` をサービスとしてインストール・アンインストールする（[ADR 0020](adr/0020-windows-service-with-virtual-account.md)。手順は [windows.md](windows.md)）。 <!-- 足したら直す: service の操作 -->
 
-- `install` は、サービスを入れ、`rajikura.exe` に埋め込んだトレイも `%ProgramFiles%\rajikura` に入れて、打ったユーザーのログイン時に起動するよう登録し、最後にトレイを起動する。
+- `install` は、サービスをインストールし、`rajikura.exe` に埋め込んだトレイも `%ProgramFiles%\rajikura` にインストールして、打ったユーザーのログイン時に起動するよう登録し、最後にトレイを起動する。
 - `uninstall` は、サービスとトレイの exe を消し、打ったユーザーのトレイのログイン時の起動の登録を消す（データのフォルダと `tray.toml` は残す）。
 - `serve` の API は呼ばず、`-url`・`-token`・`-data`・`-allowed-hosts` は使わない（付けると使い方の誤り）。待ち受けるアドレスは `service install -listen` で渡す。
 - `-allowed-hosts` は `service install` に渡せないので、LAN からは IP のアドレスで開く。
 
-`tray` は、`serve` を Windows のサービスにしていない PC に、`rajikura.exe` に埋め込んだトレイだけを入れる・消す（手順は windows.md の「[トレイだけを入れる](windows.md#トレイだけを入れる)」）。 <!-- 足したら直す: service の操作 -->
+`tray` は、`serve` を Windows のサービスにしていない PC に、`rajikura.exe` に埋め込んだトレイだけをインストール・アンインストールする（手順は windows.md の「[トレイだけをインストールする](windows.md#トレイだけをインストールする)」）。 <!-- 足したら直す: service の操作 -->
 
-- `install` は、トレイを `%LocalAppData%\Programs\rajikura` に入れ、打ったユーザーの `tray.toml` に `-url`（必須）と `-token`（任意）を書き、ログイン時に起動するよう登録して、その場で起動する。管理者は要らない。
-- `uninstall` は、そのトレイを止めてから消す（`tray.toml` は残す）。
+- `install` は、トレイを `%LocalAppData%\Programs\rajikura` にインストールし、打ったユーザーの `tray.toml` に `-url`（必須）と `-token`（任意）を書き、ログイン時に起動するよう登録して、その場で起動する。管理者は要らない。
+- `uninstall` は、そのトレイを止めてからアンインストールする（`tray.toml` は残す）。
 - `serve` の API は呼ばず、CLI の `client.toml` も読まない。`tray` の前に `-url`・`-token`・`-data`・`-listen`・`-allowed-hosts` を書くと、使い方の誤り（終了コード 2）。
 - トレイを埋め込んでいない `rajikura.exe` の `tray install` は失敗にする（終了コード 1）。Release の `rajikura.exe` には埋め込まれている。
 
@@ -249,6 +249,6 @@ rajikura -url '<serve の URL>' -token '<発行したトークン>' move -show '
 
 - 録音を保存するライブラリ（設定の `library`）は、データのフォルダとは別。
 - [ライブ録音](recording.md#保存のやり直し)で録れた分を保存できなかったときは、作業用フォルダを 30 日の間残す。
-- DB を別のマシンに移すときは、バックアップを取って移す（[backup.md の「マシンを移す」](backup.md#マシンを移す)）。鍵のファイルも置かないと、秘密を入れ直すまで使えない。 <!-- 足したら直す: データのフォルダ -->
+- DB を別のマシンに移すときは、バックアップを取って移す（[backup.md の「マシンを移す」](backup.md#マシンを移す)）。鍵のファイルも置かないと、秘密を入力し直すまで使えない。 <!-- 足したら直す: データのフォルダ -->
 - コンテナの既定の引数は `-data /data serve`（[getting-started.md の「コンテナで動かす」](getting-started.md#コンテナで動かす)）。
 - Windows のサービスは `-data %ProgramData%\rajikura -listen 127.0.0.1:8080 serve` で登録する（[windows.md](windows.md)）。そのデータのフォルダは、サービスのアカウント・SYSTEM・Administrators だけが読める。

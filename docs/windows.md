@@ -1,12 +1,12 @@
-# Windows のサービスとして入れる
+# Windows のサービスとしてインストールする
 
-Windows の PC で rajikura を常駐させる手順をまとめる。`serve` を Windows のサービスとして入れ、誰もログインしていなくても、再起動の後も動くようにする。あわせて、ログインした人に状態と通知を見せる[トレイ](#トレイ)も入れる。`serve` を Linux のサーバーやコンテナで動かしているときは、手元の Windows にトレイだけを入れられる（[トレイだけを入れる](#トレイだけを入れる)）。決定は [ADR 0020](adr/0020-windows-service-with-virtual-account.md)、コマンドは [cli.md の「service・tray」](cli.md#servicetray) にある。用語は [GLOSSARY.md](../GLOSSARY.md) に従う。 <!-- 足したら直す: service の操作 -->
+Windows の PC で rajikura を常駐させる手順をまとめる。`serve` を Windows のサービスとしてインストールし、誰もログインしていなくても、再起動の後も動くようにする。あわせて、ログインした人に状態と通知を見せる[トレイ](#トレイ)もインストールする。`serve` を Linux のサーバーやコンテナで動かしているときは、手元の Windows にトレイだけをインストールできる（[トレイだけをインストールする](#トレイだけをインストールする)）。決定は [ADR 0020](adr/0020-windows-service-with-virtual-account.md)、コマンドは [cli.md の「service・tray」](cli.md#servicetray) にある。用語は [GLOSSARY.md](../GLOSSARY.md) に従う。 <!-- 足したら直す: service の操作 -->
 
 日本語以外の Windows では、動作の保証が無い。
 
-- [入れる](#入れる)
+- [インストールする](#インストールする)
 - [更新する](#更新する)
-- [消す](#消す)
+- [アンインストールする](#アンインストールする)
 - [保存先のフォルダ](#保存先のフォルダ)
 - [NAS に保存する](#nas-に保存する)
 - [保存先のフォルダを共有して kikidame で聴く](#保存先のフォルダを共有して-kikidame-で聴く)
@@ -14,11 +14,11 @@ Windows の PC で rajikura を常駐させる手順をまとめる。`serve` �
 - [スリープ](#スリープ)
 - [ログ](#ログ)
 - [トレイ](#トレイ)
-  - [トレイだけを入れる](#トレイだけを入れる)
+  - [トレイだけをインストールする](#トレイだけをインストールする)
 
-## 入れる
+## インストールする
 
-1. [GitHub Release](https://github.com/t-seki/rajikura/releases) の `rajikura_<タグ>_windows_amd64.exe` を落とし、`rajikura.exe` に改名する（落とし方と `SHA256SUMS` での確かめ方は、getting-started.md の「[手元に CLI を入れる](getting-started.md#手元に-cli-を入れる)」）。置く場所はどこでもよい（`service install` が `%ProgramFiles%\rajikura` に写す）。
+1. [GitHub Release](https://github.com/t-seki/rajikura/releases) の `rajikura_<タグ>_windows_amd64.exe` を落とし、`rajikura.exe` に改名する（落とし方と `SHA256SUMS` での確かめ方は、getting-started.md の「[手元に CLI をインストールする](getting-started.md#手元に-cli-をインストールする)」）。置く場所はどこでもよい（`service install` が `%ProgramFiles%\rajikura` に写す）。
 2. スタートメニューの「ターミナル」を右クリックし、「管理者として実行」で開く。
 3. `rajikura.exe` を置いたフォルダで、`service install` を打つ。
 
@@ -27,20 +27,20 @@ Windows の PC で rajikura を常駐させる手順をまとめる。`serve` �
    ```
 
    - 署名していない実行ファイルなので、SmartScreen の「Windows によって PC が保護されました」が出ることがある。そのときは「詳細情報」を押し、「実行」を押す。
-   - `127.0.0.1:8080` がほかのアプリに使われていると、「`127.0.0.1:8080` で待ち受けられない」と出して、サービスを登録する前に止まる。別のポートで入れるときは `-listen` を付ける（例 `.\rajikura.exe service install -listen 127.0.0.1:18080`）。
+   - `127.0.0.1:8080` がほかのアプリに使われていると、「`127.0.0.1:8080` で待ち受けられない」と出して、サービスを登録する前に止まる。別のポートでインストールするときは `-listen` を付ける（例 `.\rajikura.exe service install -listen 127.0.0.1:18080`）。
 4. `service install` は、サービスを起動して Web UI が応えるまで待ち、セットアップコードと URL を出す（ブラウザは開かない）。
 
    ```text
-   ブラウザで http://127.0.0.1:8080/ を開き、セットアップコード XXXX-XXXX を入れて Web UI のパスワードを決める
+   ブラウザで http://127.0.0.1:8080/ を開き、セットアップコード XXXX-XXXX を入力して Web UI のパスワードを決める
    ```
 
-   ブラウザで URL を開き、getting-started.md の「[初めて入れるとき](getting-started.md#初めて入れるとき)」の手順 2 から続ける（パスワード → 保存先 → 番組）。
+   ブラウザで URL を開き、getting-started.md の「[初めて動かすとき](getting-started.md#初めて動かすとき)」の手順 2 から続ける（パスワード → 保存先 → 番組）。
 
-   その前に、トレイの接続先を `tray.toml` に書いたことと、トレイを入れてログイン時に起動するよう登録したことを出す。
+   その前に、トレイの接続先を `tray.toml` に書いたことと、トレイをインストールしてログイン時に起動するよう登録したことを出す。
 
    ```text
    トレイの接続先 http://127.0.0.1:8080 を C:\Users\<ユーザー>\AppData\Roaming\rajikura\tray.toml に書いた。トレイのメニューの「Web UI と連携する」で連携する
-   トレイを C:\Program Files\rajikura\rajikura-tray.exe に入れ、このユーザーのログイン時に起動するよう登録した（HKCU\Software\Microsoft\Windows\CurrentVersion\Run の rajikura-tray: "C:\Program Files\rajikura\rajikura-tray.exe"）
+   トレイを C:\Program Files\rajikura\rajikura-tray.exe にインストールし、このユーザーのログイン時に起動するよう登録した（HKCU\Software\Microsoft\Windows\CurrentVersion\Run の rajikura-tray: "C:\Program Files\rajikura\rajikura-tray.exe"）
    …
    トレイを起動した（通知領域に出る）
    ```
@@ -48,13 +48,13 @@ Windows の PC で rajikura を常駐させる手順をまとめる。`serve` �
 5. トレイは、`service install` の最後に起動し、通知領域に出る（管理者の権限では動かさない）。Web UI のパスワードを決めた後、トレイのメニューの「Web UI と連携する」で連携する（[接続先と連携](#接続先と連携)）。
    - 起動できなかったとき（SSH から打ったなど）も、`service install` は失敗にしない。端末に「トレイを起動できなかった（<理由>）。エクスプローラーで C:\Program Files\rajikura\rajikura-tray.exe をダブルクリックして起動する」と出すので、そのとおりエクスプローラーから起動する（管理者のターミナルからは起動しない）。
 
-### 入るもの
+### インストールされるもの
 
 - サービスの名前は `rajikura`。ログオンのアカウントは仮想アカウント `NT SERVICE\rajikura`（Windows がサービスごとに作る、パスワードの無いアカウント）。自動で起動する。
 - サービスは `-data %ProgramData%\rajikura -listen 127.0.0.1:8080 serve` で起動する。Web UI は同じ PC のブラウザから `http://127.0.0.1:8080/` で開く。
 - 実行ファイルは `%ProgramFiles%\rajikura\rajikura.exe`、データのフォルダは `%ProgramData%\rajikura`（ふつうは `C:\Program Files\rajikura` と `C:\ProgramData\rajikura`）。
 - データのフォルダの中身は [cli.md の「起動の設定とデータのフォルダ」](cli.md#起動の設定とデータのフォルダ)のとおり。フォルダの ACL は継承を切り、`NT SERVICE\rajikura`（変更）・SYSTEM・Administrators（フルコントロール）だけにする。ほかのユーザーは鍵のファイルも DB も読めない。 <!-- 足したら直す: データのフォルダ -->
-- [トレイ](#トレイ)は `%ProgramFiles%\rajikura\rajikura-tray.exe` に入る。`service install` を打ったユーザーのログイン時に起動するよう、HKCU の `Run` に値 `rajikura-tray` として登録する。
+- [トレイ](#トレイ)は `%ProgramFiles%\rajikura\rajikura-tray.exe` にインストールされる。`service install` を打ったユーザーのログイン時に起動するよう、HKCU の `Run` に値 `rajikura-tray` として登録する。
 - トレイの接続先は、打ったユーザーの `tray.toml`（`%AppData%\rajikura\tray.toml`）に書く。ホストは、`-listen` が `127.0.0.1`・空（`:8080`）・`0.0.0.0` なら `127.0.0.1`、特定の IP なら、その IP。ポートは `-listen` のもの。
 
 ### ほかのユーザーのトレイ
@@ -80,7 +80,7 @@ Windows の PC で rajikura を常駐させる手順をまとめる。`serve` �
 ```
 
 - サービスを止め、`%ProgramFiles%\rajikura\rajikura.exe` を差し替え、起動し直す。データのフォルダ（DB・鍵のファイル・パスワード）はそのまま残る。セットアップコードは出さず、Web UI の URL だけを出す。
-- `-listen` を変えて入れていたときは、打ち直すときにも同じ `-listen` を付ける（付けないと既定の `127.0.0.1:8080` に戻る）。
+- `-listen` を変えてインストールしていたときは、打ち直すときにも同じ `-listen` を付ける（付けないと既定の `127.0.0.1:8080` に戻る）。
 - 止めた後に失敗したとき（待ち受けられない、実行ファイルを写せないなど）は、止めたサービスを起動し直してから理由を出して止まる。どの実行ファイルで起動し直したかは端末に出す。
 - 切り替えたログオンのアカウント（[NAS に保存する](#nas-に保存する)）はそのまま残る。
 
@@ -93,15 +93,15 @@ Windows の PC で rajikura を常駐させる手順をまとめる。`serve` �
 - `-listen` を変えて `tray.toml` の `url` が変わったときは、前に連携したトークンを消すので、「Web UI と連携する」で連携し直す。
 
 ```text
-すでに入っているので更新する。サービスを止める
+すでにインストールされているので更新する。サービスを止める
 動いていた前のトレイを終了した
-トレイを C:\Program Files\rajikura\rajikura-tray.exe に入れ、このユーザーのログイン時に起動するよう登録した（…）
-サービス rajikura を入れて起動した（実行ファイル C:\Program Files\rajikura\rajikura.exe、データのフォルダ C:\ProgramData\rajikura、ログ C:\ProgramData\rajikura\logs\rajikura.log）
+トレイを C:\Program Files\rajikura\rajikura-tray.exe にインストールし、このユーザーのログイン時に起動するよう登録した（…）
+サービス rajikura をインストールして起動した（実行ファイル C:\Program Files\rajikura\rajikura.exe、データのフォルダ C:\ProgramData\rajikura、ログ C:\ProgramData\rajikura\logs\rajikura.log）
 Web UI: http://127.0.0.1:8080/
 トレイを起動した（通知領域に出る）
 ```
 
-## 消す
+## アンインストールする
 
 管理者のターミナルで、落とした `rajikura.exe`（`%ProgramFiles%\rajikura` の外のもの）から `service uninstall` を打つ。
 
@@ -111,17 +111,17 @@ Web UI: http://127.0.0.1:8080/
 
 - サービスを止めて消し、`%ProgramFiles%\rajikura` の `rajikura.exe` とトレイの `rajikura-tray.exe` を消す。
 - 消す前に、同じセッションで動いているトレイに終了を頼み、終わるのを最大 10 秒待つ。終わらなければ、exe をよけて PC の次の再起動のときに消すよう頼み、トレイのメニューの「終了」で終えるよう端末に出す。
-- 打ったユーザーの `Run` のトレイの登録は、`%ProgramFiles%\rajikura\rajikura-tray.exe` を指すときだけ消す。ほかの exe を指していれば（後に [tray install](#トレイだけを入れる) を打ったなど）消さず、そう出す。
+- 打ったユーザーの `Run` のトレイの登録は、`%ProgramFiles%\rajikura\rajikura-tray.exe` を指すときだけ消す。ほかの exe を指していれば（後に [tray install](#トレイだけをインストールする) を打ったなど）消さず、そう出す。
 - データのフォルダ `%ProgramData%\rajikura` は残し、その場所を出す。要らなければ手で消す。
 - 打ったユーザーの `tray.toml` も残す。要らなければ手で消し、連携したトークンは Web UI の「API トークン」の画面で失効させる。
-- ほかのユーザーの `Run` の登録には届かない。ほかのユーザーは、消す前にトレイのメニューの「ログイン時に起動する」を外しておく。
+- ほかのユーザーの `Run` の登録には届かない。ほかのユーザーは、アンインストールする前にトレイのメニューの「ログイン時に起動する」を外しておく。
 - `%ProgramFiles%\rajikura\rajikura.exe` で打ったときは、動いている実行ファイル自身は消せないので、そのことを出して残す（手で消してよい）。
 
 ## 保存先のフォルダ
 
 サービスは `NT SERVICE\rajikura` で動くので、保存先（設定の `library`）とバックアップを取る先（`backup_dir`）のフォルダには、`NT SERVICE\rajikura` の書き込みを許す必要がある。許していないフォルダを Web UI の設定で選ぶと、`serve` が書けないことを確かめて誤りにする（設定は保存されない）。
 
-管理者のターミナルで、フォルダを作ってから `icacls` で許す（例は `D:\Radio`）。`icacls` は、サービスを入れた後でないと `NT SERVICE\rajikura` を名指しできない。
+管理者のターミナルで、フォルダを作ってから `icacls` で許す（例は `D:\Radio`）。`icacls` は、サービスをインストールした後でないと `NT SERVICE\rajikura` を名指しできない。
 
 ```powershell
 New-Item -ItemType Directory -Force D:\Radio
@@ -147,15 +147,15 @@ icacls D:\Radio /grant 'NT SERVICE\rajikura:(OI)(CI)M'
    icacls "$env:ProgramData\rajikura" /grant "${env:USERDOMAIN}\${env:USERNAME}:(OI)(CI)M"
    ```
 
-3. `services.msc` を開き、`rajikura` のプロパティの「ログオン」で「アカウント」を選んで自分のアカウントとパスワードを入れ、サービスを再起動する。
-4. Web UI の設定で、保存先に UNC のパスを入れる。設定のダイアログでも、上の欄に UNC のパスを打って「移動」すれば、共有の中をたどれる（割り当てたドライブは、切り替えた後も出ない）。
-5. 自分のパスワードを変えたら、3 のパスワードも入れ直す（入れ直さないと、サービスが起動しなくなる）。
+3. `services.msc` を開き、`rajikura` のプロパティの「ログオン」で「アカウント」を選んで自分のアカウントとパスワードを入力し、サービスを再起動する。
+4. Web UI の設定で、保存先に UNC のパスを入力する。設定のダイアログでも、上の欄に UNC のパスを打って「移動」すれば、共有の中をたどれる（割り当てたドライブは、切り替えた後も出ない）。
+5. 自分のパスワードを変えたら、3 のパスワードも入力し直す（入力し直さないと、サービスが起動しなくなる）。
 
 `service install` を打ち直して更新しても、切り替えたログオンのアカウントはそのまま残る。
 
 ### ログオンを仮想アカウントに戻す
 
-自分のアカウントに切り替えたログオンを仮想アカウントに戻すには、`service uninstall` で消して `service install` で入れ直す。
+自分のアカウントに切り替えたログオンを仮想アカウントに戻すには、`service uninstall` でアンインストールして `service install` でインストールし直す。
 
 ```powershell
 .\rajikura.exe service uninstall
@@ -246,10 +246,10 @@ Get-Content "$env:ProgramData\rajikura\logs\rajikura.log" -Tail 50
 
 トレイ（`rajikura-tray.exe`）は、PC にログインした人ごとに動き、接続先の rajikura（その PC のサービスか、Linux のサーバーやコンテナで動く `serve`）の状態を通知領域のアイコンに、通知をトーストに出す（[ADR 0023](adr/0023-windows-tray-embedded-and-linked-by-loopback.md)）。サービスの起動・停止と、次の録音の表示はしない（`services.msc` と Web UI を使う）。
 
-トレイは Release の `rajikura.exe`（Windows のもの）に埋め込まれていて、次のどちらかで入れる。どちらも、打ったユーザーの `tray.toml` に接続先を書き、ログイン時に起動するよう登録して、起動する。
+トレイは Release の `rajikura.exe`（Windows のもの）に埋め込まれていて、次のどちらかでインストールする。どちらも、打ったユーザーの `tray.toml` に接続先を書き、ログイン時に起動するよう登録して、起動する。
 
-- [入れる](#入れる)の `service install`: `%ProgramFiles%\rajikura\rajikura-tray.exe` に入れる。接続先は `-listen` から決める。
-- [トレイだけを入れる](#トレイだけを入れる)の `tray install -url <URL>`: `%LocalAppData%\Programs\rajikura\rajikura-tray.exe` に入れる。接続先は `-url`。
+- [インストールする](#インストールする)の `service install`: `%ProgramFiles%\rajikura\rajikura-tray.exe` にインストールする。接続先は `-listen` から決める。
+- [トレイだけをインストールする](#トレイだけをインストールする)の `tray install -url <URL>`: `%LocalAppData%\Programs\rajikura\rajikura-tray.exe` にインストールする。接続先は `-url`。
 
 同じユーザーで両方を打つと、後に打った方が勝つ（ログイン時の起動の登録と `tray.toml` は共通。トレイは 1 ユーザーに 1 つ）。
 
@@ -322,13 +322,13 @@ Get-Content "$env:ProgramData\rajikura\logs\rajikura.log" -Tail 50
 
 トレイのログは `%LocalAppData%\rajikura\tray.log` に出す（サービスのログとは別。自分のアカウントで読める）。1 MB を超えそうになったら `tray.log.1` に替え、古いものは 1 本だけ残す。トーストを出せなかったときと、連携を断ったときも、ここに出す。
 
-### トレイだけを入れる
+### トレイだけをインストールする
 
-`serve` を Windows のサービスにせず、Linux のサーバーやコンテナで動かしているときは、手元の Windows に[トレイ](#トレイ)だけを入れて、その `serve` に向けられる。Release の `rajikura.exe` の `tray install` で入れる。管理者は要らない（書くのは、打ったユーザーの分だけ）。
+`serve` を Windows のサービスにせず、Linux のサーバーやコンテナで動かしているときは、手元の Windows に[トレイ](#トレイ)だけをインストールして、その `serve` に向けられる。Release の `rajikura.exe` の `tray install` でインストールする。管理者は要らない（書くのは、打ったユーザーの分だけ）。
 
-#### 入れる・更新する
+#### インストール・更新する
 
-1. [GitHub Release](https://github.com/t-seki/rajikura/releases) の `rajikura_<タグ>_windows_amd64.exe` を落とし、`rajikura.exe` に改名する（[入れる](#入れる)の手順 1 と同じ）。置く場所はどこでもよい。
+1. [GitHub Release](https://github.com/t-seki/rajikura/releases) の `rajikura_<タグ>_windows_amd64.exe` を落とし、`rajikura.exe` に改名する（[インストールする](#インストールする)の手順 1 と同じ）。置く場所はどこでもよい。
 2. ふつうのターミナル（管理者でなくてよい）で、`rajikura.exe` を置いたフォルダから、`serve` の Web UI の URL を `-url` に渡して `tray install` を打つ（例は、リバースプロキシ越しの URL）。
 
    ```powershell
@@ -337,21 +337,21 @@ Get-Content "$env:ProgramData\rajikura\logs\rajikura.log" -Tail 50
 
    - `-url` は必須。`http://` か `https://` で始まる URL でなければ、何もせずに使い方の誤りにする（終了コード 2）。
    - API トークンを Web UI の「API トークン」の画面で発行してあれば、`-token` で渡せる（`.\rajikura.exe tray install -url https://rajikura.example.com -token <トークン>`）。渡せば、下の手順 4 の連携は要らない。
-3. `tray install` は、前のトレイを止め、トレイを `%LocalAppData%\Programs\rajikura\rajikura-tray.exe` に入れ、`tray.toml` を書き、ログイン時に起動するよう登録して、その場で起動する（起動できなくても失敗にしない）。
+3. `tray install` は、前のトレイを止め、トレイを `%LocalAppData%\Programs\rajikura\rajikura-tray.exe` にインストールし、`tray.toml` を書き、ログイン時に起動するよう登録して、その場で起動する（起動できなくても失敗にしない）。
 
    ```text
    トレイの接続先 https://rajikura.example.com を C:\Users\<ユーザー>\AppData\Roaming\rajikura\tray.toml に書いた。トレイのメニューの「Web UI と連携する」で連携する
-   トレイを C:\Users\<ユーザー>\AppData\Local\Programs\rajikura\rajikura-tray.exe に入れ、このユーザーのログイン時に起動するよう登録した（HKCU\Software\Microsoft\Windows\CurrentVersion\Run の rajikura-tray: "C:\Users\<ユーザー>\AppData\Local\Programs\rajikura\rajikura-tray.exe"）
+   トレイを C:\Users\<ユーザー>\AppData\Local\Programs\rajikura\rajikura-tray.exe にインストールし、このユーザーのログイン時に起動するよう登録した（HKCU\Software\Microsoft\Windows\CurrentVersion\Run の rajikura-tray: "C:\Users\<ユーザー>\AppData\Local\Programs\rajikura\rajikura-tray.exe"）
    トレイを起動した（通知領域に出る）
    ```
 
-4. `-token` を渡さなかったときは、トレイのメニューの「Web UI と連携する」で連携する（[接続先と連携](#接続先と連携)）。連携できなければ、`-token` を渡して入れ直す。
+4. `-token` を渡さなかったときは、トレイのメニューの「Web UI と連携する」で連携する（[接続先と連携](#接続先と連携)）。連携できなければ、`-token` を渡してインストールし直す。
 
 更新するときは、新しい版の `rajikura.exe` で同じ `tray install` を打ち直す。`-url` が同じで `-token` を渡さなければ、連携したトークンは残る。`-url` を変えると、前に連携したトークンを消すので、連携し直す。
 
 `tray install` の後に `service install` を打つと、ログイン時の起動は `%ProgramFiles%\rajikura\rajikura-tray.exe` を指し、`tray.toml` の `url` は `-listen` の URL になる。
 
-#### トレイだけを消す
+#### トレイだけをアンインストールする
 
 ふつうのターミナルで `tray uninstall` を打つ。
 
@@ -360,6 +360,6 @@ Get-Content "$env:ProgramData\rajikura\logs\rajikura.log" -Tail 50
 ```
 
 - 打ったユーザーのトレイのログイン時の起動の登録は、`%LocalAppData%\Programs\rajikura\rajikura-tray.exe` を指すときだけ消す。ほかの exe を指していれば（後に `service install` を打ったなど）消さず、そう出す。
-- 動いているトレイを止めてから、exe を消す（`service install` が入れたトレイには触らない）。止まらず exe が消せなければ、名前を変えてよけ、トレイのメニューの「終了」で終えることを出す。
+- 動いているトレイを止めてから、exe を消す（`service install` がインストールしたトレイには触らない）。止まらず exe が消せなければ、名前を変えてよけ、トレイのメニューの「終了」で終えることを出す。
 - exe が無ければ、無いことを出して終える（終了コード 0）。
 - `tray.toml` は消さない。端末にそのパスと、連携したトークンを Web UI の「API トークン」の画面で失効させることを出す。

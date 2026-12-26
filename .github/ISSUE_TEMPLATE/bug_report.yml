@@ -18,7 +18,7 @@ body:
   - type: input
     id: environment
     attributes:
-      label: OS と入れ方
+      label: OS とインストール方法
       description: Windows のサービス、コンテナなど
     validations:
       required: true
