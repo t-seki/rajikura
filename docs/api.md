@@ -59,7 +59,7 @@ groups:
 
 ## Web UI の JSON API（`/api/`）
 
-`serve` は、`/healthz` と同じ `-listen` で、Web UI の JSON API（`/api/`）と SPA も待ち受ける。作りは [ADR 0008](adr/0008-web-ui-shape.md)。ログインする利用者は 1 人で、パスワードの bcrypt の hash は DB に置く。パスワードは、初めて Web UI を開いた人が、`serve` の作ったセットアップコードを入れて決める（[ADR 0041](adr/0041-first-password-by-setup-code-and-reset-clears-binding.md)）。パスワードのほかに、紐づけた IdP のログインでも入れる（下の「[IdP のログイン](#idp-のログイン)」）。
+`serve` は、`/healthz` と同じ `-listen` で、Web UI の JSON API（`/api/`）と SPA も待ち受ける。作りは [ADR 0008](adr/0008-web-ui-shape.md)。ログインする利用者は 1 人で、パスワードの bcrypt の hash は DB に置く。パスワードは、初めて Web UI を開いた人が、`serve` の作ったセットアップコードを入力して決める（[ADR 0041](adr/0041-first-password-by-setup-code-and-reset-clears-binding.md)）。パスワードのほかに、紐づけた IdP のログインでも入れる（下の「[IdP のログイン](#idp-のログイン)」）。
 
 ### セットアップとログイン
 
@@ -96,7 +96,7 @@ groups:
 
   - `issuer`・`client_id`・`web_url` は 3 つとも書く。全部空の文字列なら、IdP の設定を消す。
   - `issuer` と `web_url` は `http://` か `https://` の URL（ユーザー名・`?`・`#` なし）。`web_url` は scheme と host（とポート）だけを書き、末尾の `/` は除いて保存する。
-  - `client_secret` は、書けば変え、空の文字列なら消し、省けば今のまま残す。client secret が無いときは、secret を送らない public client（PKCE だけ）として扱う。DB の中では、設定の秘密と同じ鍵のファイルで暗号化する。
+  - `client_secret` は、書けば変え、空の文字列なら削除し、省けば今のまま残す。client secret が無いときは、secret を送らない public client（PKCE だけ）として扱う。DB の中では、設定の秘密と同じ鍵のファイルで暗号化する。
   - `issuer` か `client_id` を変えたら、紐づけを消す。`web_url` と `client_secret` だけを変えても消さない。
   - 値の誤り・知らないキー・JSON が読めないときは 400 で、何も変えない。
 - `POST /api/idp/link`（JSON `{"password": "<今のパスワード>"}`）: 紐づけを始める。200 と `{"url": "<IdP へ移る URL>"}` を返し、画面はその URL へ top-level で移る。
@@ -188,7 +188,7 @@ groups:
 要ログイン。API トークンでも叩ける。[設定](settings.md)。
 
 - `GET /api/settings`: 今の設定。`{"settings": {...}, "secrets": {"<秘密の名前>": {"set": <設定済みか>, "unreadable": <復号できないか>}}, "library_set": <保存先が決まっているか>, "unreadable_secrets": [<復号できない秘密の名前>, ...], "last_backup_at": <最後に自動のバックアップを取れた時刻（RFC 3339）。まだ取れていないなら null>, "radiko_login": null}`（`radiko_login` は `PATCH` の答えでだけ値が入る。下の `PATCH`）。`settings` のキーは [設定](settings.md) の表のキー（`library`・`notify` の `channel` など）で、秘密の値は含まない。秘密の名前は `notify.discord_webhook`・`notify.slack_webhook`・`notify.smtp.password`・`jellyfin.api_key`・`radiko.password`。復号できない秘密は `set` も `true`。
-- `PATCH /api/settings`: body は `settings` と同じ形の JSON で、書いた項目だけを変える。秘密は `notify.discord_webhook` などの位置に値を書き、空の文字列なら消す。Web UI の設定の画面が呼ぶ。成功すると 200 と、`GET` と同じ形の当てた後の設定。
+- `PATCH /api/settings`: body は `settings` と同じ形の JSON で、書いた項目だけを変える。秘密は `notify.discord_webhook` などの位置に値を書き、空の文字列なら削除する。Web UI の設定の画面が呼ぶ。成功すると 200 と、`GET` と同じ形の当てた後の設定。
 - `PATCH` の本文の例。`radiko`・`notify`・`jellyfin` の下のキーは、その名前のオブジェクトの中に書く。
 
   ```json

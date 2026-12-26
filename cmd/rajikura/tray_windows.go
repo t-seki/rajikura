@@ -179,7 +179,7 @@ type trayPlan struct {
 // 差し替える（placeExe）。Run に前の登録があって今の行と違えば、前の行を出す。起動はしない（呼ぶ側が launchTray で起動する）。
 func (in *installer) installTray(p trayPlan) (trayStop, error) {
 	if len(in.trayExe) == 0 {
-		fmt.Fprintln(in.out, "この rajikura.exe にはトレイが入っていないので、トレイは入れない（Release の rajikura.exe には入っている）")
+		fmt.Fprintln(in.out, "この rajikura.exe にはトレイが入っていないので、トレイはインストールしない（Release の rajikura.exe には入っている）")
 		return trayNotRunning, nil
 	}
 	stop := in.stopTray()
@@ -209,7 +209,7 @@ func (in *installer) installTray(p trayPlan) (trayStop, error) {
 	if err := in.setRun(cmd); err != nil {
 		return stop, fmt.Errorf("ログイン時にトレイを起動する登録ができない: %w", err)
 	}
-	fmt.Fprintf(in.out, "トレイを %s に入れ、このユーザーのログイン時に起動するよう登録した（HKCU\\%s の %s: %s）\n",
+	fmt.Fprintf(in.out, "トレイを %s にインストールし、このユーザーのログイン時に起動するよう登録した（HKCU\\%s の %s: %s）\n",
 		p.exe, trayRunKey, trayRunValue, cmd)
 	switch {
 	case perr != nil:
@@ -278,7 +278,7 @@ func (in *installer) restartTray(exe, url string, stop trayStop) {
 		return
 	}
 	if _, err := os.Stat(exe); err != nil {
-		fmt.Fprintf(in.out, "止めたトレイを起動し直せない（%s が無い: %v）。install を打ち直して入れ直す\n", exe, err)
+		fmt.Fprintf(in.out, "止めたトレイを起動し直せない（%s が無い: %v）。install を打ち直してインストールし直す\n", exe, err)
 		return
 	}
 	fmt.Fprintln(in.out, "止めたトレイを起動し直す")

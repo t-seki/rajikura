@@ -1,11 +1,11 @@
 # はじめに
 
-rajikura の入れ方と、初めて動かすときの手順をまとめる。用語は [GLOSSARY.md](../GLOSSARY.md) に従う。コマンドは [cli.md](cli.md)、設定は [settings.md](settings.md)、Web UI は [web-ui.md](web-ui.md)、API は [api.md](api.md)。
+rajikura のインストール方法と、初めて動かすときの手順をまとめる。用語は [GLOSSARY.md](../GLOSSARY.md) に従う。コマンドは [cli.md](cli.md)、設定は [settings.md](settings.md)、Web UI は [web-ui.md](web-ui.md)、API は [api.md](api.md)。
 
-## 入れ方を選ぶ
+## インストール方法を選ぶ
 
-- Windows の PC に常駐させる: `serve` を Windows のサービスとして入れる（[windows.md](windows.md)）。
-- Linux・Windows でバイナリを動かす: GitHub Release のバイナリを入れ（[手元に CLI を入れる](#手元に-cli-を入れる)）、`rajikura serve` を起動する（[初めて入れるとき](#初めて入れるとき)）。
+- Windows の PC に常駐させる: `serve` を Windows のサービスとしてインストールする（[windows.md](windows.md)）。
+- Linux・Windows でバイナリを動かす: GitHub Release のバイナリをインストールし（[手元に CLI をインストールする](#手元に-cli-をインストールする)）、`rajikura serve` を起動する（[初めて動かすとき](#初めて動かすとき)）。
 - コンテナで動かす: `ghcr.io/t-seki/rajikura` のイメージを使う（[コンテナで動かす](#コンテナで動かす)）。
 
 ## コンテナで動かす
@@ -31,15 +31,15 @@ docker logs rajikura 2>&1 | grep setup_code      # セットアップコード
 
 同じマシンのブラウザだけから開くなら、公開するアドレスを `127.0.0.1` に絞る（`-p 127.0.0.1:8080:8080`）。上の例の `-p 8080:8080` は、マシンの全部のインターフェイスで公開する。
 
-この後は、[初めて入れるとき](#初めて入れるとき)の手順 2 から続ける。手順 3 の保存先には `/library` を入れる。
+この後は、[初めて動かすとき](#初めて動かすとき)の手順 2 から続ける。手順 3 の保存先には `/library` を入力する。
 
 - Web UI をドメイン名（`rajikura.example.com` など）で開くなら、そのドメイン名を `-allowed-hosts` に渡す（[起動の設定とデータのフォルダ](cli.md#起動の設定とデータのフォルダ)）。渡さないと 421 で断られる。
   - イメージ名の後に引数を書くと既定の引数が置き換わるので、`-data /data` と `serve` も書く（例: `ghcr.io/t-seki/rajikura:vX.Y.Z -data /data -allowed-hosts rajikura.example.com serve`）。
 - バックアップを自動で取るなら、取る先のフォルダもマウントして、設定の `backup_dir` にする（[自動のバックアップ](backup.md#自動のバックアップ)）。
 
-## 手元に CLI を入れる
+## 手元に CLI をインストールする
 
-手元の PC やほかのマシンから使う CLI は、GitHub Release の配布物（Windows の x64、Linux の x64・arm64。素のバイナリと `SHA256SUMS`）を落として入れる。CLI と `serve` は同じバイナリ。下の例は `gh` で落とす。`<タグ>` は [Release のページ](https://github.com/t-seki/rajikura/releases)にある版（`vX.Y.Z` の形）に替える。`gh` を使わないときは、Release のページから、使う OS の `rajikura_*` のファイルと `SHA256SUMS` をブラウザで落とし、同じように確かめて置く。
+手元の PC やほかのマシンから使う CLI は、GitHub Release の配布物（Windows の x64、Linux の x64・arm64。素のバイナリと `SHA256SUMS`）を落としてインストールする。CLI と `serve` は同じバイナリ。下の例は `gh` で落とす。`<タグ>` は [Release のページ](https://github.com/t-seki/rajikura/releases)にある版（`vX.Y.Z` の形）に替える。`gh` を使わないときは、Release のページから、使う OS の `rajikura_*` のファイルと `SHA256SUMS` をブラウザで落とし、同じように確かめて置く。
 
 ```bash
 gh release download <タグ> -R t-seki/rajikura -p 'rajikura_*_linux_amd64' -p SHA256SUMS      # Linux arm64 は 'rajikura_*_linux_arm64'、Windows は 'rajikura_*_windows_amd64.exe'
@@ -51,9 +51,9 @@ rajikura version
 
 Windows では `rajikura_<タグ>_windows_amd64.exe` を `rajikura.exe` に改名して PATH の通った場所へ置く（`chmod` は要らない）。macOS の配布物は無い。
 
-## 初めて入れるとき
+## 初めて動かすとき
 
-初めて入れるときは、`serve` を起動し、Web UI だけでパスワード・保存先・番組を決める。設定ファイルも環境変数も CLI も要らない。保存先が決まるまでは録音だけが待たされ、番組表の同期と展開は動く。Windows の PC に常駐させるときは、手順 1 の代わりに `service install` でサービスとして入れる（トレイも入る。[windows.md](windows.md)）。
+初めて動かすときは、`serve` を起動し、Web UI だけでパスワード・保存先・番組を決める。設定ファイルも環境変数も CLI も要らない。保存先が決まるまでは録音だけが待たされ、番組表の同期と展開は動く。Windows の PC に常駐させるときは、手順 1 の代わりに `service install` でサービスとしてインストールする（トレイもインストールされる。[windows.md](windows.md)）。
 
 1. `serve` を起動する。データのフォルダ（ここでは `./data`）は無ければ作られ、DB と作業用フォルダがそこにできる。パスワードがまだ無いので、`serve` はセットアップコードを作り、データのフォルダの `setup-code.txt` とログ（`setup_code=` の値）に出す（[web-ui.md の「初めて開いたとき」](web-ui.md#初めて開いたとき)）。 <!-- 足したら直す: データのフォルダ -->
 
@@ -61,8 +61,8 @@ Windows では `rajikura_<タグ>_windows_amd64.exe` を `rajikura.exe` に改�
    rajikura -data ./data serve      # Ctrl+C で止める
    ```
 
-2. ブラウザで `serve` の URL（例 `http://localhost:8080/`）を開き、セットアップコードと、新しいパスワード（2 回）を入れて「パスワードを決める」を押す。決めるとログインした状態になり、`setup-code.txt` は消える。
-3. ナビの「設定」の「保存先」に、録音を保存するフォルダ（絶対パス）を入れて「保存」を押す。`serve` がフォルダを作り、書けることを確かめてから保存する。画面の上の帯「保存先を決めて」が消える。同じ画面の「バックアップ」で、自動のバックアップを取る先（`backup_dir`）も決めておく（[自動のバックアップ](backup.md#自動のバックアップ)）。
+2. ブラウザで `serve` の URL（例 `http://localhost:8080/`）を開き、セットアップコードと、新しいパスワード（2 回）を入力して「パスワードを決める」を押す。決めるとログインした状態になり、`setup-code.txt` は消える。
+3. ナビの「設定」の「保存先」に、録音を保存するフォルダ（絶対パス）を入力して「保存」を押す。`serve` がフォルダを作り、書けることを確かめてから保存する。画面の上の帯「保存先を決めて」が消える。同じ画面の「バックアップ」で、自動のバックアップを取る先（`backup_dir`）も決めておく（[自動のバックアップ](backup.md#自動のバックアップ)）。
 4. ナビの「番組表」で録音したい放送回を開き、「毎週録音」か「この回を録音」を押して予約する（ナビの「番組」の画面でも作れる。出演者などの語で録音するなら、ナビの「キーワード」で作る）。 <!-- glossary-ok: 回 -->
 5. ナビの「ジョブ」で、番組から作られたジョブを見る。
 
@@ -73,7 +73,7 @@ CLI（`jobs`・`retry`・`skip`・`record`・`rerecord`・`chapters`・`move`・
 新しい版は [Release のページ](https://github.com/t-seki/rajikura/releases)で見つける。更新の前に、バックアップを取っておく（[バックアップと戻し方](backup.md)）。データのフォルダの DB は、起動したときに新しい版へ自動で移る。
 
 - コンテナ: `docker stop rajikura && docker rm rajikura` で止めて消し、イメージの版（`vX.Y.Z`）を新しいものに替えて、同じ `-v` で `docker run` し直す。データのフォルダとライブラリはマウントしてあるので残る。
-- Linux・Windows のバイナリ: `serve` を止め、[手元に CLI を入れる](#手元に-cli-を入れる)と同じ手順で新しい版を落として置き換え、`serve` を起動し直す。`rajikura version` で版を確かめる。
+- Linux・Windows のバイナリ: `serve` を止め、[手元に CLI をインストールする](#手元に-cli-をインストールする)と同じ手順で新しい版を落として置き換え、`serve` を起動し直す。`rajikura version` で版を確かめる。
 - Windows のサービス: [windows.md の「更新する」](windows.md#更新する)に従う。
 
 ## 困ったとき

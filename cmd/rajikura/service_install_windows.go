@@ -78,8 +78,8 @@ func runServiceCommand(ctx context.Context, args []string, stdout, stderr io.Wri
 
 // 足したら直す: service の操作
 func serviceUsage(w io.Writer) {
-	fmt.Fprintf(w, "使い方: rajikura service install [-listen <アドレス>]   Windows のサービスとトレイを入れる・更新する（既定の -listen は %s）\n", defaultServiceListen)
-	fmt.Fprintln(w, "        rajikura service uninstall                    サービスとトレイを消す（データのフォルダと tray.toml は残す）")
+	fmt.Fprintf(w, "使い方: rajikura service install [-listen <アドレス>]   Windows のサービスとトレイをインストール・更新する（既定の -listen は %s）\n", defaultServiceListen)
+	fmt.Fprintln(w, "        rajikura service uninstall                    サービスとトレイをアンインストールする（データのフォルダと tray.toml は残す）")
 	fmt.Fprintln(w, "管理者で動かす。")
 }
 
@@ -207,10 +207,10 @@ func (in *installer) install(ctx context.Context, listen string) error {
 	defer m.Close()
 	installed, err := m.Installed()
 	if err != nil {
-		return fmt.Errorf("サービスが入っているかを確かめられない: %w", err)
+		return fmt.Errorf("サービスがインストールされているかを確かめられない: %w", err)
 	}
 	if installed {
-		fmt.Fprintln(in.out, "すでに入っているので更新する。サービスを止める")
+		fmt.Fprintln(in.out, "すでにインストールされているので更新する。サービスを止める")
 		if err := m.Stop(ctx); err != nil {
 			return fmt.Errorf("サービスを止められない: %w", err)
 		}
@@ -286,12 +286,12 @@ func (in *installer) install(ctx context.Context, listen string) error {
 		in.restartTray(trayExe, trayURL, tray)
 		return fmt.Errorf("サービスを起動したが、%s が応えない（ログ %s を見る）: %w", url, logPath, err)
 	}
-	fmt.Fprintf(in.out, "サービス %s を入れて起動した（実行ファイル %s、データのフォルダ %s、ログ %s）\n", serviceName, exe, in.dataDir, logPath)
+	fmt.Fprintf(in.out, "サービス %s をインストールして起動した（実行ファイル %s、データのフォルダ %s、ログ %s）\n", serviceName, exe, in.dataDir, logPath)
 	// serve は、待ち受けを開く前にセットアップコードのファイルを書く（パスワードが決まっていれば消す）。
 	b, err := os.ReadFile(filepath.Join(in.dataDir, SetupCodeFile))
 	switch {
 	case err == nil:
-		fmt.Fprintf(in.out, "ブラウザで %s を開き、セットアップコード %s を入れて Web UI のパスワードを決める\n", url, strings.TrimSpace(string(b)))
+		fmt.Fprintf(in.out, "ブラウザで %s を開き、セットアップコード %s を入力して Web UI のパスワードを決める\n", url, strings.TrimSpace(string(b)))
 	case errors.Is(err, os.ErrNotExist):
 		fmt.Fprintf(in.out, "Web UI: %s\n", url)
 	default:
@@ -327,18 +327,18 @@ func (in *installer) uninstall(ctx context.Context) error {
 	defer m.Close()
 	installed, err := m.Installed()
 	if err != nil {
-		return fmt.Errorf("サービスが入っているかを確かめられない: %w", err)
+		return fmt.Errorf("サービスがインストールされているかを確かめられない: %w", err)
 	}
 	if installed {
 		if err := m.Stop(ctx); err != nil {
 			return fmt.Errorf("サービスを止められない: %w", err)
 		}
 		if err := m.Delete(); err != nil {
-			return fmt.Errorf("サービスを消せない: %w", err)
+			return fmt.Errorf("サービスをアンインストールできない: %w", err)
 		}
-		fmt.Fprintf(in.out, "サービス %s を消した\n", serviceName)
+		fmt.Fprintf(in.out, "サービス %s をアンインストールした\n", serviceName)
 	} else {
-		fmt.Fprintf(in.out, "サービス %s は入っていない\n", serviceName)
+		fmt.Fprintf(in.out, "サービス %s はインストールされていない\n", serviceName)
 	}
 	in.uninstallTray()
 	exe := in.exePath()

@@ -257,7 +257,7 @@ func TestInstallStopsWhenListenUnavailable(t *testing.T) {
 	defer busy.Close()
 	addr := busy.Addr().String()
 
-	t.Run("初めて入れる", func(t *testing.T) {
+	t.Run("初めてインストールする", func(t *testing.T) {
 		m := &fakeManager{}
 		in, steps := fakeInstaller(t, m, io.Discard)
 		err := in.install(context.Background(), addr)
@@ -393,7 +393,8 @@ func TestInstallRegistersService(t *testing.T) {
 	if b, err := os.ReadFile(in.exePath()); err != nil || string(b) != "exe" {
 		t.Errorf("写した実行ファイル = %q, %v", b, err)
 	}
-	if !strings.Contains(out.String(), "セットアップコード ABCD-EFGH") || !strings.Contains(out.String(), "http://"+addr+"/") {
+	if !strings.Contains(out.String(), "セットアップコード ABCD-EFGH を入力して Web UI のパスワードを決める") || !strings.Contains(out.String(), "http://"+addr+"/") ||
+		!strings.Contains(out.String(), "サービス "+serviceName+" をインストールして起動した") {
 		t.Errorf("stdout = %q", out.String())
 	}
 
@@ -408,7 +409,8 @@ func TestInstallRegistersService(t *testing.T) {
 	if got := strings.Join(m2.calls, ","); got != "stop,"+strings.Replace(wantCreate, "create", "update", 1)+",start" {
 		t.Errorf("更新の SCM = %v", got)
 	}
-	if strings.Contains(out.String(), "セットアップコード") || !strings.Contains(out.String(), "Web UI: http://"+addr+"/") {
+	if strings.Contains(out.String(), "セットアップコード") || !strings.Contains(out.String(), "Web UI: http://"+addr+"/") ||
+		!strings.Contains(out.String(), "すでにインストールされているので更新する") {
 		t.Errorf("更新の stdout = %q", out.String())
 	}
 }
@@ -449,7 +451,8 @@ func TestUninstallKeepsDataDir(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(in.dataDir, "rajikura.db")); err != nil {
 		t.Errorf("データのフォルダが消えた: %v", err)
 	}
-	if !strings.Contains(out.String(), "データのフォルダ "+in.dataDir+" は残した") {
+	if !strings.Contains(out.String(), "データのフォルダ "+in.dataDir+" は残した") ||
+		!strings.Contains(out.String(), "サービス "+serviceName+" をアンインストールした") {
 		t.Errorf("stdout = %q", out.String())
 	}
 }

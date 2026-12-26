@@ -519,7 +519,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
     expect(await screen.findByText("保存先が未設定です")).toBeInTheDocument();
-    expect(screen.getByText("保存済みの認証情報を入れ直してください")).toBeInTheDocument();
+    expect(screen.getByText("保存済みの認証情報を入力し直してください")).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "設定を開く" })[0]);
     expect(await screen.findByRole("region", { name: "保存先" })).toBeInTheDocument();
   });
