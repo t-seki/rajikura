@@ -480,3 +480,21 @@ func TestServiceCommandUsage(t *testing.T) {
 		}
 	}
 }
+
+// Given Windows、When rajikura service のヘルプと、サービスの無い PC での uninstall の出力を見る、Then インストール・アンインストールの言い方で出る。
+func TestServiceMessagesSayInstallAndUninstall(t *testing.T) {
+	_, _, errOut := runCmd(t, context.Background(), "service")
+	for _, s := range []string{"サービスとトレイをインストール・更新する", "サービスとトレイをアンインストールする"} {
+		if !strings.Contains(errOut, s) {
+			t.Errorf("使い方に %q が無い: %s", s, errOut)
+		}
+	}
+	var out bytes.Buffer
+	in, _ := fakeInstaller(t, &fakeManager{}, &out)
+	if err := in.uninstall(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "サービス "+serviceName+" はインストールされていない") {
+		t.Errorf("stdout = %q", out.String())
+	}
+}

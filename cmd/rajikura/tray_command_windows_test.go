@@ -350,3 +350,13 @@ func TestTrayInstallFailureRestartsTray(t *testing.T) {
 		t.Errorf("起動し直していない: %q", f.events)
 	}
 }
+
+// Given Windows、When rajikura tray のヘルプを見る、Then インストール・アンインストールの言い方で出る。
+func TestTrayUsageSaysInstallAndUninstall(t *testing.T) {
+	_, _, errOut := runCmd(t, context.Background(), "tray")
+	for _, s := range []string{"トレイだけをインストール・更新する", "tray install でインストールしたトレイをアンインストールする"} {
+		if !strings.Contains(errOut, s) {
+			t.Errorf("使い方に %q が無い: %s", s, errOut)
+		}
+	}
+}
