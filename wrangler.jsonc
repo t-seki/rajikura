@@ -1,0 +1,14 @@
+// 案内のサイトを出す Cloudflare Workers の設定。組み立て（scripts/build-site.sh _site）の後に、Workers Builds がデプロイする。
+{
+  "name": "rajikura-site",
+  "main": "site-worker/index.js",
+  "compatibility_date": "2026-12-26",
+  "assets": {
+    "directory": "./_site",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "routes": [{ "pattern": "rajikura.tseki.net", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

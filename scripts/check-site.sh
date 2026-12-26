@@ -10,7 +10,7 @@
 # - <style> の中に、外の @import・url() が無い（Google Fonts でも落とす）。src の無いインラインの <script> の中に、外の URL の import が無い
 # - <img>・<source> の src と srcset、<iframe>・<video>・<audio> の src、<video> の poster、どのタグでも style 属性の url()、<style> の中で url() でなく文字列で書いた外の URL（image-set など）が、
 #   外の URL（https://・http://・//。大文字小文字を問わない）を指さない
-# - OGP の meta（og:title・og:description・og:image）が有り、content が空でない。og:image は案内のサイトの URL（https://t-seki.github.io/rajikura/）から始まる絶対の URL で、その後ろのパスのファイルが組み立てた中に有る
+# - OGP の meta（og:title・og:description・og:image）が有り、content が空でない。og:image は案内のサイトの URL（https://rajikura.tseki.net/）から始まる絶対の URL で、その後ろのパスのファイルが組み立てた中に有る
 # タグは改行をまたいでもよく、属性の値は二重引用符・一重引用符・引用符無しのどれでも拾う。
 # 使い方: scripts/check-site.sh [組み立てた場所]   （既定は _site）
 set -uo pipefail
@@ -60,7 +60,7 @@ grep -qE '^https://github\.com/t-seki/rajikura/blob/main/docs/getting-started\.m
 grep -qE '^https://github\.com/t-seki/rajikura/blob/main/docs/windows\.md(#.*)?$' <<<"$hrefs" || bad "docs/windows.md へのリンクが無い"
 
 # OGP（X などのカード）
-site_url='https://t-seki.github.io/rajikura/'
+site_url='https://rajikura.tseki.net/'
 metas=$(tags 'meta')
 og_content() { # og_content <property>: その meta の content を出す（無ければ何も出さない）
   local m

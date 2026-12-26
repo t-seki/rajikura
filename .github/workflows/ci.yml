@@ -6,8 +6,8 @@
 # Linux の ffmpeg は、この workflow が apt で入れる（GitHub-hosted の ubuntu-latest に最初から入っているかは確かめていない）。入れた後に有ることを確かめ、skip されたテストがあれば失敗にする（CI で何も確かめない状態を防ぐ）。
 # Windows は ffmpeg を入れない。runner に有ればテストが走り、無ければ skip を許す（失敗にしない）。skip されたテストは一覧にして出すだけ。
 # トリガは PR（pull_request）と main への push に絞る。全ブランチの push も拾うと、PR のブランチに push するたびに同じ変更で 2 回走るため。同じ ref の古い実行は concurrency で捨てる。
-# web の job で、フロントエンド（web/）の型チェック・テスト・ビルドを Linux で回す。
-# 別の job で、docs と README.md と案内のサイトの HTML（site/*.html）と GLOSSARY.md の定義文が GLOSSARY.md の _Avoid_ に当たらないことと、その検査の例文テスト（scripts/check-glossary_test.sh）を Linux で流す。同じ job で、docs と README.md がバッククォートで名指しするコードのパス（internal/・cmd/）と `型.メソッド` が実在することと、その例文テスト（scripts/check-code-refs_test.sh）も流す。同じ job で、Go のソースのコメントが名指しする .go のファイルが実在することと、その例文テスト（scripts/check-go-comment-refs_test.sh）も流す。同じ job で、置き換え済み（索引で Obsoleted by）の ADR を指す参照がコードのコメントと docs に残っていないことと、その例文テスト（scripts/check-adr-refs_test.sh）も流す。同じ job で、docs/development.md の「足したら直す列挙」の印（直す場所に置く項の名前）が列挙の項と合うことと、その例文テスト（scripts/check-fix-markers_test.sh）も流す。同じ job で、使う人向けの docs に rajikura の API のパス（/api/…）・API の欄の名前・検証の記録の言い回しが書かれていないことと、その例文テスト（scripts/check-user-docs_test.sh）も流す。同じ job で、docs の頭の目次が本文の ## の見出しと順・数・アンカー・表示で合うことと、その例文テスト（scripts/check-toc_test.sh）も流す。同じ job で、案内のサイトを組み立て（scripts/build-site.sh。Pages の workflow と同じスクリプト）、組み立てた中身が指す画像・CSS・アイコンの有無・入れ方のリンクの向き・外のスクリプトの無さ・Google Fonts の分を除く外の URL の link と <style>・インラインのスクリプトの中の外の読み込みの無さ、<img>・<source>・<iframe>・<video>・<audio>・style 属性・<style> の中の文字列の外の URL の無さを調べることと、その例文テスト（scripts/check-site_test.sh）も流す。
+# web の job で、フロントエンド（web/）の型チェック・テスト・ビルドと、案内のサイトの Worker（site-worker/）のテストを Linux で回す。
+# 別の job で、docs と README.md と案内のサイトの HTML（site/*.html）と GLOSSARY.md の定義文が GLOSSARY.md の _Avoid_ に当たらないことと、その検査の例文テスト（scripts/check-glossary_test.sh）を Linux で流す。同じ job で、docs と README.md がバッククォートで名指しするコードのパス（internal/・cmd/）と `型.メソッド` が実在することと、その例文テスト（scripts/check-code-refs_test.sh）も流す。同じ job で、Go のソースのコメントが名指しする .go のファイルが実在することと、その例文テスト（scripts/check-go-comment-refs_test.sh）も流す。同じ job で、置き換え済み（索引で Obsoleted by）の ADR を指す参照がコードのコメントと docs に残っていないことと、その例文テスト（scripts/check-adr-refs_test.sh）も流す。同じ job で、docs/development.md の「足したら直す列挙」の印（直す場所に置く項の名前）が列挙の項と合うことと、その例文テスト（scripts/check-fix-markers_test.sh）も流す。同じ job で、使う人向けの docs に rajikura の API のパス（/api/…）・API の欄の名前・検証の記録の言い回しが書かれていないことと、その例文テスト（scripts/check-user-docs_test.sh）も流す。同じ job で、docs の頭の目次が本文の ## の見出しと順・数・アンカー・表示で合うことと、その例文テスト（scripts/check-toc_test.sh）も流す。同じ job で、案内のサイトを組み立て（scripts/build-site.sh。Workers Builds と同じスクリプト）、組み立てた中身が指す画像・CSS・アイコンの有無・入れ方のリンクの向き・外のスクリプトの無さ・Google Fonts の分を除く外の URL の link と <style>・インラインのスクリプトの中の外の読み込みの無さ、<img>・<source>・<iframe>・<video>・<audio>・style 属性・<style> の中の文字列の外の URL の無さを調べることと、その例文テスト（scripts/check-site_test.sh）も流す。
 name: CI
 
 on:
@@ -72,7 +72,7 @@ jobs:
         run: scripts/check-toc.sh
       - name: 目次の検査の例文テスト
         run: scripts/check-toc_test.sh
-      - name: 案内のサイトを組み立てて、中身を調べる（Pages の workflow と同じ組み立て）
+      - name: 案内のサイトを組み立てて、中身を調べる（Workers Builds と同じ組み立て）
         run: |
           scripts/build-site.sh _site
           scripts/check-site.sh _site
@@ -169,7 +169,7 @@ jobs:
         run: |
           printf 'windows: GOOS=windows\nlinux: GOOS=linux\n' | go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -matrix -checks U1000 ./...
 
-  # フロントエンド（web/）の型チェック・テスト・ビルド。Linux の runner だけで回す。
+  # フロントエンド（web/）の型チェック・テスト・ビルドと、案内のサイトの Worker のテスト（mise で入れる Node を使う）。Linux の runner だけで回す。
   # Node と pnpm の版は mise.toml で固定してあり、mise-action がそれを入れる（runner に mise・Node・pnpm が有るかは確かめていないので、毎回入れる）。
   # go の job（Windows を含む）は Node なしで通る（web/dist/.gitkeep があるので go:embed が通る）。
   web:
@@ -185,6 +185,8 @@ jobs:
           mise_node=$(sed -n 's/^node = "\(.*\)"/\1/p' mise.toml)
           echo "Dockerfile: $docker_node, mise.toml: $mise_node"
           test -n "$docker_node" && test "$docker_node" = "$mise_node"
+      - name: 案内のサイトの Worker のテスト
+        run: node --test site-worker/index.test.mjs
       - name: 依存を入れる
         working-directory: web
         run: pnpm install --frozen-lockfile

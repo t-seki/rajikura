@@ -16,7 +16,7 @@ good_html() {
 <html lang="ja"><head>
 <meta property="og:title" content="題">
 <meta property="og:description" content="説明">
-<meta property="og:image" content="https://t-seki.github.io/rajikura/images/jobs.png">
+<meta property="og:image" content="https://rajikura.tseki.net/images/jobs.png">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 </head><body>
@@ -78,7 +78,8 @@ d=$(build ogtitle "" '/og:title/d'); expect fail "og:title が無い" "$d" "og:t
 d=$(build ogdesc "" '/og:description/d'); expect fail "og:description が無い" "$d" "og:description"
 d=$(build ogimg "" '/og:image/d'); expect fail "og:image が無い" "$d" "og:image"
 d=$(build ogempty "" 's|(og:title" content=")[^"]*|\1|'); expect fail "og:title の content が空" "$d" "og:title"
-d=$(build ogrel "" 's|https://t-seki.github.io/rajikura/images/jobs.png|images/jobs.png|'); expect fail "og:image が相対パス" "$d" "og:image"
+d=$(build ogrel "" 's|https://rajikura.tseki.net/images/jobs.png|images/jobs.png|'); expect fail "og:image が相対パス" "$d" "og:image"
+d=$(build ogold "" 's|https://rajikura.tseki.net/images/jobs.png|https://t-seki.github.io/rajikura/images/jobs.png|'); expect fail "og:image が前の URL" "$d" "から始まる絶対の URL でない: https://t-seki.github.io/rajikura/images/jobs.png"
 d=$(build ognoimg "" 's|images/jobs.png" *>|images/none.png">|; /og:image/s|jobs.png|none.png|'); expect fail "og:image の指す画像が組み立てた中に無い" "$d" "none.png"
 d=$(build ogsq "" 's|<meta property="og:image" content="([^"]*)">|<meta\n  content=\x27\1\x27\n  property=og:image>|'); expect pass "og:image が改行をまたぎ、一重引用符・引用符無しでも拾う" "$d"
 L='<link rel="stylesheet" href="https://example.com/x.css">'

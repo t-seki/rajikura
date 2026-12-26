@@ -22,3 +22,6 @@
 
 # 案内のサイトの組み立て先（scripts/build-site.sh）
 /_site/
+
+# wrangler が手元に作るもの（wrangler.jsonc）
+/.wrangler/
