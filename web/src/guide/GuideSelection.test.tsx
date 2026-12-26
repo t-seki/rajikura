@@ -228,6 +228,31 @@ afterEach(() => {
 });
 
 describe("番組表の選択", () => {
+  it("Given 番組表で放送回を選ぶ、When 明るい表示と暗い表示で見る、Then 選んだ枠と地が主色で出る（明暗の色は theme の主色が持つ）", async () => {
+    mockApi(routes([n13, n14, n15, other]));
+    const user = userEvent.setup();
+    renderPage();
+    const g = await grid();
+    await user.click(cell(g, /14時台/));
+    await waitFor(() => expect(g.querySelectorAll("[data-selected]")).toHaveLength(3));
+    expect(cell(g, /14時台/).style.outline).toBe("3px solid var(--mantine-primary-color-filled)");
+  });
+
+  it("1 局の表で選んだ放送回の行は、枠と地が主色で出る", async () => {
+    setMedia(true);
+    mockApi(routes([n13, n14, n15, other]));
+    const user = userEvent.setup();
+    renderPage();
+    await grid();
+    await user.click(screen.getByRole("radio", { name: "1 局" }));
+    const table = await screen.findByTestId("guide-station-table");
+    await user.click(within(table).getByRole("button", { name: /14時台/ }));
+    const row = within(table).getByRole("button", { name: /14時台/ }).closest("tr")!;
+    await waitFor(() => expect(row).toHaveAttribute("data-selected"));
+    expect(row.style.outline).toBe("3px solid var(--mantine-primary-color-filled)");
+    expect(row.style.background).toBe("var(--mantine-primary-color-light)");
+  });
+
   it("普通のクリックで自動の組（予約なしの放送回）が選ばれ、番組表に枠が付き、詳細に「パート N 件（自動で選びました）」が並ぶ", async () => {
     mockApi(routes([n13, n14, n15, other]));
     const user = userEvent.setup();

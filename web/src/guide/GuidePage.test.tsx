@@ -249,6 +249,16 @@ describe("GuidePage の番組表", () => {
     expect(within(list).getAllByText("ライブで録る")).toHaveLength(1);
   });
 
+  it("Given 暗い表示、When 録音予定の放送回を見る、Then 枠の塗りが #1864AB で、ほかの状態の塗りは今のままである", async () => {
+    setWide(true);
+    mockApi(dayRoute);
+    renderPage();
+    const grid = await screen.findByTestId("guide-grid");
+    const cell = (t: RegExp) => within(grid).getByRole("button", { name: t });
+    expect(cell(/番組R/).style.background).toBe("light-dark(var(--mantine-color-blue-light), #1864AB)");
+    expect(cell(/番組D/).style.background).toBe("var(--mantine-color-green-light)");
+  });
+
   it("グリッドは前置きの文字を出さず、印・枠の形・aria-label・title で状態が分かる", async () => {
     setWide(true);
     mockApi(dayRoute);

@@ -1,0 +1,11 @@
+/* Mantine の CSS が白を直に書いていて、theme.ts では変えられない所。暗い表示の主色の塗りは明るいので、白では読めない。 */
+
+/* Select の選んである項目 */
+[data-mantine-color-scheme="dark"] [data-combobox-selected] {
+  color: var(--mantine-primary-color-contrast);
+}
+
+/* 入れてあるスイッチのつまみ */
+[data-mantine-color-scheme="dark"] input:checked:not(:disabled) + .mantine-Switch-track > .mantine-Switch-thumb {
+  --switch-thumb-bg: var(--mantine-primary-color-contrast);
+}

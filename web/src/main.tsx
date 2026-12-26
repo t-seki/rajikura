@@ -5,10 +5,12 @@ import { Notifications } from "@mantine/notifications";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { themeProps } from "./theme";
+import "./theme.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <MantineProvider defaultColorScheme="auto">
+    <MantineProvider {...themeProps} defaultColorScheme="auto">
       <Notifications />
       <App />
     </MantineProvider>
