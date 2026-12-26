@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 案内のサイトを組み立てる。site/ の中身と、README・docs の画像（docs/images/）、アイコン（web/public/favicon.svg）を
-# 出力先のフォルダへコピーする。Pages の workflow と CI が同じこのスクリプトを呼ぶ。
+# 出力先のフォルダへコピーする。Workers Builds と CI が同じこのスクリプトを呼ぶ。
 # 使い方: scripts/build-site.sh [出力先]   （既定は _site。出力先は空にしてから作る）
 set -euo pipefail
 
