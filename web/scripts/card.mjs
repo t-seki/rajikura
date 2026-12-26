@@ -1,6 +1,6 @@
 // X などのカード（OGP）の画像 docs/images/card.png を作る。元は web/scripts/card.html（1200x630）。
 // 手元の Edge か Chrome をヘッドレスで動かして撮る（既定 msedge。環境変数 SCREENSHOT_CHANNEL で変える）。CI や Workers Builds の中では撮らない。
-// 画面の画像（docs/images/ の 3 枚）を撮り直したら、これも作り直す。使い方は docs/development.md の「README のスクリーンショットを撮り直す」。
+// PC 幅の画面の画像（docs/images/ の guide.png・jobs.png・shows.png）を撮り直したら、これも作り直す。使い方は docs/development.md の「README のスクリーンショットを撮り直す」。
 // 書体 BIZ UDPGothic は Google Fonts から読むので、ネットにつながる必要がある。
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
