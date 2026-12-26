@@ -66,8 +66,8 @@ func runTrayCommand(_ context.Context, args []string, stdout, stderr io.Writer) 
 
 // 足したら直す: service の操作
 func trayUsage(w io.Writer) {
-	fmt.Fprintln(w, "使い方: rajikura tray install -url <URL> [-token <トークン>]   トレイだけを入れる・更新する（serve をこの PC のサービスにしていないとき）")
-	fmt.Fprintln(w, "        rajikura tray uninstall                            tray install で入れたトレイを消す（tray.toml は残す）")
+	fmt.Fprintln(w, "使い方: rajikura tray install -url <URL> [-token <トークン>]   トレイだけをインストール・更新する（serve をこの PC のサービスにしていないとき）")
+	fmt.Fprintln(w, "        rajikura tray uninstall                            tray install でインストールしたトレイをアンインストールする（tray.toml は残す）")
 	fmt.Fprintln(w, "管理者は要らない。")
 }
 
@@ -107,7 +107,7 @@ func (in *installer) trayUninstall() error {
 	in.removeTrayRun(exe)
 	if _, err := os.Stat(exe); errors.Is(err, os.ErrNotExist) {
 		removeStale(exe)
-		fmt.Fprintf(in.out, "トレイ %s は入っていない\n", exe)
+		fmt.Fprintf(in.out, "トレイ %s はインストールされていない\n", exe)
 	} else {
 		switch in.stopTrayAt(exe) {
 		case trayStopped:

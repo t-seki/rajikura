@@ -88,7 +88,7 @@ function IdpBody({ view, onChanged, setError }: BodyProps) {
               label="client secret"
               value={secret}
               onChange={(e) => setSecret(e.currentTarget.value)}
-              placeholder={unreadable ? "復号できません。入れ直してください" : view.client_secret_set ? "設定済み（変えるときだけ入力）" : "未設定（省略すると secret を送りません）"}
+              placeholder={unreadable ? "復号できません。入力し直してください" : view.client_secret_set ? "設定済み（変えるときだけ入力）" : "未設定（省略すると secret を送りません）"}
               description={unreadable ? "復号できないため、未設定として扱っています。" : view.client_secret_set ? "設定済み" : "未設定"}
               autoComplete="off"
               style={{ flex: 1 }}

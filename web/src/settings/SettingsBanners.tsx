@@ -22,7 +22,7 @@ export function SettingsBanners({ view, onOpenSettings }: { view: SettingsView |
         </Alert>
       )}
       {view.unreadable_secrets.length > 0 && (
-        <Alert color="orange" title="保存済みの認証情報を入れ直してください" role="status">
+        <Alert color="orange" title="保存済みの認証情報を入力し直してください" role="status">
           <Text size="sm">
             次の認証情報を復号できないため、未設定として扱っています:{" "}
             {view.unreadable_secrets.map((n) => secretLabels[n] ?? n).join("、")}。{" "}

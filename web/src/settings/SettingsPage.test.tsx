@@ -1021,7 +1021,7 @@ describe("SettingsBanners", () => {
     expect(container.querySelector('[data-testid="settings-banners"]')).toBeNull();
   });
 
-  it("保存先が無ければ「保存先が未設定です」、復号できない秘密があれば「保存済みの認証情報を入れ直してください」を出し、設定を開ける", async () => {
+  it("保存先が無ければ「保存先が未設定です」、復号できない秘密があれば「保存済みの認証情報を入力し直してください」を出し、設定を開ける", async () => {
     const open = vi.fn();
     render(
       <MantineProvider env="test">
@@ -1029,7 +1029,7 @@ describe("SettingsBanners", () => {
       </MantineProvider>,
     );
     expect(screen.getByText("保存先が未設定です")).toBeInTheDocument();
-    expect(screen.getByText("保存済みの認証情報を入れ直してください")).toBeInTheDocument();
+    expect(screen.getByText("保存済みの認証情報を入力し直してください")).toBeInTheDocument();
     expect(screen.getByText(/Jellyfin の API キー/)).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole("button", { name: "設定を開く" })[0]);
     expect(open).toHaveBeenCalled();
@@ -1222,6 +1222,13 @@ describe("SettingsPage のフォルダを選ぶダイアログ", () => {
       expect(puts).toHaveLength(2);
       expect(puts[0]).not.toHaveProperty("client_secret");
       expect(puts[1]).toHaveProperty("client_secret", "");
+    });
+
+    it("Given 復号できない client secret がある、When 画面を開く、Then 欄に「入力し直してください」と出る", async () => {
+      mockApi(base, undefined, undefined, () => ({ status: 200, body: { ...configured, client_secret_set: true, client_secret_unreadable: true } }));
+      renderPage();
+      const region = await screen.findByRole("region", { name: "IdP のログイン" });
+      expect(await within(region).findByPlaceholderText("復号できません。入力し直してください")).toBeInTheDocument();
     });
 
     it("保存を断られたら理由を区切りに出す", async () => {

@@ -129,7 +129,7 @@ func (u *UI) register(mux *http.ServeMux) {
 	if hash, err := u.Passwords.PasswordHash(context.Background()); err != nil {
 		u.log().Error("パスワードを読めない", "err", err)
 	} else if hash == "" {
-		u.log().Info("Web UI のパスワードが決まっていないので、セットアップコードを入れてパスワードを決めるまで、API は使えない")
+		u.log().Info("Web UI のパスワードが決まっていないので、セットアップコードを入力してパスワードを決めるまで、API は使えない")
 	} else if _, err := bcrypt.Cost([]byte(hash)); err != nil {
 		u.log().Warn("パスワードの hash が bcrypt の hash として読めないので、ログインは必ず 401 になる（serve -reset-password で戻す）", "err", err)
 	}

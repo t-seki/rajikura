@@ -124,7 +124,7 @@ func (s *Settings) Load(ctx context.Context) error {
 		v, err := s.Secrets.Open(name, b)
 		if err != nil {
 			st.unreadable = append(st.unreadable, name)
-			s.log().Error("秘密を復号できないので、未設定として扱う（Web UI で入れ直す）",
+			s.log().Error("秘密を復号できないので、未設定として扱う（Web UI で入力し直す）",
 				"secret", name, "key_file", s.Secrets.Path(), "err", err)
 			continue
 		}
