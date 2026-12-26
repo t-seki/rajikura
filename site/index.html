@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>rajikura - ラジオ番組を毎週録音して、ライブラリにまとめる</title>
 <meta name="description" content="聴きたいラジオ番組を毎週予約して録り、自分のライブラリにまとめるツールです。">
 <meta property="og:type" content="website">
@@ -22,87 +23,94 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="wrap">
-  <div class="bar"><a class="brand" href="#"><img src="favicon.svg" alt="" width="32" height="32">rajikura</a><a class="gh" href="https://github.com/t-seki/rajikura" aria-label="GitHub のリポジトリ"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></div>
-  <div class="hero">
-    <div>
-      <h1><span>聴きたいラジオ番組を、</span><span>自分のライブラリに。</span></h1>
-      <p class="lead"><span>番組表から予約したラジオ番組を毎週録音して、</span><span>自分のライブラリにまとめます。</span></p>
-      <div class="btns"><a class="btn" href="#install">インストール方法を見る</a><a class="btn ghost" href="#requirements">動かせる条件を確かめる</a></div>
-    </div>
-    <figure class="anno">
-      <div class="pic">
-        <img src="images/guide.png" alt="番組表の画面。放送局ごとの番組表から、録りたい番組を選べます" width="1440" height="900">
-        <span class="pin" style="left:54%;top:18.4%" aria-hidden="true">1</span>
-        <span class="pin" style="left:39%;top:24.2%" aria-hidden="true">2</span>
-        <span class="pin" style="left:51.5%;top:35%" aria-hidden="true">3</span>
-        <span class="pin" style="left:26%;top:41%" aria-hidden="true">4</span>
-      </div>
-      <ol class="key">
-        <li><b>1</b>番組名・出演者・説明で探します</li>
-        <li><b>2</b>放送日を切り替えます</li>
-        <li><b>3</b>放送局ごとの番組表</li>
-        <li><b>4</b>録りたい番組を選びます</li>
-      </ol>
-      <figcaption><strong>図 1&#x3000;番組表</strong>&#x3000;画像のデータはすべて架空のダミーです。</figcaption>
-    </figure>
-  </div>
-</header>
+<header class="w top"><a class="brand" href="#"><img src="favicon.svg" alt="" width="32" height="32">rajikura</a><a class="gh" href="https://github.com/t-seki/rajikura" aria-label="GitHub のリポジトリ"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a></header>
 
 <main>
-  <section class="three wrap" id="features" aria-label="rajikura でできること">
-    <article><h2>番組を予約すれば、毎週勝手に録ります</h2><p>番組表から番組を予約すると、放送のたびに自動で録音して、ライブラリに保存します。</p></article>
-    <article><h2>PC をつけっぱなしにしなくて大丈夫</h2><p>rajikura を起動したときに、録音期限の内側なら、録り逃した放送を取り直します。Windows のサービスとしてインストールしていれば、PC の起動と一緒に立ち上がります。毎週の予約なら、放送の前の 7 日のうちに一度は起動していることが条件です。</p></article>
-    <article><h2>あとから聴けない放送も、ライブで録れます</h2><p>タイムフリーの対象外の放送は、放送中にライブで録ります。放送の時刻に rajikura が動いている必要があり、録り逃したら後から取り直せません。</p></article>
-  </section>
+<div class="hero w">
+  <h1><span>聴きたいラジオ番組を、</span><span>自分のライブラリに。</span></h1>
+  <p class="lead">ラジオ番組を毎週録りためて、好きなときに聴きたい人のためのツールです。番組表から予約すると、自動で録音します。</p>
+  <div class="btns"><a class="btn" href="#install">インストール方法を見る</a><a class="btn g" href="#requirements">動かせる条件を確かめる</a></div>
+</div>
+<div class="band"><figure class="w">
+  <div class="win"><div class="shot">
+    <picture>
+      <source media="(max-width:600px)" srcset="images/guide-sp.png" width="750" height="1624">
+      <img src="images/guide.png" alt="番組表の画面。放送局ごとの番組表から、録りたい番組を選べます" width="1440" height="900" fetchpriority="high">
+    </picture>
+    <span class="pin" style="left:54%;top:18.4%" aria-hidden="true">1</span>
+    <span class="pin" style="left:39%;top:24.2%" aria-hidden="true">2</span>
+    <span class="pin" style="left:51.5%;top:35%" aria-hidden="true">3</span>
+    <span class="pin" style="left:26%;top:41%" aria-hidden="true">4</span>
+  </div></div>
+  <ol class="key">
+    <li><b>1</b>番組名・出演者・説明で探します</li>
+    <li><b>2</b>放送日を切り替えます</li>
+    <li><b>3</b>放送局ごとの番組表</li>
+    <li><b>4</b>録りたい番組を選びます</li>
+  </ol>
+  <figcaption>このページの画面の画像のデータは、すべて架空のダミーです。</figcaption>
+</figure></div>
 
-  <section class="five" aria-label="ほかにできること"><div class="wrap"><dl>
+<section class="w" id="features" aria-label="rajikura でできること">
+  <div class="row">
+    <div class="txt"><h3>番組を予約すれば、毎週勝手に録ります</h3>
+      <p>番組表から番組を予約すると、放送のたびに自動で録音して、ライブラリに保存します。</p></div>
+    <div class="vis"><div class="win"><img src="images/shows.png" alt="番組の画面。予約している番組の一覧" width="1440" height="900" loading="lazy"></div></div>
+  </div>
+  <div class="row">
+    <div class="txt"><h3>PC をつけっぱなしにしなくて大丈夫</h3>
+      <p>録り逃した放送は、次に rajikura を起動したときに取り直します。Windows のサービスとしてインストールしていれば、PC の起動と一緒に立ち上がります。</p>
+      <p class="cond">取り直せるのは、録音期限（その放送を録れる最後の時刻）までです。毎週の予約なら、放送の前の <span class="nw">7 日</span>のうちに一度は起動していることが条件です。</p></div>
+    <div class="vis"><div class="win"><img src="images/jobs.png" alt="ジョブの画面。録音の仕事が、状態のバッジ付きの一覧で並びます" width="1440" height="900" loading="lazy"></div></div>
+  </div>
+  <div class="row">
+    <div class="txt wide"><h3>あとから聴けない放送も、ライブで録れます</h3>
+      <p>タイムフリー（放送後に聴ける仕組み）の対象外の放送は、放送中にライブで録ります。</p>
+      <p class="cond">放送の時刻に rajikura が動いている必要があります。録り逃したら、後から取り直せません。</p></div>
+  </div>
+</section>
+
+<section class="extras"><div class="w">
+  <h2>ほかにできること</h2>
+  <dl>
     <div><dt>分割番組を 1 つのファイルに</dt><dd>分割して放送される番組は、パートをつないで 1 つのファイルにできます。</dd></div>
-    <div><dt>チャプター・カバー画像・タグ</dt><dd>録ったファイルに、チャプター・カバー画像・タグが入ります。チャプターはタイムフリーから録ったときだけで、チャプターに飛べるかはプレイヤーによります。</dd></div>
-    <div><dt>Jellyfin・kikidame で聴けます</dt><dd>Jellyfin や、Android アプリの kikidame で聴けます。</dd></div>
-    <div><dt>Windows・Linux・コンテナ</dt><dd>Windows（x64）と Linux（x64・arm64）で動き、コンテナ（x64）でも動かせます。<a href="#install">インストール方法へ</a></dd></div>
+    <div><dt>チャプター・カバー画像・タグ</dt><dd>録ったファイルに、チャプター・カバー画像・タグが入ります。チャプターが入るのは、タイムフリーから録ったときだけです。チャプターに飛べるかは、プレイヤーによります。</dd></div>
+    <div><dt>Jellyfin・kikidame で聴けます</dt><dd>Jellyfin（自分で立てるメディアサーバー）や、Android アプリの <a href="https://github.com/t-seki/kikidame">kikidame</a> で聴けます。</dd></div>
+    <div><dt>Windows・Linux・コンテナ</dt><dd>Windows（x64）と Linux（x64・arm64）で動きます。コンテナ（x64）でも動かせます。<a href="#install">インストール方法へ</a></dd></div>
     <div><dt>無料・広告無し</dt><dd>無料で、広告もありません。AGPL-3.0 の OSS です。</dd></div>
-  </dl></div></section>
+  </dl>
+</div></section>
 
-  <section class="screens wrap" id="screenshots">
-    <h2>画面</h2>
-    <p class="note">画像のデータはすべて架空のダミーです。番組表は図 1 を見てください。</p>
-    <div class="pair">
-      <figure><img src="images/jobs.png" alt="ジョブの画面。録音の仕事が、状態のバッジ付きのカードで並びます" width="1440" height="900"><figcaption><strong>図 2&#x3000;ジョブ</strong></figcaption></figure>
-      <figure><img src="images/shows.png" alt="番組の画面。予約している番組の一覧" width="1440" height="900"><figcaption><strong>図 3&#x3000;番組</strong></figcaption></figure>
-    </div>
-  </section>
+<section class="caution w"><div class="box">
+  <div id="requirements"><h2>動かせる条件</h2><ul>
+    <li>日本の、自分の radiko のエリアの回線から使ってください。radiko は、ネットでラジオを聴けるサービスです。</li>
+    <li>radiko の会員種別は、非会員・エリアフリー・タイムフリー30・ダブルプランの 4 つです。非会員でなければ、radiko のアカウントのメールアドレスとパスワードが要ります。</li>
+    <li>radiko のログインは、ダブルプランのアカウントで動くことを確かめています。ほかの会員種別（タイムフリー30 単体など）では確かめていません。</li>
+    <li><code>serve</code>（rajikura を動かし続けるコマンド）は LAN や VPN の内側で使ってください。インターネットに出さないでください。</li>
+  </ul></div>
+  <div id="scope"><h2>利用範囲</h2><ul>
+    <li>個人の私的利用に限ってください。録音した音声データを共有・再配布しないでください。</li>
+    <li>radiko・NHK とは関係のない、非公式のツールです。</li>
+    <li>radiko の利用規約を自分で読み、自分の責任で使ってください。</li>
+    <li>エリアを偽装しないでください。エリアの外の局は、エリアフリー会員の正規の radiko のログインでだけ録ってください。</li>
+    <li>radiko の仕様が変わると、録れなくなることがあります。直す時期は約束しません。</li>
+  </ul></div>
+</div></section>
 
-  <div class="side wrap">
-    <section id="requirements"><h2>動かせる条件</h2><ul>
-<li>日本の、自分の radiko のエリアの回線から使います。</li>
-<li>radiko の会員種別は、非会員・エリアフリー・タイムフリー30・ダブルプランの 4 つです。非会員でなければ、radiko のアカウントのメールアドレスとパスワードが要ります。</li>
-<li>radiko のログインは、ダブルプランのアカウントで動くことを確かめています。ほかの会員種別（タイムフリー30 単体など）では確かめていません。</li>
-<li><code>serve</code> は LAN や VPN の内側で使ってください。インターネットに出さないでください。</li>
-    </ul></section>
-    <section id="scope"><h2>利用範囲</h2><ul>
-<li>個人の私的利用に限ってください。録音した音声データを共有・再配布しないでください。</li>
-<li>radiko・NHK とは関係のない、非公式のツールです。</li>
-<li>radiko の利用規約を自分で読み、自分の責任で使ってください。</li>
-<li>エリアを偽装しないでください。エリアの外の局は、エリアフリー会員の正規の radiko のログインでだけ録ってください。</li>
-<li>radiko の仕様が変わると録れなくなることがあり、直す時期は約束しません。</li>
-    </ul></section>
-  </div>
+<section class="act" id="install"><div class="w">
+  <h2>インストール</h2>
+  <ul>
+    <li><a href="https://github.com/t-seki/rajikura/blob/main/docs/getting-started.md">はじめに</a><span>インストール方法の選び方と、初めて動かすまでの手順。</span></li>
+    <li><a href="https://github.com/t-seki/rajikura/blob/main/docs/windows.md">Windows のサービスとしてインストールする</a><span>Windows で常に動かすときのインストール方法。</span></li>
+    <li><a href="https://github.com/t-seki/rajikura/releases/latest">GitHub Release の最新</a><span>実行ファイルの入手先。</span></li>
+  </ul>
+</div></section>
 
-  <section class="install wrap" id="install">
-    <h2>インストール</h2>
-    <ul>
-<li><a href="https://github.com/t-seki/rajikura/blob/main/docs/getting-started.md">はじめに</a><span>インストール方法の選び方と、初めて動かすまでの手順。</span></li>
-<li><a href="https://github.com/t-seki/rajikura/blob/main/docs/windows.md">Windows のサービスとしてインストールする</a><span>Windows で常に動かすときのインストール方法。</span></li>
-<li><a href="https://github.com/t-seki/rajikura/releases/latest">GitHub Release の最新</a><span>実行ファイルの入手先。</span></li>
-    </ul>
-  </section>
-
-  <div class="share wrap"><span>このページを共有する</span>
-    <a href="https://x.com/intent/post?url=https%3A%2F%2Frajikura.tseki.net%2F&amp;text=rajikura%20-%20%E3%83%A9%E3%82%B8%E3%82%AA%E7%95%AA%E7%B5%84%E3%82%92%E6%AF%8E%E9%80%B1%E9%8C%B2%E9%9F%B3%E3%81%97%E3%81%A6%E3%80%81%E3%83%A9%E3%82%A4%E3%83%96%E3%83%A9%E3%83%AA%E3%81%AB%E3%81%BE%E3%81%A8%E3%82%81%E3%82%8B" aria-label="X でポストする"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
-    <a href="https://b.hatena.ne.jp/entry/s/rajikura.tseki.net/" aria-label="はてなブックマークに追加する"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><rect x="1" y="1" width="22" height="22" rx="4"/><text x="12" y="17" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="14" fill="var(--bg)">B!</text></svg></a>
-  </div>
+<div class="share w"><span>このページを共有する</span>
+  <a href="https://x.com/intent/post?url=https%3A%2F%2Frajikura.tseki.net%2F&amp;text=rajikura%20-%20%E3%83%A9%E3%82%B8%E3%82%AA%E7%95%AA%E7%B5%84%E3%82%92%E6%AF%8E%E9%80%B1%E9%8C%B2%E9%9F%B3%E3%81%97%E3%81%A6%E3%80%81%E3%83%A9%E3%82%A4%E3%83%96%E3%83%A9%E3%83%AA%E3%81%AB%E3%81%BE%E3%81%A8%E3%82%81%E3%82%8B" aria-label="X でポストする"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+  <a href="https://b.hatena.ne.jp/entry/s/rajikura.tseki.net/" aria-label="はてなブックマークに追加する"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><rect x="1" y="1" width="22" height="22" rx="4"/><text x="12" y="17" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="14" fill="var(--bg)">B!</text></svg></a>
+</div>
 </main>
-<footer class="wrap"><a href="https://github.com/t-seki/rajikura">GitHub のリポジトリ</a>（AGPL-3.0）<br>記載の会社名・サービス名は、各社の商標または登録商標です。</footer>
+<footer class="w"><a href="https://github.com/t-seki/rajikura">GitHub のリポジトリ</a>（AGPL-3.0）&#x3000;<a href="https://www.tseki.net/">tseki</a><br>記載の会社名・サービス名は、各社の商標または登録商標です。</footer>
 </body>
 </html>
