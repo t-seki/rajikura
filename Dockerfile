@@ -63,7 +63,7 @@ COPY --from=build-linux-arm64 /out/rajikura /rajikura_${VERSION}_linux_arm64
 COPY --from=build-windows /out/rajikura.exe /rajikura_${VERSION}_windows_amd64.exe
 
 # 実行用のイメージ（最後の段）
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 # OCI のラベル。版のラベルは付けない（イメージのタグが版を表す）。licenses は rajikura 自身のライセンス（依存のものは rajikura licenses で出す）
 LABEL org.opencontainers.image.source="https://github.com/t-seki/rajikura" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
