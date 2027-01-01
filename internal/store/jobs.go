@@ -657,12 +657,42 @@ func (s *Store) PartLengths(ctx context.Context, id int64) (map[string]time.Dura
 // ErrPastDeadline は録音期限を過ぎていて、再試行しても取れないこと。errors.Is で見分ける。
 var ErrPastDeadline = errors.New("録音期限を過ぎている")
 
+// RecordedByOtherError は、ジョブの放送回をほかの番組が録るので、「録る」と手動再試行を受け付けないこと
+// （domain.RecordedByOther）。
+type RecordedByOtherError struct {
+	ShowName string
+}
+
+func (e *RecordedByOtherError) Error() string {
+	return "ほかの番組「" + e.ShowName + "」が録る放送回がある"
+}
+
+// checkRecordedByOther は、tx の中で読んだジョブ j をほかの番組が録るなら *RecordedByOtherError を返す。
+func checkRecordedByOther(ctx context.Context, tx *sql.Tx, j domain.Job) error {
+	if j.State != domain.StateSkipped {
+		return nil
+	}
+	shows, err := listShows(ctx, tx, ``)
+	if err != nil {
+		return err
+	}
+	jobs, err := jobsOnDay(ctx, tx, j.Day)
+	if err != nil {
+		return err
+	}
+	if name := domain.RecordedByOther(j, shows, jobs); name != "" {
+		return fmt.Errorf("ジョブ %d: %w", j.ID, &RecordedByOtherError{ShowName: name})
+	}
+	return nil
+}
+
 // ManualRetry は retrying / expired / 確定した skipped（録らなかった）のジョブを retrying にして、次の試行を now にする（人が手動で再試行した）。
 // 試行回数を 0 に戻して非会員の上限を数え直す。試行の履歴と取り終えた放送回は消さず、waiting には戻さない
 // （番組表の取り直しと展開のし直しはしない）。retrying のジョブは状態を変えず、時刻と試行回数だけを書き換える。
 // それ以外の状態（確定の前の skipped（録らない予定）を含む。放送の前に録りにいかないように、「録る」の RecordByPerson で
 // waiting に戻す）は domain.ErrInvalidTransition、録音期限（deadline <= now）を過ぎたジョブは ErrPastDeadline、
-// 無いジョブは ErrNotFound を包んだエラーにする。
+// 無いジョブは ErrNotFound を包んだエラーにする。録らなかったのジョブの放送回をほかの番組が録るときは
+// *RecordedByOtherError（ADR 0047）。
 //
 // ただし、ライブで録るジョブで、最後の試行（attempts の表で試行の開始が最も新しいもの）が保存か検証の段階で失敗し、その試行の
 // 終わりから 30 日以内（domain.LiveKeepUntil）の retrying か expired のジョブは、録音期限を過ぎていても受け付ける（作業用
@@ -672,6 +702,9 @@ func (s *Store) ManualRetry(ctx context.Context, id int64, now time.Time) error 
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		j, err := getJob(ctx, tx, id)
 		if err != nil {
+			return err
+		}
+		if err := checkRecordedByOther(ctx, tx, j); err != nil {
 			return err
 		}
 		return manualRetry(ctx, tx, j, now)
@@ -769,7 +802,8 @@ func (s *Store) SkipByPerson(ctx context.Context, id int64, now time.Time) error
 // RecordByPerson は、人が「録る」を選んだ skipped のジョブを録るに戻す（ADR 0019）。確定の前（録らない予定）なら waiting にして
 // 人が決めた印（by_person）を付ける（次の試行の時刻はそのまま。番組名が食い違っていても、その後の展開は状態を変えない）。
 // 確定した後（録らなかった）なら ManualRetry と同じく retrying にする（録音期限を過ぎていれば ErrPastDeadline）。
-// skipped でないジョブは domain.ErrInvalidTransition、無いジョブは ErrNotFound を包んだエラーにする。通知はしない（人の操作）。
+// skipped でないジョブは domain.ErrInvalidTransition、無いジョブは ErrNotFound を包んだエラーにする。放送回をほかの番組が
+// 録るときは、確定の前も後も *RecordedByOtherError（ADR 0047）。通知はしない（人の操作）。
 func (s *Store) RecordByPerson(ctx context.Context, id int64, now time.Time) error {
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		j, err := getJob(ctx, tx, id)
@@ -778,6 +812,9 @@ func (s *Store) RecordByPerson(ctx context.Context, id int64, now time.Time) err
 		}
 		if j.State != domain.StateSkipped {
 			return fmt.Errorf("ジョブ %d: %w: %s は録るに戻せない", id, domain.ErrInvalidTransition, j.State)
+		}
+		if err := checkRecordedByOther(ctx, tx, j); err != nil {
+			return err
 		}
 		if j.Settled {
 			return manualRetry(ctx, tx, j, now)

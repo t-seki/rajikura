@@ -796,6 +796,25 @@ describe("画面ごとの URL", () => {
     expect(here()).toBe("/jobs/5");
   });
 
+  it("Given 番組名の食い違いで録らない予定のジョブ、When 「番組表で開く」を押す、Then 番組表でその放送回の詳細が開く", async () => {
+    window.history.replaceState(null, "", "/jobs/5");
+    const day = broadcastDayOf(new Date());
+    const start = `${day}T13:00:00+09:00`;
+    const end = `${day}T14:00:00+09:00`;
+    const airing = { stationId: "TBS", start, end, title: "特番スペシャル" };
+    const full = { ...airing, stationName: "TBSラジオ", performer: "", description: "", descriptionParts: [], imageUrl: "", state: "skip_planned", skipBy: "title", showName: "番組A", jobId: 5, notAvailable: false, timeFree30Excluded: false };
+    const skipped = { ...jobDetail, day, state: "skipped", settled: false, recordable: true, airings: [{ ...airing, performer: "", description: "", missing: false }] };
+    mockApi({
+      ...routes,
+      "GET /api/jobs/5": () => ({ status: 200, body: skipped }),
+      [`GET /api/guide?day=${day}`]: () => ({ status: 200, body: { day, stations: [{ id: "TBS", name: "TBSラジオ", airings: [full] }] } }),
+    });
+    renderApp();
+    await userEvent.click(await screen.findByRole("link", { name: "番組表で開く" }));
+    expect(await screen.findByRole("dialog", { name: "特番スペシャル" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/");
+  });
+
   it("ジョブの一覧で詳細を開くと URL が /jobs/{id} になり、「戻る」で詳細を閉じる", async () => {
     window.history.replaceState(null, "", "/jobs");
     mockApi(routes);

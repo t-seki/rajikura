@@ -173,16 +173,21 @@ export function unmatchedRange(u: UnmatchedDay, a: { start: string; end: string 
 }
 
 /**
- * 当たらない日の、番組名の合う放送回を番組表で開く URL（番組表のパスに `day`・`airing`。ADR 0024）。番組表は、その放送回の詳細を開く。
- * day は当たらない日の放送日（24:00 を過ぎた放送回でも、放送回の暦の日付ではなく放送日）。自分のエリアの外の局（outOfArea）で、
+ * 放送回を番組表で開く URL（番組表のパスに `day`・`airing`。ADR 0024）。番組表は、その放送回の詳細を開く。
+ * day は放送日（24:00 を過ぎた放送回でも、放送回の暦の日付ではなく放送日）。自分のエリアの外の局（outOfArea）で、
  * 局のエリアの ID が分かれば `area` も付ける（番組表は、選んでいるエリアの番組表から放送回を探すため）。
  */
-export function unmatchedGuideHref(u: UnmatchedDay, a: { start: string }, stations: Station[] = []): string {
-  const p = new URLSearchParams({ day: u.day });
-  const st = stations.find((s) => s.id === u.station);
+export function airingGuideHref(day: string, a: { stationId: string; start: string }, stations: Station[] = []): string {
+  const p = new URLSearchParams({ day });
+  const st = stations.find((s) => s.id === a.stationId);
   if (st?.outOfArea && st.areaId) p.set("area", st.areaId);
-  p.set("airing", airingParam({ stationId: u.station, start: a.start }));
+  p.set("airing", airingParam(a));
   return `/?${p}`;
+}
+
+/** 当たらない日の、番組名の合う放送回を番組表で開く URL（airingGuideHref）。day は当たらない日の放送日。 */
+export function unmatchedGuideHref(u: UnmatchedDay, a: { start: string }, stations: Station[] = []): string {
+  return airingGuideHref(u.day, { stationId: u.station, start: a.start }, stations);
 }
 
 /** 番組名の合う放送回のリンクの aria-label（例: 「番組表で 4/22(水) ほしぞらFM 21:00〜24:00 を開く」）。 */

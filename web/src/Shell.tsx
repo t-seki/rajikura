@@ -246,7 +246,7 @@ export function Shell({ onLogout, version }: { onLogout: () => Promise<void>; ve
         ) : page === "keywords" ? (
           <KeywordsPage draftWords={keywordDraft} onDraftHandled={clearKeywordDraft} onOpenShow={openShowPage} />
         ) : page === "jobs" ? (
-          <JobsPage openId={param} onOpenJob={openJob} onCloseJob={closeJob} onMissingJob={missingJob} />
+          <JobsPage openId={param} onOpenJob={openJob} onCloseJob={closeJob} onMissingJob={missingJob} onOpenGuide={go} />
         ) : page === "notifications" ? (
           <NotificationsPage onRead={reloadBanners} onOpenLink={(link) => go(link)} />
         ) : page === "settings" ? (

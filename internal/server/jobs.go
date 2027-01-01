@@ -86,10 +86,13 @@ type jobSummary struct {
 	Skippable bool `json:"skippable"`
 	// Recordable は、いま「録る」（POST /api/jobs/{id}/record）を受け付けるか（録らない予定、または録音期限を過ぎていない
 	// 録らなかった。store.RecordByPerson と同じ）。
-	Recordable    bool      `json:"recordable"`
-	Attempts      int       `json:"attempts"`
-	NextAttemptAt time.Time `json:"nextAttemptAt"`
-	Deadline      time.Time `json:"deadline"`
+	Recordable bool `json:"recordable"`
+	// RecordedByShowName は、skipped のジョブの放送回をほかの番組が録るとき（domain.RecordedByOther）の、その番組の名前。
+	// このとき Recordable と Retryable は false。ほかのときは出さない。
+	RecordedByShowName string    `json:"recordedByShowName,omitempty"`
+	Attempts           int       `json:"attempts"`
+	NextAttemptAt      time.Time `json:"nextAttemptAt"`
+	Deadline           time.Time `json:"deadline"`
 	// FinishedAt は、ジョブが済んだ時刻（RFC 3339。ほかの日時の欄と同じ形）。画面の既定の並びが「済んだもの」を並べるのに使う。
 	// 録音済み（done）は最後の試行の終わり、期限切れ（expired）は最後の試行の終わり（試行が無ければ録音期限）、
 	// 確定した録らなかった（skipped）は次の試行の時刻（確定の時刻を持つ列は無いので、これで代える）。
@@ -306,6 +309,44 @@ func (u *UI) rerecordAreaFor(ctx context.Context, jobs ...domain.Job) rerecordAr
 	return rerecordArea{Own: own}
 }
 
+// others は、ジョブを録るほかの番組を決めるための、番組と、同じ放送日を含むジョブ。
+type others struct {
+	shows []domain.Show
+	jobs  []domain.Job
+}
+
+// othersFor は、応答に載せるジョブ targets のための others を読む。skipped のジョブが無ければ読まない。ジョブは状態で
+// 絞らずに読む。Shows が無ければ（テストの組み立て）1 回の予約は見ない。
+func (u *UI) othersFor(ctx context.Context, targets ...domain.Job) (others, error) {
+	var o others
+	var from domain.BroadcastDay
+	need := false
+	for _, j := range targets {
+		if j.State == domain.StateSkipped && (!need || j.Day.String() < from.String()) {
+			from, need = j.Day, true
+		}
+	}
+	if !need {
+		return o, nil
+	}
+	var err error
+	if u.Shows != nil {
+		if o.shows, err = u.Shows.ListShows(ctx); err != nil {
+			return others{}, err
+		}
+	}
+	o.jobs, err = u.Jobs.ListJobsFromDay(ctx, from)
+	return o, err
+}
+
+// mark は、ジョブ j をほかの番組が録るなら、s にその名前を付けて「録る」と手動再試行を受け付けない印にする。
+func (o others) mark(s *jobSummary, j domain.Job) {
+	// ジョブは放送日が同じものだけを比べる（放送回は 1 つの放送日にしか無い）。
+	if name := domain.RecordedByOther(j, o.shows, o.jobs); name != "" {
+		s.RecordedByShowName, s.Recordable, s.Retryable = name, false, false
+	}
+}
+
 // summarize はジョブの一覧の 1 行にする。area は録り直しの可否に使う局一覧（rerecordAreaFor）。last はそのジョブの直近の試行（無ければ nil）で、失敗の段階とエラー（LastFailedStage・LastError）、済んだ時刻（finishedAt）、
 // 手動再試行の可否（domain.ManualRetryInTime）、録れた分を残す期限（domain.LiveKeepUntil）に使う。
 func summarize(j domain.Job, last *domain.Attempt, m domain.Membership, area rerecordArea, now time.Time) jobSummary {
@@ -380,7 +421,12 @@ func (u *UI) summarizeJob(ctx context.Context, j domain.Job) (jobSummary, error)
 	if err != nil {
 		return jobSummary{}, err
 	}
+	o, err := u.othersFor(ctx, j)
+	if err != nil {
+		return jobSummary{}, err
+	}
 	s := summarize(j, lastOf(as), u.membership(), u.rerecordAreaFor(ctx, j), u.now())
+	o.mark(&s, j)
 	u.withProgress(&s, j)
 	return s, nil
 }
@@ -413,6 +459,11 @@ func (u *UI) listJobs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	area := u.rerecordAreaFor(r.Context(), jobs...)
+	o, err := u.othersFor(r.Context(), jobs...)
+	if err != nil {
+		u.internalError(w, "ほかの番組の予約を読めない", err)
+		return
+	}
 	out := make([]jobSummary, 0, len(jobs))
 	for _, j := range jobs {
 		var last *domain.Attempt
@@ -420,6 +471,7 @@ func (u *UI) listJobs(w http.ResponseWriter, r *http.Request) {
 			last = &a
 		}
 		s := summarize(j, last, u.membership(), area, u.now())
+		o.mark(&s, j)
 		u.withProgress(&s, j)
 		out = append(out, s)
 	}
@@ -481,6 +533,12 @@ func (u *UI) getJob(w http.ResponseWriter, r *http.Request) {
 	for _, m := range mvs {
 		d.OutputMoves = append(d.OutputMoves, outputMoveView{At: m.At, From: m.From, To: m.To, Result: string(m.Result), Error: m.Error})
 	}
+	o, err := u.othersFor(r.Context(), j)
+	if err != nil {
+		u.internalError(w, "ほかの番組の予約を読めない", err)
+		return
+	}
+	o.mark(&d.jobSummary, j)
 	u.withProgress(&d.jobSummary, j)
 	for _, a := range j.Airings {
 		d.Airings = append(d.Airings, airingView{
@@ -539,7 +597,16 @@ func (u *UI) act(w http.ResponseWriter, r *http.Request, do func(ctx context.Con
 }
 
 func (u *UI) retryJob(w http.ResponseWriter, r *http.Request) {
-	u.act(w, r, func(ctx context.Context, id int64) error { return u.wakeAfter(u.Jobs.ManualRetry(ctx, id, u.now())) }, nil)
+	u.act(w, r, func(ctx context.Context, id int64) error { return u.wakeAfter(u.Jobs.ManualRetry(ctx, id, u.now())) }, otherShowRefusal)
+}
+
+// otherShowRefusal は、ほかの番組が録るので拒んだ「録る」と手動再試行の 409 の文言。ほかの理由なら空。
+func otherShowRefusal(err error) string {
+	var other *store.RecordedByOtherError
+	if errors.As(err, &other) {
+		return "この回は、番組「" + other.ShowName + "」で録音するため、受け付けられません。"
+	}
+	return ""
 }
 
 // skipJob は「録らない」（ADR 0019）。試行がまだ 1 度も無い waiting のジョブを skipped にし、人が決めた印を付ける。通知はしない。
@@ -551,7 +618,7 @@ func (u *UI) skipJob(w http.ResponseWriter, r *http.Request) {
 // 同じく retrying にする。通知はしない。
 // 足したら直す: ジョブの状態の移り方
 func (u *UI) recordJob(w http.ResponseWriter, r *http.Request) {
-	u.act(w, r, func(ctx context.Context, id int64) error { return u.wakeAfter(u.Jobs.RecordByPerson(ctx, id, u.now())) }, nil)
+	u.act(w, r, func(ctx context.Context, id int64) error { return u.wakeAfter(u.Jobs.RecordByPerson(ctx, id, u.now())) }, otherShowRefusal)
 }
 
 // rerecordJob は録り直し（ADR 0036）。done のタイムフリーから録るジョブで録音期限の内側のものを、手動再試行と同じく retrying にして

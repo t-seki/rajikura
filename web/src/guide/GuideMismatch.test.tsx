@@ -130,12 +130,12 @@ describe("番組名の食い違う放送回の選択", () => {
     },
   );
 
-  it("Given 人が「録らない」を選んだ放送回、When 押す、Then 選択には入らず、「録る」のある今の詳細が開く", async () => {
+  it("Given 人が「録らない」を選んだ放送回、When 押す、Then 選択には入らず、「番組「…」として録る」のある今の詳細が開く", async () => {
     const { user } = setup([byPerson]);
     const g = await grid();
     await user.click(cell(g, /人が止めた番組/));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "録る" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: /として録る/ })).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "この回を録音" })).toBeNull();
     expect(pressedCount(g)).toBe(0);
   });
@@ -156,7 +156,7 @@ async function open(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
 const before = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe("番組名の食い違う放送回の詳細", () => {
-  it("Given 番組名の食い違いで録らない予定の放送回、When 詳細を開く、Then 理由の文と「追加先の番組」が初めから出て、「録る」は出ない", async () => {
+  it("Given 番組名の食い違いで録らない予定の放送回、When 詳細を開く、Then 理由の文と「追加先の番組」が初めから出て、「番組「…」として録る」は出ない", async () => {
     const { user } = setup([p1, p2, p3]);
     const dialog = await open(user, /Part1/);
     const reason = within(dialog).getByText(REASON);
@@ -171,7 +171,7 @@ describe("番組名の食い違う放送回の詳細", () => {
     // 初めの値は番組名から決まる番組
     expect(dest).toHaveValue("新しい番組を作る");
     expect(within(dialog).getByRole("textbox", { name: /番組の名前/ })).toHaveValue("特番スペシャル");
-    expect(within(dialog).queryByRole("button", { name: "録る" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: /として録る/ })).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "詳細設定" })).toBeNull();
     expect(within(dialog).queryByText(/対象になっている番組/)).toBeNull();
   });

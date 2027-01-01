@@ -80,6 +80,11 @@ export interface JobSummary {
   skippable: boolean;
   /** いま「録る」を受け付けるか（録らない予定、または録音期限を過ぎていない録らなかった）。 */
   recordable: boolean;
+  /**
+   * 録らない予定・録らなかったのジョブの放送回をほかの番組が録るときの、その番組の名前。このとき「録る」と手動再試行は受け付けない
+   * （ADR 0047）。ほかのときは無い。
+   */
+  recordedByShowName?: string;
   /** いま「録り直す」を受け付けるか（録音済みのタイムフリーのジョブで、録音期限を過ぎていない。ADR 0036）。 */
   rerecordable: boolean;
   /**

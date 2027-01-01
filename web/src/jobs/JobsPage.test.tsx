@@ -766,7 +766,7 @@ describe("JobsPage の録らない予定・録らなかった（ADR 0019）", ()
     renderPage();
     await userEvent.click(await screen.findByRole("button", { name: "番組A の詳細" }));
     await userEvent.click(await screen.findByRole("button", { name: "録らない" }));
-    expect(screen.queryByRole("button", { name: "録る" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "番組「番組A」として録る" })).not.toBeInTheDocument();
     expect(await screen.findByText("録らないようにしました。")).toBeInTheDocument();
     expect(calls).toContain("POST /api/jobs/1/skip");
   });
@@ -784,7 +784,7 @@ describe("JobsPage の録らない予定・録らなかった（ADR 0019）", ()
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "再試行" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "録らない" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "録る" }));
+    await userEvent.click(screen.getByRole("button", { name: "番組「番組A」として録る" }));
     expect(await screen.findByText("録音予定に戻しました。")).toBeInTheDocument();
     expect(calls).toContain("POST /api/jobs/1/record");
   });

@@ -410,6 +410,33 @@ export const jobs: JobSummary[] = [
     recordable: true,
     stations: [slotOf("MINATO", "2026-04-16", "14:00", 180)],
   },
+  // 番組名の食い違いで録らない予定（土曜の差し替えの 1 つ目のパート）。詳細に「番組表で開く」が出る
+  {
+    ...baseJob,
+    id: 112,
+    showName: "夕やけトラベラーズ",
+    day: "2026-04-18",
+    part: 1,
+    deadline: jst("2026-04-25", "29:00"),
+    state: "skipped",
+    recordable: true,
+    stations: [slotOf("HOSHIZORA", "2026-04-18", "16:00", 60)],
+  },
+  // 録らなかった放送回を、ほかの番組が録っている
+  {
+    ...baseJob,
+    id: 102,
+    showName: "月曜の小さな図書館",
+    day: "2026-04-08",
+    part: 1,
+    finishedAt: jst("2026-04-08", "11:05"),
+    deadline: jst("2026-04-15", "29:00"),
+    state: "skipped",
+    settled: true,
+    byPerson: true,
+    recordedByShowName: "朝のどんぐりカフェ",
+    stations: [slotOf("HOSHIZORA", "2026-04-08", "09:00", 120)],
+  },
 ];
 
 // 番組の next_airing。本物（internal/store/shows.go の NextAirings）は、その番組の録音予定（waiting）のジョブの放送回のうち、開始が今（MOCK_NOW）より後のいちばん早い開始にする。
@@ -497,7 +524,8 @@ export const jobDetail = (j: JobSummary): JobDetail => ({
     stationId: s.stationId,
     start: s.start,
     end: s.end,
-    title: j.showName,
+    // 番組名の食い違いで止まったジョブは、番組表の番組名を出す
+    title: guideOf(j.day).find((st) => st.id === s.stationId)?.airings.find((a) => Date.parse(a.start) === Date.parse(s.start))?.title ?? j.showName,
     performer: "",
     description: "",
     missing: false,
