@@ -52,6 +52,7 @@ import { wrapBadgeStyles } from "../ui/badgeStyles";
 
 const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
+import { RecordAsButton } from "../ui/RecordAsButton";
 /** 「どの番組に足すか」で「新しい番組を作る」を表す値（番組の名前と重ならないもの）。 */
 const NEW_SHOW = "\u0000new";
 
@@ -104,7 +105,7 @@ type Match = { status: "loading" } | { status: "done"; once: Once | null } | { s
  * つなぐ」（既定はオン）を折りたたみの外に出す（offersJoin）。
  * 録音予定の放送回では、1 回の予約なら「この回の予約を削除」、毎週の予約なら「番組の設定を開く」を出す。
  * 録音予定の放送回でジョブ（試行がまだ無いもの）があれば「録らない」も出す。
- * 人が「録らない」を選んだ放送回では、そのことと「録る」（録らない予定は録音予定に戻し、録らなかったは手動再試行）を出す
+ * 人が「録らない」を選んだ放送回では、そのことと「番組「…」として録る」（録らない予定は録音予定に戻し、録らなかったは手動再試行）を出す
  * （ADR 0019）。番組名の食い違いで録らない予定・録らなかったの放送回は、予約なしの放送回と同じく「この回を録音」などを出す
  * （ADR 0047）。選んだ放送回にそれがあれば、いちばん上に録らない理由を出し、追加先の番組の欄を「詳細設定」を開かなくても
  * パートの下に出す。
@@ -437,12 +438,14 @@ function AiringDetail({
       {skippedJob !== null ? (
         <Stack gap="xs">
           <Text size="sm" c="dimmed">
-            人が録らないと決めたため、{isSkipPlanned ? "録らない予定です。" : "録らなかった放送回です。"}
-            録音するには「録る」を押してください。
+            「録らない」の操作により、{isSkipPlanned ? "録らない予定です。" : "録りませんでした。"}
           </Text>
-          <Button onClick={() => retry(skippedJob)} loading={busy === "retry"} style={{ alignSelf: "flex-start" }}>
-            録る
-          </Button>
+          <RecordAsButton
+            showName={airing.showName ?? ""}
+            onClick={() => retry(skippedJob)}
+            loading={busy === "retry"}
+            style={{ alignSelf: "flex-start" }}
+          />
         </Stack>
       ) : planned ? (
         <>

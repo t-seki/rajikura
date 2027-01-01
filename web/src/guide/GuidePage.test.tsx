@@ -2247,19 +2247,19 @@ describe("GuidePage の録らなかったの放送回", () => {
     [guideKey(today)]: () => ({ status: 200, body: { day: today, stations: [{ id: "TBS", name: "TBSラジオ", airings: [skippedA] }] } }),
   };
 
-  it("状態と「録る」を出し、押すとそのジョブを録るに戻す（録らなかったは手動再試行になる）", async () => {
+  it("状態と「番組「…」として録る」を出し、押すとそのジョブを録るに戻す（録らなかったは手動再試行になる）", async () => {
     const calls = mockApi({ ...route, "POST /api/jobs/42/record": () => ({ status: 200, body: { id: 42, state: "retrying" } }) });
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /特番/);
-    expect(within(dialog).getByText(/人が録らないと決めたため、録らなかった放送回です/)).toBeInTheDocument();
+    expect(within(dialog).getByText("「録らない」の操作により、録りませんでした。")).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "この回を録音" })).toBeNull();
-    await press(user, dialog, "録る");
+    await press(user, dialog, "番組「朝の番組」として録る");
     expect(await band()).toHaveTextContent("この回を録音します。番組「朝の番組」の録らなかった回を再試行にしました");
     expect(calls.map((c) => c.key)).toContain("POST /api/jobs/42/record");
   });
 
-  it("「録る」を断られたら、詳細に理由を出す", async () => {
+  it("「番組「…」として録る」を断られたら、詳細に理由を出す", async () => {
     mockApi({
       ...route,
       "POST /api/jobs/42/record": () => ({ status: 409, body: { error: "録音期限を過ぎているので再試行できない" } }),
@@ -2267,7 +2267,7 @@ describe("GuidePage の録らなかったの放送回", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /特番/);
-    await press(user, dialog, "録る");
+    await press(user, dialog, "番組「朝の番組」として録る");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("録音期限を過ぎているので再試行できない");
   });
 });
@@ -2288,14 +2288,14 @@ describe("GuidePage の録らない予定の放送回", () => {
     [guideKey(today)]: () => ({ status: 200, body: { day: today, stations: [{ id: "TBS", name: "TBSラジオ", airings: [a] }] } }),
   });
 
-  it("録らない予定と、人が決めたことを出し、「録る」で録音予定に戻す", async () => {
+  it("録らない予定と、人が決めたことを出し、「番組「…」として録る」で録音予定に戻す", async () => {
     const calls = mockApi({ ...routeOf(planned()), "POST /api/jobs/43/record": () => ({ status: 200, body: { id: 43, state: "waiting" } }) });
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /特番/);
     expect(within(dialog).getByText("録らない予定")).toBeInTheDocument();
-    expect(within(dialog).getByText(/人が録らないと決めたため、録らない予定です/)).toBeInTheDocument();
-    await press(user, dialog, "録る");
+    expect(within(dialog).getByText("「録らない」の操作により、録らない予定です。")).toBeInTheDocument();
+    await press(user, dialog, "番組「朝の番組」として録る");
     expect(await band()).toHaveTextContent("この回を録音します。番組「朝の番組」の録らない予定の回を録音予定に戻しました");
     expect(calls.map((c) => c.key)).toContain("POST /api/jobs/43/record");
   });
@@ -2306,7 +2306,7 @@ describe("GuidePage の録らない予定の放送回", () => {
     renderPage();
     const dialog = await openDetail(user, /特番/);
     expect(await within(dialog).findByRole("button", { name: "この回を録音" })).toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: "録る" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "番組「朝の番組」として録る" })).toBeNull();
   });
 });
 

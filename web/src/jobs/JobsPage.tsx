@@ -1,7 +1,7 @@
 import { Alert, Button, Card, Group, Loader, MultiSelect, Stack, Table, Text, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { listStations } from "../shows/api";
+import { listStations, type Station } from "../shows/api";
 import { SortableTh } from "../ui/SortableTh";
 import { joinName } from "../ui/text";
 import type { SortState } from "../ui/sort";
@@ -78,7 +78,8 @@ export function JobsPage({
   onOpenJob,
   onCloseJob,
   onMissingJob,
-}: { openId?: string | null; onOpenJob?: (id: number) => void; onCloseJob?: () => void; onMissingJob?: () => void } = {}) {
+  onOpenGuide,
+}: { openId?: string | null; onOpenJob?: (id: number) => void; onCloseJob?: () => void; onMissingJob?: () => void; onOpenGuide?: (href: string) => void } = {}) {
   const [filter, setFilter] = useState<JobState[]>([]);
   const [jobs, setJobs] = useState<JobSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +93,8 @@ export function JobsPage({
     else onOpenJob(id);
   };
   const [sort, setSort] = useState<SortState<JobSortKey>>(null);
-  const [stationNames, setStationNames] = useState<Record<string, string>>({});
+  const [stations, setStations] = useState<Station[]>([]);
+  const stationNames = useMemo(() => Object.fromEntries(stations.map((s) => [s.id, s.name])), [stations]);
   const wide = useMediaQuery("(min-width: 48em)", false, { getInitialValueInEffect: false });
 
   // 読み直しが飛んでいる間に絞り込みを変えても、古い要求の応答で新しい一覧を上書きしないよう、最新の要求の応答だけを使う。
@@ -141,7 +143,7 @@ export function JobsPage({
   useEffect(() => {
     let live = true;
     listStations()
-      .then((list) => live && setStationNames(Object.fromEntries(list.map((s) => [s.id, s.name]))))
+      .then((list) => live && setStations(list))
       .catch(() => {});
     return () => {
       live = false;
@@ -260,7 +262,14 @@ export function JobsPage({
             </Group>
           </Card>
         ))}
-      <JobDetailModal id={selected} onClose={() => setSelected(null)} onChanged={reload} stationNames={stationNames} />
+      <JobDetailModal
+        id={selected}
+        onClose={() => setSelected(null)}
+        onChanged={reload}
+        stationNames={stationNames}
+        stations={stations}
+        onOpenGuide={onOpenGuide}
+      />
     </Stack>
   );
 }

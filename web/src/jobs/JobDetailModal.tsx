@@ -1,7 +1,9 @@
-import { Alert, Button, Divider, Group, Loader, Modal, Progress, Select, Stack, Text } from "@mantine/core";
+import { Alert, Anchor, Button, Divider, Group, Loader, Modal, Progress, Select, Stack, Text } from "@mantine/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { broadcastRange, dayLabel } from "../guide/format";
-import { listShows } from "../shows/api";
+import { listShows, type Station } from "../shows/api";
+import { airingGuideHref } from "../shows/format";
+import { RecordAsButton } from "../ui/RecordAsButton";
 import { notifySuccess } from "../ui/toast";
 import { formatDateTime, formatDuration, progressPercent, progressText, stageLabel } from "./format";
 import {
@@ -109,9 +111,13 @@ interface Props {
   onChanged: () => void;
   /** 局 ID ごとの局の名前（ジョブの画面が読んだ局の一覧）。放送回に出す。引けない局（一覧を読めない、一覧に無い）は局 ID を出す。 */
   stationNames?: Record<string, string>;
+  /** 局の一覧。「番組表で開く」の URL に、自分のエリアの外の局のエリアを付けるのに使う。 */
+  stations?: Station[];
+  /** 「番組表で開く」で、画面を読み込み直さずに番組表へ移る。無ければ普通のリンクとして開く。 */
+  onOpenGuide?: (href: string) => void;
 }
 
-export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Props) {
+export function JobDetailModal({ id, onClose, onChanged, stationNames = {}, stations, onOpenGuide }: Props) {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -183,6 +189,14 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
     }
   }
 
+  // 録らない予定・録らなかったのジョブは「再試行」の代わりに「番組「…」として録る」を出す。
+  const canRetry = job !== null && job.retryable && job.state !== "skipped";
+  // 番組名の食い違いで止まったジョブを、ほかの番組として録るための、番組表で開くリンク（最初の放送回）。録れる間だけ出す。
+  const guideHref =
+    job && job.state === "skipped" && !job.byPerson && job.recordable && job.airings.length > 0
+      ? airingGuideHref(job.day, job.airings[0], stations)
+      : null;
+
   return (
     <Modal opened={id !== null} onClose={onClose} title={job ? `${job.showName} ${dayLabel(job.day)}` : "ジョブ"} size="lg">
       <Stack>
@@ -222,17 +236,20 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
                 録れた分を {formatDateTime(job.keepUntil)} まで残しています。保存先などの原因を直してから「再試行」を押すと、保存からやり直します。
               </Text>
             )}
-            {(job.retryable || job.skippable || job.recordable || job.rerecordable || job.chaptersRedoable || job.movable) && (
+            {job.recordedByShowName && <Text size="sm">この回は、番組「{job.recordedByShowName}」で録音しています。</Text>}
+            {(canRetry || job.skippable || job.recordable || job.rerecordable || job.chaptersRedoable || job.movable) && (
               <Group>
-                {job.retryable && (
+                {canRetry && (
                   <Button disabled={busy} onClick={() => act(retryJob, "再試行を受け付けました。")}>
                     再試行
                   </Button>
                 )}
-                {job.recordable && !job.retryable && (
-                  <Button disabled={busy} onClick={() => act(recordJob, viewState(job) === "skip_planned" ? "録音予定に戻しました。" : "再試行を受け付けました。")}>
-                    録る
-                  </Button>
+                {job.recordable && (
+                  <RecordAsButton
+                    showName={job.showName}
+                    disabled={busy}
+                    onClick={() => act(recordJob, viewState(job) === "skip_planned" ? "録音予定に戻しました。" : "再試行を受け付けました。")}
+                  />
                 )}
                 {job.skippable && (
                   <Button variant="default" disabled={busy} onClick={() => act(skipJob, "録らないようにしました。")}>
@@ -287,6 +304,22 @@ export function JobDetailModal({ id, onClose, onChanged, stationNames = {} }: Pr
                   </Group>
                 )}
               </Group>
+            )}
+
+            {guideHref && <Text size="sm">ほかの番組として録る場合は、番組表から予約してください。</Text>}
+            {guideHref && (
+              <Anchor
+                href={guideHref}
+                size="sm"
+                style={{ alignSelf: "flex-start" }}
+                onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
+                  if (!onOpenGuide || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  onOpenGuide(guideHref);
+                }}
+              >
+                番組表で開く
+              </Anchor>
             )}
 
             <Divider label="結果" />

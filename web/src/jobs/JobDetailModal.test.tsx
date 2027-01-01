@@ -282,3 +282,73 @@ describe("JobDetailModal の「チャプターを書き込み直す」", () => {
     expect(await screen.findByText("ライブ録音のジョブにはチャプターを入れ直せない")).toBeInTheDocument();
   });
 });
+
+const skipped: JobDetail = { ...job, state: "skipped", settled: true, recordable: true, retryable: true };
+const recordAs = { name: "番組「番組A」として録る" };
+const heading = "ほかの番組として録る場合は、番組表から予約してください。";
+
+describe("JobDetailModal の「番組「…」として録る」（ADR 0047）", () => {
+  it("Given 録らない予定のジョブ、When 詳細を開く、Then 「番組「A」として録る」が出る", async () => {
+    mockJob({ ...skipped, settled: false, retryable: false, byPerson: true });
+    renderModal();
+    expect(await screen.findByRole("button", recordAs)).toBeInTheDocument();
+  });
+
+  it("Given 録音期限の前の録らなかったのジョブ、When 詳細を開く、Then 「再試行」ではなく「番組「A」として録る」が出る", async () => {
+    mockJob(skipped);
+    renderModal();
+    expect(await screen.findByRole("button", recordAs)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "再試行" })).toBeNull();
+  });
+
+  it("Given 録音期限の前の録らなかったのジョブ、When 「番組「A」として録る」を押す、Then record を呼ぶ（retry は呼ばない）", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push(`${init?.method ?? "GET"} ${url}`);
+        return new Response(JSON.stringify(url === "/api/jobs/1" ? skipped : { ...skipped, state: "retrying" }), { status: 200 });
+      }),
+    );
+    renderModal();
+    await userEvent.click(await screen.findByRole("button", recordAs));
+    await vi.waitFor(() => expect(calls).toContain("POST /api/jobs/1/record"));
+    expect(calls).not.toContain("POST /api/jobs/1/retry");
+  });
+
+  it("Given 期限切れや再試行待ちのジョブ、When 詳細を開く、Then 「再試行」は今までどおり使える", async () => {
+    for (const state of ["expired", "retrying"] as const) {
+      mockJob({ ...job, state, retryable: true });
+      const { unmount } = renderModal();
+      expect(await screen.findByRole("button", { name: "再試行" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", recordAs)).toBeNull();
+      unmount();
+    }
+  });
+
+  it("番組名の食い違いで止まったジョブには、番組表から予約する案内と、最初の放送回を開くリンクを出す", async () => {
+    mockJob(skipped);
+    renderModal();
+    expect(await screen.findByText(heading)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "番組表で開く" })).toHaveAttribute("href", "/?day=2026-10-11&airing=TBS_20261011100000");
+  });
+
+  it("人が決めたジョブと、録れないジョブには、番組表の案内を出さない", async () => {
+    for (const over of [{ byPerson: true }, { recordable: false, retryable: false }]) {
+      mockJob({ ...skipped, ...over });
+      const { unmount } = renderModal();
+      await screen.findByText(/録りませんでした/);
+      expect(screen.queryByText(heading)).toBeNull();
+      expect(screen.queryByRole("link", { name: "番組表で開く" })).toBeNull();
+      unmount();
+    }
+  });
+
+  it("Given B が録る・録り終えた A のジョブ、When 詳細を開く、Then ボタンとリンクは出ず、「この回は、番組「B」で録音しています。」と出る", async () => {
+    mockJob({ ...skipped, recordable: false, retryable: false, recordedByShowName: "番組B" });
+    renderModal();
+    expect(await screen.findByText("この回は、番組「番組B」で録音しています。")).toBeInTheDocument();
+    expect(screen.queryByRole("button", recordAs)).toBeNull();
+    expect(screen.queryByRole("link", { name: "番組表で開く" })).toBeNull();
+  });
+});

@@ -74,3 +74,30 @@ func WeeklyShow(a Airing, shows []Show) string {
 	}
 	return ""
 }
+
+// RecordedByOther は、skipped のジョブ j（録らない予定・録らなかった）の放送回のどれかを録る番組が、j の番組のほかに
+// あれば、その名前を返す（無ければ空。ADR 0047）。二重に録らないために「録る」と手動再試行を断るのに使う。
+// skipped でないジョブは常に空。当たるのは、放送回の 1 回の予約を持つ有効な番組と、放送回を持つ録音予定・録音中・
+// 再試行待ち・録音済み・期限切れのジョブの番組。
+//
+// jobs は j の放送日のジョブ。JobsByAiring の形にしないのは、放送回ごとに 1 件しか残らないため。
+func RecordedByOther(j Job, shows []Show, jobs []Job) string {
+	if j.State != StateSkipped {
+		return ""
+	}
+	for _, a := range j.Airings {
+		key := a.Key()
+		for _, other := range jobs {
+			if other.ShowName != j.ShowName && other.State != StateSkipped &&
+				slices.ContainsFunc(other.Airings, func(b Airing) bool { return b.Key() == key }) {
+				return other.ShowName
+			}
+		}
+		for _, s := range shows {
+			if s.Name != j.ShowName && !s.Disabled && s.HasOnce(a) {
+				return s.Name
+			}
+		}
+	}
+	return ""
+}

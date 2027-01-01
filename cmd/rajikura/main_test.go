@@ -1106,3 +1106,32 @@ func TestUsageSaysInstallAndUninstall(t *testing.T) {
 		}
 	}
 }
+
+// Given A の録らなかったのジョブの放送回を B が録り終えている、When CLI で「録る」か手動再試行を頼む、
+// Then serve と同じ断りの文を出し、ジョブは変わらない（ADR 0047）。
+func TestRecordAndRetryRefusedByOtherShow(t *testing.T) {
+	api := newTestAPI(t)
+	ctx := context.Background()
+	now := time.Now()
+	a := domain.Airing{StationID: "TBS", Start: now.Add(-2 * time.Hour), End: now.Add(-time.Hour), Title: "特番"}
+	job := domain.Job{ShowName: "A", Day: domain.BroadcastDayOf(a.Start), State: domain.StateSkipped, Settled: true,
+		Airings: []domain.Airing{a}, NextAttemptAt: now, Deadline: now.Add(24 * time.Hour)}
+	id, err := api.Store.InsertJob(ctx, job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	job.ShowName, job.State, job.Settled = "B", domain.StateDone, false
+	if _, err := api.Store.InsertJob(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	for _, command := range []string{"record", "retry"} {
+		code, out, stderr := api.run(t, command, strconv.FormatInt(id, 10))
+		want := fmt.Sprintf("ジョブ %d: 拒んだ（この回は、番組「B」で録音するため、受け付けられません。）", id)
+		if code != 1 || !strings.Contains(out, want) {
+			t.Errorf("%s: %d %q %q", command, code, out, stderr)
+		}
+	}
+	if j, err := api.Store.GetJob(ctx, id); err != nil || j.State != domain.StateSkipped || !j.Settled {
+		t.Errorf("A のジョブ: %+v, %v", j, err)
+	}
+}

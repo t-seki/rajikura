@@ -410,6 +410,46 @@ export const jobs: JobSummary[] = [
     recordable: true,
     stations: [slotOf("MINATO", "2026-04-16", "14:00", 180)],
   },
+  // 番組名の食い違いで録らなかった放送回（前の土曜の差し替えの 1 つ目のパート）を、ほかの番組が録り終えている。
+  // 番組表は放送回の最初のジョブを使うので、録り終えた番組を先に置く
+  {
+    ...baseJob,
+    id: 102,
+    showName: "ほしぞら春まつり",
+    day: "2026-04-11",
+    part: 1,
+    finishedAt: jst("2026-04-11", "17:20"),
+    deadline: jst("2026-04-18", "29:00"),
+    state: "done",
+    attempts: 1,
+    outputPath: "ほしぞら春まつり/2026-04-11 ほしぞら春まつり.m4a",
+    stations: [slotOf("HOSHIZORA", "2026-04-11", "16:00", 60)],
+  },
+  {
+    ...baseJob,
+    id: 101,
+    showName: "夕やけトラベラーズ",
+    day: "2026-04-11",
+    part: 1,
+    finishedAt: jst("2026-04-11", "17:05"),
+    deadline: jst("2026-04-18", "29:00"),
+    state: "skipped",
+    settled: true,
+    recordedByShowName: "ほしぞら春まつり",
+    stations: [slotOf("HOSHIZORA", "2026-04-11", "16:00", 60)],
+  },
+  // 番組名の食い違いで録らない予定（土曜の差し替えの 1 つ目のパート）。詳細に「番組表で開く」が出る
+  {
+    ...baseJob,
+    id: 112,
+    showName: "夕やけトラベラーズ",
+    day: "2026-04-18",
+    part: 1,
+    deadline: jst("2026-04-25", "29:00"),
+    state: "skipped",
+    recordable: true,
+    stations: [slotOf("HOSHIZORA", "2026-04-18", "16:00", 60)],
+  },
 ];
 
 // 番組の next_airing。本物（internal/store/shows.go の NextAirings）は、その番組の録音予定（waiting）のジョブの放送回のうち、開始が今（MOCK_NOW）より後のいちばん早い開始にする。
@@ -466,6 +506,7 @@ const fetchFailed = { stage: "fetch", error: "音声の取得に失敗した（�
  * 本物のサーバーは試行が終わったときにだけ履歴を書くので、録音中のジョブ（107）の履歴は空にする（終わっていない試行は入れない）。
  */
 const attemptLogs: Record<number, JobAttempt[]> = {
+  102: [attempt(jst("2026-04-11", "17:05"), jst("2026-04-11", "17:20"), undefined, 3600)],
   108: [attempt(jst("2026-04-15", "07:05"), jst("2026-04-15", "07:20"), undefined, 2 * 3600)],
   106: [
     attempt(jst("2026-04-14", "22:05"), jst("2026-04-14", "22:09"), fetchFailed),
@@ -497,7 +538,8 @@ export const jobDetail = (j: JobSummary): JobDetail => ({
     stationId: s.stationId,
     start: s.start,
     end: s.end,
-    title: j.showName,
+    // 番組名の食い違いで止まったジョブは、番組表の番組名を出す
+    title: guideOf(j.day).find((st) => st.id === s.stationId)?.airings.find((a) => Date.parse(a.start) === Date.parse(s.start))?.title ?? j.showName,
     performer: "",
     description: "",
     missing: false,
