@@ -169,6 +169,8 @@ func TestCheckOnce(t *testing.T) {
 	weekly := func(a Airing) Weekly { return NewWeekly(a.StationID, a.Day().Weekday(), ClockOf(a.Start)) }
 	self := joinedShow("自分")
 	other := joinedShow("他", weekly(future))
+	other.CheckTitle = false
+	otherMismatch := joinedShow("他", weekly(future))
 	disabledOther := joinedShow("無効", weekly(future))
 	disabledOther.Disabled = true
 	selfWeekly := joinedShow("自分", weekly(future), weekly(past))
@@ -200,6 +202,7 @@ func TestCheckOnce(t *testing.T) {
 		{"自分のジョブ", future, &self, []Show{self}, map[string]Job{future.Key(): {ShowName: "自分"}}, RefuseAlready, "自分"},
 		{"まだ無い番組では、ジョブはほかの番組", future, nil, nil, map[string]Job{future.Key(): {ShowName: "自分"}}, RefuseOtherShow, "自分"},
 		{"ほかの番組の毎週", future, &self, []Show{self, other}, nil, RefuseOtherShow, "他"},
+		{"ほかの番組の毎週で番組名が食い違う放送回は足せる", future, &self, []Show{self, otherMismatch}, nil, "", ""},
 		{"無効なほかの番組は当てていない", future, &self, []Show{self, disabledOther}, nil, "", ""},
 		{"自分の毎週（今日から先）", future, &selfWeekly, []Show{selfWeekly}, nil, RefuseAlready, "自分"},
 		{"自分の毎週で番組名が食い違う（今日から先）は足せる", future, &selfWeeklyMismatch, []Show{selfWeeklyMismatch}, nil, "", ""},
@@ -390,6 +393,7 @@ func TestPlanKeywordsSkips(t *testing.T) {
 	disabled := joinedShow("番組")
 	disabled.Disabled = true
 	other := joinedShow("他", NewWeekly("TBS", h.Airing.Day().Weekday(), ClockOf(h.Airing.Start)))
+	other.CheckTitle = false
 	selfOnce := joinedShow("番組")
 	selfOnce.Onces = []Once{{StationID: "TBS", Start: h.Airing.Start}}
 
@@ -459,6 +463,7 @@ func TestPlanKeywordsSplitPartRefusedSkipsAll(t *testing.T) {
 	part2 := Airing{StationID: "TBS", Start: jst(2026, 10, 8, 14, 0), End: jst(2026, 10, 8, 15, 0), Title: "番組(2)"}
 	h.DayAirings = append(h.DayAirings, part2)
 	other := joinedShow("他", NewWeekly("TBS", part2.Day().Weekday(), ClockOf(part2.Start)))
+	other.CheckTitle = false
 	plan := PlanKeywords(KeywordInput{Keywords: []Keyword{{ID: 1, Words: "x"}}, Hits: map[int64][]KeywordHit{1: {h}},
 		Shows: []Show{other}, MaxPending: 10, Now: f.now})
 	if len(plan.Additions) != 0 {

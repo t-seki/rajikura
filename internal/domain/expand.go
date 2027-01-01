@@ -71,7 +71,7 @@ func (p Plan) Empty() bool {
 // 対象外なら、ライブで録るジョブの時刻。Job.Live）。ライブで録るジョブと、waiting のタイムフリーから録るジョブ（前の版が設定
 // chapters で最初の試行を遅らせていた。ADR 0027）は、放送回が変わらなくても時刻が違えば直す。
 // 人が録る・録らないを決めたジョブ（Job.ByPerson）は、番組名では状態を変えない（連結する番組では、当たる
-// （Show.Matches）放送回を番組名によらず全部持つ）。休止回を外す、放送回が 0 になれば消す、無効にした・消した番組の
+// （Show.Matches）放送回を、ほかの番組が録るものを除いて、番組名によらず全部持つ）。休止回を外す、放送回が 0 になれば消す、無効にした・消した番組の
 // ジョブを消す、メタデータを写す、は人が決めたジョブにも効かせる（確定した後は触らない）。
 //
 //   - 連結する番組（分割番組でつなぐ番組。Show.Joins）は、番組 × 放送日につきジョブを 1 つ作り、当たった放送回を開始時刻の順に持たせる。
@@ -83,8 +83,9 @@ func (p Plan) Empty() bool {
 //     放送回も、新しいジョブを作らない放送回も含めて振る）。放送回が 1 つだけならパート番号は付けない（0）。
 //     録る放送回は waiting、録らない放送回は skipped のジョブになる。既存のジョブ（人が決めたものを除く）も、
 //     放送回ごとに waiting と skipped を行き来する。
-//   - 同じ放送回に複数の番組の予約が当たったら（Show.Matches）、ジョブは作らずに矛盾として返す。
-//     同じ番組の複数の毎週の予約（と 1 回の予約）が当たるのは問題ない。
+//   - どの番組が放送回を録るかは AiringRecorders で決める（ADR 0047）。2 つ以上なら、ジョブは作らずに矛盾として返す
+//     （同じ番組の複数の毎週の予約と 1 回の予約が当たるのは問題ない）。ほかの番組が録る放送回は、予約が当たっていても
+//     持たせず、展開が触るジョブから外す。連結しない番組のパート番号は、その放送回も含めて振る。
 //   - 展開が触るジョブの放送回が当たらなくなっていたら（休止回）、その放送回をジョブから外す。
 //     放送回が 0 になったジョブは消す。1 回の予約の放送回が番組表から消えた・開始時刻が変わったときも同じで、
 //     追いかけない（1 回の予約そのものは残る）。
@@ -119,19 +120,39 @@ func Expand(in ExpandInput) Plan {
 	}
 	sortAirings(airings)
 
+	var jobs []Job
+	for _, j := range in.Jobs {
+		if j.Day == in.Day {
+			jobs = append(jobs, j)
+		}
+	}
+
 	// 放送回を番組に割り当てる。
 	matched := map[string][]Airing{}
+	// taken は、番組の予約が当たるが、ほかの番組が録る放送回。
+	taken := map[string][]Airing{}
 	for _, a := range airings {
-		var names []string
+		names := AiringRecorders(a, in.Shows, jobs)
+		var hit []string
 		for _, s := range in.Shows {
 			if s.Matches(a) {
-				names = append(names, s.Name)
+				hit = append(hit, s.Name)
 			}
 		}
 		switch len(names) {
 		case 0:
+			// 録る番組が無い（番組名が食い違う）放送回は、毎週の予約が当たる番組の録らないジョブにする。
+			for _, name := range hit {
+				matched[name] = append(matched[name], a)
+			}
 		case 1:
-			matched[names[0]] = append(matched[names[0]], a)
+			for _, name := range hit {
+				if name == names[0] {
+					matched[name] = append(matched[name], a)
+				} else {
+					taken[name] = append(taken[name], a)
+				}
+			}
 		default:
 			plan.Conflicts = append(plan.Conflicts, Conflict{
 				Airing: a, Shows: names, Reason: "複数の番組の予約が当たった",
@@ -139,12 +160,6 @@ func Expand(in ExpandInput) Plan {
 		}
 	}
 
-	var jobs []Job
-	for _, j := range in.Jobs {
-		if j.Day == in.Day {
-			jobs = append(jobs, j)
-		}
-	}
 	// visited は、展開で行き先が決まった既存のジョブ。
 	visited := make([]bool, len(jobs))
 
@@ -277,8 +292,12 @@ func Expand(in ExpandInput) Plan {
 				continue
 			}
 			state := StateWaiting
-			if len(keep) == 0 && len(skip) > 0 {
+			switch {
+			case len(keep) == 0 && len(skip) > 0:
 				state, keep = StateSkipped, skip
+			case len(as) == 0 && len(taken[s.Name]) > 0:
+				// この局の放送回をほかの番組が録るだけなら、残るほかの局の放送回の状態は変えない。
+				state = j.State
 			}
 			update(j, 0, keep, state)
 			continue
@@ -299,10 +318,13 @@ func Expand(in ExpandInput) Plan {
 				}
 			}
 		}
+		// パート番号は、ほかの番組が録る放送回も含めて振る（残るジョブの番号を変えない）。
+		all := slices.Concat(as, taken[s.Name])
+		sortAirings(all)
 		for i, a := range as {
 			part := 0
-			if len(as) > 1 {
-				part = i + 1
+			if len(all) > 1 {
+				part = 1 + slices.IndexFunc(all, func(b Airing) bool { return b.Key() == a.Key() })
 			}
 			if t := targets[i]; t >= 0 {
 				if j := jobs[t]; j.Expandable() {

@@ -27,15 +27,13 @@ package server
 //   - 502: radiko から番組表を取れない
 //
 // 「当てている」かの判定は domain.CheckOnce で、キーワードが 1 回の予約を足すとき（internal/app/keyword.go）と同じ関数を使う。
-// 番組表の API の state（guide.go の shows.view）に合わせて決める（同じ番組の当たり方は、展開と同じ
-// domain.Show.Hit）。ただし完全に同じではない: ほかの番組の毎週・1 回の予約に当たる放送回は、今日より前の
-// 放送日でも other_show で断る（足すと展開で矛盾になるため）。番組表では、その放送回は過去の放送日だと、
-// 開始日を持たない毎週の予約なら「予約なし」と出る。
-//   - 放送回にジョブがあれば、そのジョブの番組で決める（ほかの番組なら other_show、同じ番組なら already。番組表と同じ）
-//   - ジョブが無ければ、ほかの番組の毎週・1 回の予約に当たるとき other_show（今日より前の放送日でも）。
-//     同じ番組は、1 回の予約が同じ放送回を指しているか、同じ番組の予約で録るとき already。今日より前の
-//     放送日で、開始日を持たない毎週の予約だけに当たる放送回と、録らない予定・録らなかったにする放送回（どの放送日でも）で
-//     ジョブが無いもの（連結する番組で一部だけ番組名が違ったとき）は、1 回の予約で足せる
+// どの番組が録るかの順は、展開・番組表の API と同じ（domain.AiringRecorders。ADR 0047）。番組名の食い違う放送回は、
+// ほかの番組にも足せる。
+//
+// 足す先の番組の、番組名の食い違いで確定した録らなかったの放送回に足したら、そのジョブを手動再試行と同じように
+// 再試行待ちにする（1 回の予約の追加と同じトランザクション。domain.RetriedByOnce）。ジョブの放送回のどれかをほかの番組が
+// 録る・録り終えた・録音できなかったなら other_show（domain.CheckOnceRetry）。再試行できないほど録音期限を
+// 過ぎていれば 400。
 //
 // 無効な番組にも足せる（当たらないだけ）。無効なほかの番組の毎週・1 回の予約は「当たっている」とみなさない。
 
@@ -58,6 +56,8 @@ import (
 type Onces interface {
 	// CreateOnces は 1 つのトランザクションで足す（全部足すか 1 つも足さないか）。
 	CreateOnces(ctx context.Context, showName string, os []domain.Once) ([]int64, error)
+	// CreateOncesRetrying は足すのと同じトランザクションで、ジョブ retry を再試行待ちにする。
+	CreateOncesRetrying(ctx context.Context, showName string, os []domain.Once, retry []int64, now time.Time) ([]int64, error)
 	DeleteOnce(ctx context.Context, id int64) error
 }
 
@@ -261,9 +261,16 @@ func (u *UI) createOnces(w http.ResponseWriter, r *http.Request) {
 	}
 	// 足せるかの判定は、キーワードが 1 回の予約を足すときと同じ関数で行う（domain.CheckOnce）。
 	now := u.now()
+	// retry は、足すと再試行するジョブ（確定した録らなかった）の ID。
+	var retry []int64
 	for _, a := range found {
 		ref := &airingRef{Station: a.StationID, Start: a.Start}
-		switch reason, holder := domain.CheckOnce(a, self, shows, jobs, now, u.membership()); reason {
+		reason, holder := domain.CheckOnce(a, self, shows, jobs, now, u.membership())
+		if j, ok := domain.RetriedByOnce(a, self, jobs); ok && reason == "" && !slices.Contains(retry, j.ID) {
+			reason, holder = domain.CheckOnceRetry(j, self, shows, jobs)
+			retry = append(retry, j.ID)
+		}
+		switch reason {
 		case domain.RefuseOtherShow:
 			writeJSON(w, http.StatusConflict, conflict{Error: "ほかの番組「" + holder + "」がすでに当てています: " + a.Title,
 				Reason: reason, ShowName: holder, Airing: ref})
@@ -279,8 +286,18 @@ func (u *UI) createOnces(w http.ResponseWriter, r *http.Request) {
 	for i, a := range found {
 		os[i] = domain.Once{StationID: a.StationID, Start: a.Start}
 	}
-	ids, err := u.Onces.CreateOnces(r.Context(), name, os)
+	var ids []int64
+	if len(retry) == 0 {
+		ids, err = u.Onces.CreateOnces(r.Context(), name, os)
+	} else {
+		ids, err = u.Onces.CreateOncesRetrying(r.Context(), name, os, retry, now)
+		err = u.wakeAfter(err)
+	}
 	if err != nil {
+		if errors.Is(err, store.ErrPastDeadline) {
+			bad("録音期限を過ぎているため、再試行できません。")
+			return
+		}
 		if errors.Is(err, store.ErrExists) {
 			writeJSON(w, http.StatusConflict, conflict{Error: "すでに録音予定の放送回があります。", Reason: "already", ShowName: name})
 			return

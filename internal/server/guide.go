@@ -34,6 +34,8 @@ package server
 //     ジョブとの照合は放送回の Key（局 + 開始時刻）で行う。ジョブが無い放送回は、展開と同じ当たり方（domain.Show.Hit）で
 //     決める。今日より前の放送日では、1 回の予約と、開始日を持つ毎週の予約（録音期限の内側）だけが当たる。
 //     無効な番組の毎週と 1 回の予約は当たらない
+//     番組名の食い違いで録らないジョブがある放送回と、ジョブの無い放送回に、有効な番組の 1 回の予約があれば、展開の前でも
+//     その番組の planned
 //   - showName: ジョブか、当たっている番組の名前。state が none なら付けない
 //   - jobId: 放送回のジョブの ID。ジョブがあるときだけ付ける（番組表の詳細の「録らない」「録る」が使う。ADR 0019）
 //   - skipBy: state が skip_planned・skipped のとき、誰が録らないと決めたか（title: rajikura が番組名の食い違いで、person: 人が）
@@ -280,7 +282,19 @@ func (r shows) view(a domain.Airing, stationName string) guideAiringJSON {
 	for _, p := range a.DescriptionParts {
 		out.DescriptionParts = append(out.DescriptionParts, descriptionPartJSON{Text: p.Text, Href: p.Href})
 	}
-	if j, ok := r.jobs[a.Key()]; ok {
+	j, ok := r.jobs[a.Key()]
+	// 番組名の食い違いで録らないジョブと、ジョブの無い放送回は、1 回の予約を持つ番組が録る（domain.AiringRecorders）。
+	// 展開の前でも、その番組の録音予定として返す。
+	if !ok || j.State == domain.StateSkipped && !j.ByPerson {
+		if i := slices.IndexFunc(r.shows, func(s domain.Show) bool { return !s.Disabled && s.HasOnce(a) }); i >= 0 {
+			out.State, out.ShowName = statePlanned, r.shows[i].Name
+			if ok && j.ShowName == out.ShowName {
+				out.JobID = j.ID
+			}
+			return out
+		}
+	}
+	if ok {
 		out.ShowName = j.ShowName
 		out.JobID = j.ID
 		switch j.State {

@@ -141,14 +141,17 @@ const (
 )
 
 // JobsByAiring はジョブ jobs を、放送回の Key → その放送回を持つジョブにする。同じ放送回を持つジョブが複数あれば、
-// 録音済みを先、次に録音予定（waiting・running・retrying）、録音できなかったと録らない予定・録らなかった（expired・skipped）の順に選ぶ。
+// 録音済みを先、次に録音予定（waiting・running・retrying）、録音できなかったと人が録らないと決めたもの、
+// 番組名の食い違いの録らない予定・録らなかったの順に選ぶ。
 func JobsByAiring(jobs []Job) map[string]Job {
-	priority := func(s State) int {
-		switch s {
-		case StateDone:
+	priority := func(j Job) int {
+		switch {
+		case j.State == StateDone:
 			return 3
-		case StateWaiting, StateRunning, StateRetrying:
+		case j.State == StateWaiting || j.State == StateRunning || j.State == StateRetrying:
 			return 2
+		case titleSkipped(j):
+			return 0
 		default:
 			return 1
 		}
@@ -157,7 +160,7 @@ func JobsByAiring(jobs []Job) map[string]Job {
 	for _, j := range jobs {
 		for _, a := range j.Airings {
 			k := a.Key()
-			if old, ok := out[k]; !ok || priority(j.State) > priority(old.State) {
+			if old, ok := out[k]; !ok || priority(j) > priority(old) {
 				out[k] = j
 			}
 		}
@@ -168,14 +171,18 @@ func JobsByAiring(jobs []Job) map[string]Job {
 // CheckOnce は、放送回 a を番組 self の 1 回の予約として足せるかを決める。足せれば reason は空。足せなければ
 // reason（RefuseOtherShow・RefuseAlready）と、当てている番組の名前を返す。
 // self が nil なら、まだ無い番組（これから作る）に足すものとして決める（RefuseAlready にはならない）。
-// jobs は JobsByAiring の形。now は今の時刻、m は会員種別（self の当たり方 Show.Hit に使う）。
+// jobs は JobsByAiring の形。now は今の時刻、m は会員種別（当たり方 Show.Hit に使う）。
+// どの番組が録るかの順は AiringRecorders（ADR 0047）と同じ。
 //
-//   - 放送回にジョブがあれば、そのジョブの番組で決める（self なら RefuseAlready、ほかの番組なら RefuseOtherShow）
-//   - ジョブが無ければ、ほかの有効な番組の毎週・1 回の予約に当たる（Show.Matches）とき RefuseOtherShow
-//     （今日より前の放送日でも。足すと展開で矛盾になるため）。self は、1 回の予約の Key が一致するか、self の
-//     予約で録る（Show.Hit が HitRecord）とき RefuseAlready。今日より前の放送日で、開始日を持たない
-//     毎週の予約だけに当たる放送回と、録らない予定・録らなかったにする放送回（HitSkip。どの放送日でも）は、
-//     1 回の予約で足せる
+//   - 放送回に、番組名の食い違いで録らないジョブ（人が決めたのではない skipped）のほかのジョブがあれば、
+//     そのジョブの番組で決める（self なら RefuseAlready、ほかの番組なら RefuseOtherShow）
+//   - ほかの有効な番組の 1 回の予約があれば RefuseOtherShow、self の 1 回の予約があれば RefuseAlready
+//   - self の確定した録らなかったのジョブがあれば足せる（足したら再試行する。RetriedByOnce・CheckOnceRetry）
+//   - ほかの有効な番組の毎週の予約で録る（Show.Hit が HitRecord）とき RefuseOtherShow。毎週の予約が当たる番組が
+//     2 つ以上なら、番組名によらず RefuseOtherShow（足すと展開で矛盾が残るため）。番組名の食い違う放送回と、
+//     今日より前の放送日で開始日を持たない毎週の予約だけに当たる放送回は、足せる。確定した録らなかったの
+//     ジョブを持つ番組の毎週の予約は数えない
+//   - self の予約で録る（HitRecord）とき RefuseAlready
 //
 // タイムフリーの対象外の放送回（Airing.TimeFreeExcluded）も足せる（ライブで録る）。録音期限を過ぎたかは見ない（1 回の予約の API が見る。キーワードはまだ始まっていない放送回にだけ当たる）。
 // 無効な番組にも足せる（当たらないだけ）。無効なほかの番組の予約は「当てている」とみなさない。
@@ -184,22 +191,70 @@ func CheckOnce(a Airing, self *Show, shows []Show, jobs map[string]Job, now time
 	if self != nil {
 		selfName = self.Name
 	}
-	if j, ok := jobs[a.Key()]; ok {
-		if self != nil && j.ShowName == selfName {
+	isSelf := func(name string) bool { return self != nil && name == selfName }
+	j, ok := jobs[a.Key()]
+	if ok && !titleSkipped(j) {
+		if isSelf(j.ShowName) {
 			return RefuseAlready, selfName
 		}
 		return RefuseOtherShow, j.ShowName
 	}
 	for _, s := range shows {
-		if (self == nil || s.Name != selfName) && s.Matches(a) {
+		if !isSelf(s.Name) && !s.Disabled && s.HasOnce(a) {
 			return RefuseOtherShow, s.Name
 		}
 	}
-	if self == nil {
+	if self != nil && self.HasOnce(a) {
+		return RefuseAlready, selfName
+	}
+	if _, retried := RetriedByOnce(a, self, jobs); retried {
 		return "", ""
 	}
-	if slices.ContainsFunc(self.Onces, func(o Once) bool { return o.Key() == a.Key() }) || self.Hit(a, now, m) == HitRecord {
+	var weekly []Show
+	for _, s := range shows {
+		// 確定した録らなかったのジョブは履歴で、その番組は放送回を録らない。
+		history := ok && j.Settled && j.ShowName == s.Name
+		if !s.Disabled && !history && s.matchesWeekly(a) {
+			weekly = append(weekly, s)
+		}
+	}
+	for _, s := range weekly {
+		if !isSelf(s.Name) && (len(weekly) > 1 || s.Hit(a, now, m) == HitRecord) {
+			return RefuseOtherShow, s.Name
+		}
+	}
+	if self != nil && self.Hit(a, now, m) == HitRecord {
 		return RefuseAlready, selfName
+	}
+	return "", ""
+}
+
+// titleSkipped は、番組名の食い違いで録らないと決めたジョブ（録らない予定・録らなかった）か。
+func titleSkipped(j Job) bool { return j.State == StateSkipped && !j.ByPerson }
+
+// RetriedByOnce は、放送回 a の 1 回の予約を番組 self に足すと再試行するジョブ（self の、番組名の食い違いで確定した
+// 録らなかったのジョブ）を返す。無効な番組は再試行しない。jobs は JobsByAiring の形。
+func RetriedByOnce(a Airing, self *Show, jobs map[string]Job) (Job, bool) {
+	j, ok := jobs[a.Key()]
+	if !ok || self == nil || self.Disabled || j.ShowName != self.Name || !titleSkipped(j) || !j.Settled {
+		return Job{}, false
+	}
+	return j, true
+}
+
+// CheckOnceRetry は、番組 self のジョブ j（RetriedByOnce）を再試行できるかを決める。再試行はジョブの放送回を全部
+// 録るので、そのどれかをほかの番組が録る・録り終えた・録音できなかったなら、二重に録らないために断る
+// （RefuseOtherShow と、その番組の名前）。
+func CheckOnceRetry(j Job, self *Show, shows []Show, jobs map[string]Job) (reason, showName string) {
+	for _, a := range j.Airings {
+		if other, ok := jobs[a.Key()]; ok && other.ShowName != self.Name && !titleSkipped(other) {
+			return RefuseOtherShow, other.ShowName
+		}
+		for _, s := range shows {
+			if s.Name != self.Name && !s.Disabled && s.HasOnce(a) {
+				return RefuseOtherShow, s.Name
+			}
+		}
 	}
 	return "", ""
 }
@@ -323,7 +378,9 @@ func PlanKeywords(in KeywordInput) KeywordPlan {
 					refused = true
 					break
 				}
-				if reason, _ := CheckOnce(p, self, shows, in.Jobs, in.Now, in.Membership); reason != "" {
+				reason, _ := CheckOnce(p, self, shows, in.Jobs, in.Now, in.Membership)
+				// 確定した録らなかったの再試行は、人が足すときだけ。
+				if _, retried := RetriedByOnce(p, self, in.Jobs); retried || reason != "" {
 					refused = true
 					break
 				}

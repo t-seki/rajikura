@@ -107,7 +107,7 @@ func TestOnceCreateDeleteExpandsNow(t *testing.T) {
 
 func TestOnceBatchIsAllOrNothing(t *testing.T) {
 	e, _ := newOnceUI(t)
-	e.call("POST", "/api/shows", `{"name":"他の番組","weekly":[{"station":"TBS","weekday":3,"start":"14:00"}]}`, 201, nil)
+	e.call("POST", "/api/shows", `{"name":"他の番組","check_title":false,"weekly":[{"station":"TBS","weekday":3,"start":"14:00"}]}`, 201, nil)
 	e.call("POST", "/api/shows", `{"name":"単発の番組","weekly":[]}`, 201, nil)
 	before := e.waitingShows()
 
@@ -318,7 +318,7 @@ func pastBody() string {
 }
 
 // 今日より前の放送日では、同じ番組の毎週の予約だけに当たる放送回（ジョブなし）に 1 回の予約を足せ、展開でジョブができる。
-// ほかの番組の毎週の予約に当たるときは、過去の放送日でも other_show。
+// ジョブができた後は、ほかの番組には足せない。
 func TestOncePastDay(t *testing.T) {
 	e, _ := newOnceUI(t)
 	weekly := `{"station":"TBS","weekday":2,"start":"13:00"}`
@@ -327,15 +327,15 @@ func TestOncePastDay(t *testing.T) {
 		t.Fatalf("過去の放送日の毎週の予約からジョブができた: %v", got)
 	}
 	e.call("POST", "/api/shows", `{"name":"ほかの番組","weekly":[]}`, 201, nil)
-	var c conflictResp
-	e.call("POST", osPath("ほかの番組"), pastBody(), 409, &c)
-	if c.Reason != "other_show" || c.ShowName != "毎週の予約の番組" {
-		t.Fatalf("過去の放送日のほかの番組の毎週の予約: %+v", c)
-	}
 
 	e.call("POST", osPath("毎週の予約の番組"), pastBody(), 201, nil)
 	if got := e.waitingShows(); got["毎週の予約の番組"] != 1 {
 		t.Fatalf("1 回の予約を足した後にジョブができていない: %v", got)
+	}
+	var c conflictResp
+	e.call("POST", osPath("ほかの番組"), pastBody(), 409, &c)
+	if c.Reason != "other_show" || c.ShowName != "毎週の予約の番組" {
+		t.Fatalf("ジョブのある放送回にほかの番組: %+v", c)
 	}
 	// 1 回の予約の Key が一致するので、もう一度は already。
 	e.call("POST", osPath("毎週の予約の番組"), pastBody(), 409, &c)
