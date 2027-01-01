@@ -1,0 +1,64 @@
+package domain
+
+import "slices"
+
+// AiringRecorders は、放送回 a を録る番組の名前を返す（ADR 0047「放送回を録る番組」）。展開（Expand）、
+// 番組表の状態、1 回の予約を足せるかの判定（CheckOnce）が同じものを使う。次の順で、当てはまる番組がある
+// 最初の順の番組を返す。1 つならその番組が録り、2 つ以上なら矛盾（どの番組も録らない）。無ければ nil。
+//
+//  1. 放送回を持つジョブが、録音中・再試行待ち・録音済み・録音できなかった番組と、人が録る・録らないを
+//     決めた番組（人が決めた、展開が触るジョブ（Job.Expandable）は、番組が放送回に当たる（Show.Matches）ときだけ）
+//  2. 放送回の 1 回の予約を持つ有効な番組
+//  3. 毎週の予約が放送回に当たる有効な番組。毎週の予約が当たる番組が 2 つ以上なら、番組名によらず全部返す
+//     （矛盾）。1 つでも、番組名が食い違い（番組が CheckTitle のとき）、録らないと決める放送回は返さない
+//
+// jobs は放送回 a を持ちうるジョブ（持たないジョブは無視する）。番組名の食い違いで録らない skipped の
+// ジョブ（人が決めたのではないもの）は、放送回を持つ番組に数えない。
+func AiringRecorders(a Airing, shows []Show, jobs []Job) []string {
+	key := a.Key()
+	var names []string
+	add := func(name string) {
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+
+	for _, j := range jobs {
+		if !slices.ContainsFunc(j.Airings, func(b Airing) bool { return b.Key() == key }) {
+			continue
+		}
+		switch {
+		case j.State == StateRunning || j.State == StateRetrying || j.State == StateDone || j.State == StateExpired:
+			add(j.ShowName)
+		case !j.ByPerson:
+		case !j.Expandable() || slices.ContainsFunc(shows, func(s Show) bool { return s.Name == j.ShowName && s.Matches(a) }):
+			add(j.ShowName)
+		}
+	}
+	if len(names) > 0 {
+		return names
+	}
+
+	for _, s := range shows {
+		if !s.Disabled && s.HasOnce(a) {
+			add(s.Name)
+		}
+	}
+	if len(names) > 0 {
+		return names
+	}
+
+	var weekly []Show
+	for _, s := range shows {
+		if !s.Disabled && s.matchesWeekly(a) {
+			weekly = append(weekly, s)
+		}
+	}
+	if len(weekly) == 1 && weekly[0].CheckTitle && !TitleMatchesName(a.Title, weekly[0].Name) {
+		return nil
+	}
+	for _, s := range weekly {
+		add(s.Name)
+	}
+	return names
+}

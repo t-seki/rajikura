@@ -283,8 +283,14 @@ func onceKeys(ctx context.Context, q querier) (map[string]bool, error) {
 
 // recordState は記録 r の状態を決める。その放送回にジョブがあれば、ジョブの状態で決める（done なら録音済み、expired なら
 // 録音できなかった、確定の前の skipped なら録らない予定、確定した skipped なら録らなかった、ほかは録音予定）。ジョブが無ければ、1 回の予約があれば録音予定、無ければ外された。
+// ただし、番組名の食い違いで録らないジョブ（人が決めたのではない skipped）がある放送回に 1 回の予約があれば、その予約で
+// 録るので録音予定。1 回の予約が無く、そのジョブが記録の番組のものでなければ、ジョブが無いのと同じに決める（ADR 0047）。
 func recordState(r KeywordAiring, jobs map[string]domain.Job, onces map[string]bool) string {
-	if j, ok := jobs[r.Key()]; ok {
+	j, ok := jobs[r.Key()]
+	if ok && j.State == domain.StateSkipped && !j.ByPerson && (onces[r.Key()] || j.ShowName != r.ShowName) {
+		ok = false
+	}
+	if ok {
 		switch j.State {
 		case domain.StateDone:
 			return KeywordAiringDone

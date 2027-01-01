@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -153,21 +154,18 @@ func (s Show) Validate() error {
 // Matches は番組の毎週か 1 回の予約のどれかが放送回に当たるか。1 回の予約は放送回の Key（局 + 開始時刻）の
 // 一致で当たる。無効な番組は、予約を持っていても当たらない。
 func (s Show) Matches(a Airing) bool {
-	if s.Disabled {
-		return false
-	}
-	for _, r := range s.Weekly {
-		if r.Matches(a) {
-			return true
-		}
-	}
+	return !s.Disabled && (s.matchesWeekly(a) || s.HasOnce(a))
+}
+
+// matchesWeekly は番組の毎週の予約のどれかが放送回に当たるか（無効かは見ない）。
+func (s Show) matchesWeekly(a Airing) bool {
+	return slices.ContainsFunc(s.Weekly, func(r Weekly) bool { return r.Matches(a) })
+}
+
+// HasOnce は番組が放送回の 1 回の予約を持つか（無効かは見ない）。
+func (s Show) HasOnce(a Airing) bool {
 	key := a.Key()
-	for _, o := range s.Onces {
-		if o.Key() == key {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(s.Onces, func(o Once) bool { return o.Key() == key })
 }
 
 // WithoutStation は、番組 shows から局 station の予約（毎週と 1 回）を除いたものを返す（shows は書き換えない）。

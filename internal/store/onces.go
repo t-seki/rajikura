@@ -30,6 +30,14 @@ func (s *Store) CreateOnce(ctx context.Context, showName string, o domain.Once) 
 // 全部足すか 1 つも足さないか: 1 つでも値が正しくない（Validate）・番組が無い（ErrNotFound）・同じ番組に同じ局・
 // 同じ開始時刻の 1 回の予約がもうある、または os の中で重なっている（ErrExists）なら、1 つも足さない。
 func (s *Store) CreateOnces(ctx context.Context, showName string, os []domain.Once) ([]int64, error) {
+	return s.CreateOncesRetrying(ctx, showName, os, nil, time.Time{})
+}
+
+// CreateOncesRetrying は CreateOnces と同じように 1 回の予約を足し、同じトランザクションでジョブ retry（ID）を
+// 手動再試行と同じように再試行待ちにする（ManualRetry。確定した録らなかったのジョブに、その番組の 1 回の予約を
+// 足したとき。ADR 0047）。now は次の試行の時刻。再試行できないジョブがあれば、1 回の予約も足さずに、
+// ManualRetry と同じエラーを返す。
+func (s *Store) CreateOncesRetrying(ctx context.Context, showName string, os []domain.Once, retry []int64, now time.Time) ([]int64, error) {
 	for _, o := range os {
 		if err := o.Validate(); err != nil {
 			return nil, err
@@ -59,6 +67,15 @@ func (s *Store) CreateOnces(ctx context.Context, showName string, os []domain.On
 				return err
 			}
 			ids = append(ids, id)
+		}
+		for _, id := range retry {
+			j, err := getJob(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			if err := manualRetry(ctx, tx, j, now); err != nil {
+				return err
+			}
 		}
 		return nil
 	})

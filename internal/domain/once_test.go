@@ -218,14 +218,31 @@ func TestExpandOnceDisabled(t *testing.T) {
 }
 
 func TestExpandOnceConflict(t *testing.T) {
-	// ほかの番組の毎週の予約が当たっている放送回の 1 回の予約は矛盾。
+	// ほかの番組の毎週の予約に当たり番組名も合う放送回でも、1 回の予約の番組が録る（ADR 0047）。
 	withWeekly := joinedShow("ふらっと", flatWeekly()...)
 	one := joinedShow("単発")
 	one.Onces = []Once{onceOf(flat1)}
 	plan := expand([]Show{withWeekly, one}, nil, schedule)
-	if len(plan.Conflicts) != 1 || plan.Conflicts[0].Airing.Key() != flat1.Key() ||
-		!slices.Equal(plan.Conflicts[0].Shows, []string{"ふらっと", "単発"}) {
-		t.Errorf("Conflicts = %+v", plan.Conflicts)
+	if len(plan.Conflicts) != 0 || len(plan.Create) != 2 {
+		t.Errorf("毎週と 1 回: plan = %+v", plan)
+	}
+	// 1 回の予約を持つ番組が 2 つなら矛盾。
+	two := joinedShow("単発 2")
+	two.Onces = []Once{onceOf(flat1)}
+	plan = expand([]Show{one, two}, nil, schedule)
+	if len(plan.Create) != 0 || len(plan.Conflicts) != 1 || plan.Conflicts[0].Airing.Key() != flat1.Key() ||
+		!slices.Equal(plan.Conflicts[0].Shows, []string{"単発", "単発 2"}) {
+		t.Errorf("1 回の予約どうし: plan = %+v", plan)
+	}
+}
+
+// 前から重なる毎週の予約は、片方の番組だけ番組名が合っても振り分けず、矛盾にする（ADR 0047）。
+func TestExpandWeeklyOverlapNotResolvedByTitle(t *testing.T) {
+	a := joinedShow("ふらっと", flatWeekly()...)
+	b := joinedShow("特番", flatWeekly()...)
+	plan := expand([]Show{a, b}, nil, []Airing{flat1})
+	if len(plan.Create) != 0 || len(plan.Conflicts) != 1 || !slices.Equal(plan.Conflicts[0].Shows, []string{"ふらっと", "特番"}) {
+		t.Errorf("plan = %+v", plan)
 	}
 }
 

@@ -29,8 +29,8 @@ const (
 //   - 毎週の予約だけに当たったとき、番組が番組名の食い違いを調べる（CheckTitle）なら、番組表の番組名が番組の名前で
 //     始まらない（TitleMatchesName でない）放送回は録らない（HitSkip）。それ以外は録る。
 //
-// 放送回が番組の予約に当たるか（局・曜日・開始時刻）だけを見るなら Show.Matches を使う（展開の矛盾の判定と、
-// 既存のジョブに残す放送回は Matches で決める）。
+// 放送回が番組の予約に当たるか（局・曜日・開始時刻）だけを見るなら Show.Matches を使う（展開が既存のジョブに残す
+// 放送回は、Matches と AiringRecorders で決める）。
 func (s Show) Hit(a Airing, now time.Time, m Membership) Hit {
 	if s.Disabled {
 		return HitNone
