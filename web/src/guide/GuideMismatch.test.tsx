@@ -230,6 +230,14 @@ describe("番組名の食い違う放送回の詳細", () => {
     expect(within(dialog).queryByRole("combobox", { name: "追加先の番組" })).toBeNull();
   });
 
+  it("理由の文は番組名を確かめて止めた番組を言い、「毎週録音」の理由は今の毎週の予約の番組を言う", async () => {
+    // 番組A の予約に終了日を付けて、同じ枠に番組B の予約を足した後の、番組A の録らなかった
+    const { user } = setup([airing({ ...skipped1, weeklyShowName: "番組B" })]);
+    const dialog = await open(user, /Part1/);
+    expect(within(dialog).getByText(/番組「番組A」の毎週の予約があります/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/番組「番組B」の毎週の予約に終了日を付けてください/)).toBeInTheDocument();
+  });
+
   it("予約なしでも weeklyShowName があれば「毎週録音」は押せない", async () => {
     const { user } = setup([airing({ ...plain, weeklyShowName: "番組A" })]);
     const dialog = await open(user, /ただの番組/);

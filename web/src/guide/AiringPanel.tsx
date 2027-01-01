@@ -474,7 +474,7 @@ function AiringDetail({
           {hit && (
             <Text size="sm">
               {openedMismatched ? "この時間には" : joinName(trailingMark(hit.title) || broadcastClock(hit.start), "の時間には")}
-              、番組「{hit.weeklyShowName ?? hit.showName}」の毎週の予約があります。番組名が違うため、
+              、番組「{hit.showName}」の毎週の予約があります。番組名が違うため、
               {hit.state === "skipped" ? "録音されませんでした。" : "このままでは録音されません。"}
             </Text>
           )}
