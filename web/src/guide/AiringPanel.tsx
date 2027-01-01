@@ -16,9 +16,10 @@ import {
 import { useEffect, useState } from "react";
 import { listShows, getShow, type Once, type Show } from "../shows/api";
 import { weeklySummaries } from "../shows/format";
-import type { GuideAiring, GuideStation } from "./api";
+import { isTitleSkipped, type GuideAiring, type GuideStation } from "./api";
 import {
   airingDayRange,
+  broadcastClock,
   broadcastDayOf,
   broadcastRange,
   excludedExpired,
@@ -30,6 +31,7 @@ import {
   stateColor,
   stateLabel,
   stateMark,
+  trailingMark,
 } from "./format";
 import {
   defaultDest,
@@ -45,6 +47,7 @@ import {
   type Dest,
   type Outcome,
 } from "./reserve";
+import { joinName } from "../ui/text";
 import { wrapBadgeStyles } from "../ui/badgeStyles";
 
 const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
@@ -101,9 +104,11 @@ type Match = { status: "loading" } | { status: "done"; once: Once | null } | { s
  * つなぐ」（既定はオン）を折りたたみの外に出す（offersJoin）。
  * 録音予定の放送回では、1 回の予約なら「この回の予約を削除」、毎週の予約なら「番組の設定を開く」を出す。
  * 録音予定の放送回でジョブ（試行がまだ無いもの）があれば「録らない」も出す。
- * 録らない予定・録らなかったのジョブがある放送回では、誰がなぜ止めたかと「録る」（録らない予定は録音予定に戻し、録らなかったは
- * 手動再試行）を出す（ADR 0019）。録らない予定・録らなかったの放送回でジョブが無いもの（展開の前、連結する番組で一部だけ
- * 番組名が違ったとき）は、予約なしの放送回と同じく「この回を録音」などを出す。
+ * 人が「録らない」を選んだ放送回では、そのことと「録る」（録らない予定は録音予定に戻し、録らなかったは手動再試行）を出す
+ * （ADR 0019）。番組名の食い違いで録らない予定・録らなかったの放送回は、予約なしの放送回と同じく「この回を録音」などを出す
+ * （ADR 0047）。選んだ放送回にそれがあれば、いちばん上に録らない理由を出し、追加先の番組の欄を「詳細設定」を開かなくても
+ * パートの下に出す。
+ * 選んだ放送回に毎週の予約が当たるもの（weeklyShowName）があれば、「毎週録音」は押せなくして、理由と「番組の設定を開く」を出す。
  * loadDay は、足す先の番組がその放送日にもう当てている放送回を数えるために、その放送日の番組表を返す。親は、パートを探す番組表と
  * 同じエリアのものを渡す（全国の検索の結果から開いたなら局のエリア、それ以外は選んでいるエリア）。
  */
@@ -200,7 +205,8 @@ function AiringDetail({
   const planned = airing.state === "planned";
   // 録らない予定・録らなかったのジョブ（番組表の API は、ジョブのある放送回に jobId を付ける）。ジョブが無ければ null
   const isSkipPlanned = airing.state === "skip_planned";
-  const skippedJob = (isSkipPlanned || airing.state === "skipped") && airing.jobId !== undefined ? airing.jobId : null;
+  const skippedJob =
+    (isSkipPlanned || airing.state === "skipped") && !isTitleSkipped(airing) && airing.jobId !== undefined ? airing.jobId : null;
   // 「録らない」にできる録音予定のジョブ。無ければ null
   const skippableJob = planned && airing.skippable && airing.jobId !== undefined ? airing.jobId : null;
   // 足す放送回。番組表の選択があれば、選んだ放送回（開始の順）。無ければ（予約済みの放送回でも足せるもの）この放送回だけ
@@ -210,6 +216,12 @@ function AiringDetail({
   // 録音期限（放送日の 7 日後）を過ぎたタイムフリー30 の対象外の放送回も同じ
   const expiredExcluded = excludedExpired(airing);
   const expiredTarget = expiredLive || expiredExcluded || targets.some((a) => reserveExpired(a));
+  // 録らない理由を言う放送回。開いた放送回が番組名の食い違いで止まっていなければ、選んだ中の最初の止まったパート
+  const mismatched = targets.filter(isTitleSkipped);
+  const openedMismatched = mismatched.find((a) => a.stationId === airing.stationId && a.start === airing.start);
+  const hit = openedMismatched ?? mismatched[0];
+  // 毎週の予約が当たる放送回を含むと、同じ枠の毎週の予約は足せない
+  const weeklyShow = targets.find((a) => a.weeklyShowName)?.weeklyShowName;
   const [shows, setShows] = useState<Show[] | null>(null);
   const [showsError, setShowsError] = useState<string | null>(null);
   // 親が渡す番組表（パート探しと同じエリア）の、その放送日の全局の放送回（足す先の番組がもう当てている放送回を数える）。読めなければ空
@@ -276,6 +288,9 @@ function AiringDetail({
   const joinOffered = dest !== null && dayAirings !== null && offersJoin(dest, targets, dayAirings);
   const waiting = !dest || dayAirings === null || (selection?.pending ?? false);
 
+  // 追加先の番組の欄が出ているか
+  const destShown = settingsOpen || hit !== undefined;
+
   async function run(kind: "once" | "weekly") {
     if (!dest) return;
     setError(null);
@@ -283,7 +298,7 @@ function AiringDetail({
       setError("放送回が選ばれていません。");
       return;
     }
-    if (disabledDest(dest) && !settingsOpen) {
+    if (disabledDest(dest) && !destShown) {
       // 足す先の番組が無効な番組なら、すぐには足さない。折りたたみを開いて知らせる
       setSettingsOpen(true);
       setNoticeShow(dest.kind === "existing" ? dest.show.name : null);
@@ -337,13 +352,68 @@ function AiringDetail({
     }
   }
 
+  const destFields =
+    shows === null ? (
+      <Loader />
+    ) : (
+      <Stack gap="xs" aria-label={hit ? undefined : "詳細設定"}>
+        {noticeShow !== null && (
+          <Alert color="yellow" role="status">
+            番組「{noticeShow}」は無効です。このまま追加しても、有効にするまで録音されません。追加先を選び直すか、もう一度押すと追加します。
+          </Alert>
+        )}
+        <Select
+          label="追加先の番組"
+          data={[
+            ...shows.map((s) => ({ value: s.name, label: s.name })),
+            { value: NEW_SHOW, label: "新しい番組を作る" },
+          ]}
+          value={chosenValue}
+          onChange={(v) => {
+            if (!v) return;
+            setDestValue(v);
+            setNoticeShow(null);
+          }}
+          allowDeselect={false}
+          searchable
+        />
+        {chosenShow ? (
+          <ExistingShowInfo show={chosenShow} stations={stations} noticed={noticeShow === chosenShow.name} />
+        ) : (
+          <TextInput
+            label="番組の名前（保存先のフォルダ名になります）"
+            description={
+              targets.length >= 2
+                ? "選んだ放送回の番組名に共通する先頭部分です。変更できます。"
+                : "番組表の番組名から、末尾の記号を除いた名前です。変更できます。"
+            }
+            value={newName}
+            onChange={(e) => setNameEdit(e.currentTarget.value)}
+          />
+        )}
+      </Stack>
+    );
+
+  const joinCheckbox = joinOffered && dest && (
+    <Checkbox
+      label="パートを 1 つのファイルにつなぐ"
+      description={
+        dest.kind === "existing"
+          ? `オンにすると、番組「${dest.show.name}」の分割番組の設定が「つなぐ」に変わります。オフの場合は、パートごとに -1・-2 のファイルになります。`
+          : "オフの場合は、パートごとに -1・-2 のファイルになります。"
+      }
+      checked={join}
+      onChange={(e) => setJoin(e.currentTarget.checked)}
+    />
+  );
+
   return (
     <Stack>
       <Text size="sm">
         {airing.stationName} {airingDayRange(airing)}
       </Text>
       <StateBadge airing={airing} />
-      {airing.showName && <Text size="sm">対象になっている番組: {airing.showName}</Text>}
+      {airing.showName && !isTitleSkipped(airing) && <Text size="sm">対象になっている番組: {airing.showName}</Text>}
       {airing.performer && <Text size="sm">出演: {airing.performer}</Text>}
       {airing.descriptionParts.length > 0 && (
         <Text size="sm" style={{ whiteSpace: "pre-wrap" }} c="dimmed">
@@ -367,9 +437,7 @@ function AiringDetail({
       {skippedJob !== null ? (
         <Stack gap="xs">
           <Text size="sm" c="dimmed">
-            {airing.skipBy === "person"
-              ? `人が録らないと決めたため、${isSkipPlanned ? "録らない予定です。" : "録らなかった放送回です。"}`
-              : `番組表の番組名「${airing.title}」が番組「${airing.showName}」の名前で始まらないため、${isSkipPlanned ? "録らない予定です。録音を始める時刻に、もう 1 度番組表で確かめます。" : "録らなかった放送回です。"}`}
+            人が録らないと決めたため、{isSkipPlanned ? "録らない予定です。" : "録らなかった放送回です。"}
             録音するには「録る」を押してください。
           </Text>
           <Button onClick={() => retry(skippedJob)} loading={busy === "retry"} style={{ alignSelf: "flex-start" }}>
@@ -403,6 +471,13 @@ function AiringDetail({
         </Alert>
       ) : (
         <>
+          {hit && (
+            <Text size="sm">
+              {openedMismatched ? "この時間には" : joinName(trailingMark(hit.title) || broadcastClock(hit.start), "の時間には")}
+              、番組「{hit.showName}」の毎週の予約があります。番組名が違うため、
+              {hit.state === "skipped" ? "録音されませんでした。" : "このままでは録音されません。"}
+            </Text>
+          )}
           {airing.notAvailable && !expiredLive && (
             <Text size="sm" c="dimmed">
               タイムフリーの対象外のため、放送中にライブで録音します。放送の時刻に rajikura が動いている必要があります。
@@ -453,81 +528,49 @@ function AiringDetail({
               ほかの回も選択
             </Button>
           )}
+          {hit && destFields}
+          {hit && joinCheckbox}
           <Group>
             {!expiredTarget && (
               <Button onClick={() => run("once")} loading={busy === "once" || waiting} disabled={busy !== null}>
                 この回を録音
               </Button>
             )}
-            <Button variant="light" onClick={() => run("weekly")} loading={busy === "weekly" || waiting} disabled={busy !== null}>
+            <Button
+              variant="light"
+              onClick={() => run("weekly")}
+              loading={busy === "weekly" || waiting}
+              disabled={busy !== null || weeklyShow !== undefined}
+            >
               毎週録音
             </Button>
           </Group>
-          {joinOffered && dest && (
-            <Checkbox
-              label="パートを 1 つのファイルにつなぐ"
-              description={
-                dest.kind === "existing"
-                  ? `オンにすると、番組「${dest.show.name}」の分割番組の設定が「つなぐ」に変わります。オフの場合は、パートごとに -1・-2 のファイルになります。`
-                  : "オフの場合は、パートごとに -1・-2 のファイルになります。"
-              }
-              checked={join}
-              onChange={(e) => setJoin(e.currentTarget.checked)}
-            />
+          {weeklyShow !== undefined && (
+            <Stack gap="xs">
+              <Text size="sm" c="dimmed">
+                毎週の予約が重なるため、「毎週録音」は使えません。番組が入れ替わった場合は、番組「{weeklyShow}」の毎週の予約に終了日を付けてください。
+              </Text>
+              <Button variant="default" size="xs" onClick={() => onOpenShow(weeklyShow)} style={{ alignSelf: "flex-start" }}>
+                番組の設定を開く
+              </Button>
+            </Stack>
           )}
-          <Button
-            variant="subtle"
-            size="xs"
-            onClick={() => setSettingsOpen((o) => !o)}
-            aria-expanded={settingsOpen}
-            style={{ alignSelf: "flex-start" }}
-          >
-            <span aria-hidden>{settingsOpen ? "▾" : "▸"}&nbsp;</span>
-            詳細設定
-          </Button>
-          {settingsOpen &&
-            (shows === null ? (
-              <Loader />
-            ) : (
-              <Stack gap="xs" aria-label="詳細設定">
-                {noticeShow !== null && (
-                  <Alert color="yellow" role="status">
-                    番組「{noticeShow}」は無効です。このまま追加しても、有効にするまで録音されません。追加先を選び直すか、もう一度押すと追加します。
-                  </Alert>
-                )}
-                <Select
-                  label="追加先の番組"
-                  data={[
-                    ...shows.map((s) => ({ value: s.name, label: s.name })),
-                    { value: NEW_SHOW, label: "新しい番組を作る" },
-                  ]}
-                  value={chosenValue}
-                  onChange={(v) => {
-                    if (!v) return;
-                    setDestValue(v);
-                    setNoticeShow(null);
-                  }}
-                  allowDeselect={false}
-                  searchable
-                />
-                {chosenShow ? (
-                  <ExistingShowInfo show={chosenShow} stations={stations} noticed={noticeShow === chosenShow.name} />
-                ) : (
-                  <>
-                    <TextInput
-                      label="番組の名前（保存先のフォルダ名になります）"
-                      description={
-                        targets.length >= 2
-                          ? "選んだ放送回の番組名に共通する先頭部分です。変更できます。"
-                          : "番組表の番組名から、末尾の記号を除いた名前です。変更できます。"
-                      }
-                      value={newName}
-                      onChange={(e) => setNameEdit(e.currentTarget.value)}
-                    />
-                  </>
-                )}
-              </Stack>
-            ))}
+          {!hit && (
+            <>
+              {joinCheckbox}
+              <Button
+                variant="subtle"
+                size="xs"
+                onClick={() => setSettingsOpen((o) => !o)}
+                aria-expanded={settingsOpen}
+                style={{ alignSelf: "flex-start" }}
+              >
+                <span aria-hidden>{settingsOpen ? "▾" : "▸"}&nbsp;</span>
+                詳細設定
+              </Button>
+              {settingsOpen && destFields}
+            </>
+          )}
         </>
       )}
     </Stack>

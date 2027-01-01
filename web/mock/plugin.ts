@@ -1,5 +1,7 @@
 // pnpm dev:mock（vite --mode mock）のときだけ、/api をダミーのデータで答える Vite のプラグイン。
-// rajikura serve にも radiko にもつながらない。読み出し（GET）だけ答え、書き込みは 405 で断る。例外は POST /api/notifications/read（通知の画面が開くたびに呼ぶ）だけで、何もせず本物と同じ形（{"marked": 0}）で答える。
+// rajikura serve にも radiko にもつながらない。読み出し（GET）に答え、書き込みは、番組表からの予約とその取り消しに使うもの
+// （番組の追加・差し替え・削除と、1 回の予約の追加・削除。開発サーバーを止めるまでメモリに覚える。本物の断り方はまねない）と
+// POST /api/notifications/read（通知の画面が開くたびに呼ぶ。何もせず本物と同じ形（{"marked": 0}）で答える）だけを受け付け、ほかは 405 で断る。
 // GET の口の応答は `satisfies <src の *Api.ts の応答の型>` で型を突き合わせる（形が食い違うと pnpm typecheck が落ちる）。GET の口を足すときも同じにする。
 // 型を付けないのは、src が応答の形を読まない POST /api/notifications/read の { marked: 0 } と、エラーの { error }。
 // pnpm build の成果物には入らない（vite.config.ts が mode が mock のときだけ足し、apply も serve に限る）。
@@ -13,12 +15,66 @@ import type { NotificationList, NotificationStatus } from "../src/notifications/
 import type { SettingsView } from "../src/settings/settingsApi.ts";
 import type { Show, ShowDetail, Station } from "../src/shows/api.ts";
 import type { ApiToken } from "../src/tokens/tokensApi.ts";
-import { guideOf, jobDetail, jobs, keywordAirings, keywords, mockImage, shows, stations, tokens } from "./data.ts";
+import {
+  addMockOnces,
+  deleteMockOnce,
+  deleteMockShow,
+  guideOf,
+  jobDetail,
+  jobs,
+  keywordAirings,
+  keywords,
+  mockImage,
+  oncesOf,
+  saveMockShow,
+  shows,
+  stations,
+  tokens,
+} from "./data.ts";
 
 function json(res: ServerResponse, body: unknown, status = 200) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify(body));
+}
+
+/** 要求の本文の JSON を読んで handle に渡す。 */
+function withBody<T>(req: IncomingMessage, handle: (body: T) => void) {
+  let raw = "";
+  req.setEncoding("utf8");
+  req.on("data", (chunk: string) => (raw += chunk));
+  req.on("end", () => handle(JSON.parse(raw) as T));
+}
+
+/** 番組の追加・差し替え・削除と、1 回の予約の追加・削除。ほかの書き込みなら false。 */
+function write(req: IncomingMessage, res: ServerResponse, path: string): boolean {
+  if (req.method === "POST" && path === "/api/shows") {
+    withBody<Show>(req, (s) => {
+      saveMockShow(s);
+      json(res, s, 201);
+    });
+    return true;
+  }
+  const m = /^\/api\/shows\/([^/]+)(\/onces(?:\/(\d+))?)?$/.exec(path);
+  if (!m) return false;
+  const name = decodeURIComponent(m[1]);
+  if (req.method === "PUT" && !m[2]) {
+    withBody<Show>(req, (s) => {
+      saveMockShow(s);
+      json(res, s);
+    });
+  } else if (req.method === "DELETE" && !m[2]) {
+    deleteMockShow(name);
+    res.statusCode = 204;
+    res.end();
+  } else if (req.method === "POST" && m[2] === "/onces") {
+    withBody<{ airings: { station: string; start: string }[] }>(req, ({ airings }) => json(res, { onces: addMockOnces(name, airings) }, 201));
+  } else if (req.method === "DELETE" && m[3]) {
+    deleteMockOnce(Number(m[3]));
+    res.statusCode = 204;
+    res.end();
+  } else return false;
+  return true;
 }
 
 function answer(req: IncomingMessage, res: ServerResponse): boolean {
@@ -33,7 +89,8 @@ function answer(req: IncomingMessage, res: ServerResponse): boolean {
   if (!path.startsWith("/api/")) return false;
   if (req.method === "POST" && path === "/api/notifications/read") return json(res, { marked: 0 }), true;
   if (req.method !== "GET") {
-    json(res, { error: "ダミーのデータの口は読み出しだけ答える" }, 405);
+    if (write(req, res, path)) return true;
+    json(res, { error: "ダミーのデータの口はこの書き込みを受け付けない" }, 405);
     return true;
   }
   if (path === "/api/me") return json(res, { version: "0.0.0-mock" } satisfies MeBody), true;
@@ -55,7 +112,7 @@ function answer(req: IncomingMessage, res: ServerResponse): boolean {
   const show = /^\/api\/shows\/([^/]+)$/.exec(path);
   if (show) {
     const s = shows.find((x) => x.name === decodeURIComponent(show[1]));
-    return s ? (json(res, { ...s, onces: [] } satisfies ShowDetail), true) : (json(res, { error: "番組が見つかりません。" }, 404), true);
+    return s ? (json(res, { ...s, onces: oncesOf(s.name) } satisfies ShowDetail), true) : (json(res, { error: "番組が見つかりません。" }, 404), true);
   }
   if (path === "/api/jobs") {
     const states = (url.searchParams.get("state") ?? "").split(",").filter(Boolean);

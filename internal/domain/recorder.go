@@ -62,3 +62,15 @@ func AiringRecorders(a Airing, shows []Show, jobs []Job) []string {
 	}
 	return names
 }
+
+// WeeklyShow は、毎週の予約が放送回 a に当たる有効な番組の名前を返す（無ければ空。2 つ以上なら shows の順で最初）。
+// 番組名の食い違いも、今の時刻も見ないので、今日より前の放送日で開始日の無い毎週の予約だけが当たる放送回でも返す
+// （番組表の「毎週録音」を押せるかの判断に使う。ADR 0047）。
+func WeeklyShow(a Airing, shows []Show) string {
+	for _, s := range shows {
+		if !s.Disabled && s.matchesWeekly(a) {
+			return s.Name
+		}
+	}
+	return ""
+}

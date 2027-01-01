@@ -31,7 +31,7 @@ import {
 } from "react";
 import { joinName } from "../ui/text";
 import { AiringPanel, PANEL_WIDTH, StateBadge, type PanelSelection } from "./AiringPanel";
-import { getGuide, getGuideAreas, searchGuide, type GuideAiring, type GuideAreas, type GuideStation, type SearchResult } from "./api";
+import { getGuide, getGuideAreas, isTitleSkipped, searchGuide, type GuideAiring, type GuideAreas, type GuideStation, type SearchResult } from "./api";
 import {
   addDays,
   airingParam,
@@ -767,8 +767,8 @@ type Band = { id: number; text: string; showName?: string; undo?: Outcome["undo"
 
 const sameAiring = (a: GuideAiring, b: GuideAiring) => a.stationId === b.stationId && a.start === b.start;
 
-/** 選べる放送回（予約なし）。予約済みの放送回（どの番組が当てていても）は選べない。 */
-const selectable = (a: GuideAiring) => a.state === "none";
+/** 選べる放送回（予約なしと、番組名の食い違いで録らないもの）。予約済みの放送回（どの番組が当てていても）は選べない。 */
+const selectable = (a: GuideAiring) => a.state === "none" || isTitleSkipped(a);
 
 /** 予約済みの放送回を選ぼうとしたときの通知。 */
 const REFUSED_NOTICE = "予約済みの放送回は選べません。";
@@ -823,6 +823,7 @@ const sortedUnique = (as: GuideAiring[]) =>
 
 /**
  * 番組表の画面。放送日ごとのグリッド（PC）・リスト（スマホ）、キーワード検索、放送回の詳細と番組。
+ * 番組名の食い違いで録らない予定・録らなかったの放送回は、選択では予約なしの放送回と同じに扱う（見た目は変えない。ADR 0047）。
  * 予約なしの放送回を普通に押すと、その放送回の自動の組（autoGroup。予約済みの放送回は除く）を選んで詳細を開く。
  * グリッド・1 局の表・リストでは、Ctrl+Click（Mac は ⌘+Click）で選択に足す・外し、Shift+Click で前に選んだ放送回からの範囲を
  * 足す（予約済みの放送回は飛ばす）。違う局・放送日の放送回ならやり直す。選択が 2 件以上で詳細を閉じているときは、画面の下に
