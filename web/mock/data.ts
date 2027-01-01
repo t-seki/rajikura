@@ -4,7 +4,7 @@
 import type { GuideAiring, GuideStation } from "../src/guide/api.ts";
 import type { JobAttempt, JobDetail, JobSummary } from "../src/jobs/jobsApi.ts";
 import type { Keyword, KeywordAiring } from "../src/keywords/keywordsApi.ts";
-import type { Show, Station } from "../src/shows/api.ts";
+import type { Once, Show, Station } from "../src/shows/api.ts";
 import type { ApiToken } from "../src/tokens/tokensApi.ts";
 
 /** スクリーンショットの「今」。撮るスクリプトがブラウザの時計をこの時刻に固定する（2026-04-15 水曜 10:30 JST）。 */
@@ -60,6 +60,53 @@ const lineups: Record<string, Slot[]> = {
   ],
 };
 
+// 土曜だけの差し替え。「夕やけトラベラーズ」の毎週の予約（HOSHIZORA の土曜 16:00）の枠に、別の番組のパートが 3 つ入る
+// （番組名の食い違う放送回の選択と予約を試すため）。minutes の合計は、差し替える放送回と同じ。
+const saturdaySpecial: Slot[] = [1, 2, 3].map((n) => ({
+  minutes: 60,
+  title: `ほしぞら春まつり Part${n}`,
+  performer: "波多野 こはる",
+  description: "架空の町の春まつりを、3 部に分けてお届けする特番です。",
+}));
+
+const lineupOf = (stationId: string, weekday: number) =>
+  stationId === "HOSHIZORA" && weekday === 6
+    ? lineups[stationId].flatMap((s) => (s.title === "夕やけトラベラーズ" ? saturdaySpecial : [s]))
+    : lineups[stationId];
+
+// ダミーの口への書き込み（mock/plugin.ts）で足した 1 回の予約。開発サーバーを止めるまで覚える。
+let onces: (Once & { showName: string })[] = [];
+let onceId = 0;
+
+export const oncesOf = (showName: string): Once[] => onces.filter((o) => o.showName === showName);
+
+export function addMockOnces(showName: string, airings: { station: string; start: string }[]): Once[] {
+  const added = airings.map((a) => ({ id: ++onceId, showName, stationId: a.station, start: a.start, missing: false }));
+  onces = [...onces, ...added];
+  return added;
+}
+
+export function deleteMockOnce(id: number) {
+  onces = onces.filter((o) => o.id !== id);
+}
+
+/** 番組を足すか、同じ名前の番組を差し替える。 */
+export function saveMockShow(show: Show) {
+  for (const list of [showDefs, shows]) {
+    const i = list.findIndex((s) => s.name === show.name);
+    if (i < 0) list.push(show);
+    else list[i] = show;
+  }
+}
+
+export function deleteMockShow(name: string) {
+  for (const list of [showDefs, shows]) {
+    const i = list.findIndex((s) => s.name === name);
+    if (i >= 0) list.splice(i, 1);
+  }
+  onces = onces.filter((o) => o.showName !== name);
+}
+
 /**
  * 放送日 day（YYYY-MM-DD）の、3 局の番組表。
  * ダミーのジョブ（jobs）がある放送回（局と開始・終了が、ジョブの stations と同じ）は、本物（internal/server/guide.go の view）と同じ決め方で、
@@ -68,6 +115,9 @@ const lineups: Record<string, Slot[]> = {
  * それ以外→planned（skippable は、試行が 0 回の waiting のときだけ true）。
  * ジョブが無い放送回は、有効な番組の毎週の予約（weekly の局・放送日の曜日・開始時刻）に当たるときだけ、その番組の放送回にする
  * （当たらなければ予約の無い放送回 none）。本物の internal/server/guide.go と同じと言えるのは、この毎週の予約の当て方と、ジョブのある放送回の決め方だけ。
+ * ただし、番組名を確かめる番組の毎週の予約に当たり、番組名が番組の名前で始まらない放送回は、番組名の食い違いで録らないもの
+ * （今より後に始まれば録らない予定、ほかは録らなかった。skipBy は title）にする。1 回の予約（足したもの）があれば、その番組の放送回にする。
+ * 毎週の予約が当たる放送回には weeklyShowName を付ける。
  * 当たったものの状態は、ダミーだけの簡略化: 今（MOCK_NOW）より前に終わっていれば録音済み（過去の放送日のジョブの無い放送回も録音済みにする）、後なら録音予定（jobId は付けない）。
  * 本物はこの状態の決め方をしない。
  */
@@ -76,15 +126,21 @@ export function guideOf(day: string): GuideStation[] {
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
   return stations.map((st) => {
     let cursor = 0;
-    const airings: GuideAiring[] = lineups[st.id].map((slot, i) => {
+    const airings: GuideAiring[] = lineupOf(st.id, weekday).map((slot, i) => {
       const start = new Date(base + cursor * 60_000);
       const end = new Date(base + (cursor + slot.minutes) * 60_000);
       cursor += slot.minutes;
       const job = jobs.find((j) => j.stations.some((s) => s.stationId === st.id && Date.parse(s.start) === start.getTime() && Date.parse(s.end) === end.getTime()));
-      const showName = job ? job.showName : showOfWeekly(st.id, weekday, hhmmJst(start));
+      const weekly = showOfWeekly(st.id, weekday, hhmmJst(start));
+      const once = onces.find((o) => o.stationId === st.id && Date.parse(o.start) === start.getTime());
+      const showName = once?.showName ?? job?.showName ?? weekly?.name;
       let state: GuideAiring["state"] = showName ? (end.getTime() <= nowMs ? "done" : "planned") : "none";
       let jobFields: Pick<GuideAiring, "jobId" | "skipBy" | "skippable"> = {};
-      if (job) {
+      if (!once && !job && weekly?.check_title && !slot.title.startsWith(weekly.name)) {
+        state = start.getTime() > nowMs ? "skip_planned" : "skipped";
+        jobFields = { skipBy: "title" };
+      }
+      if (job && !once) {
         switch (job.state) {
           case "done":
             state = "done";
@@ -114,6 +170,7 @@ export function guideOf(day: string): GuideStation[] {
         imageUrl: `/mock-images/${(i % 3) + 1}.svg`,
         state,
         ...(showName ? { showName } : {}),
+        ...(weekly ? { weeklyShowName: weekly.name } : {}),
         ...jobFields,
         notAvailable: false,
         timeFree30Excluded: false,
@@ -125,9 +182,9 @@ export function guideOf(day: string): GuideStation[] {
 
 const hhmmJst = (d: Date) => new Date(d.getTime() + 9 * 3600_000).toISOString().slice(11, 16);
 
-/** 有効な番組の毎週の予約が、局・放送日の曜日（0=日）・開始時刻（JST の HH:MM）に当たる番組の名前。 */
+/** 有効な番組の毎週の予約が、局・放送日の曜日（0=日）・開始時刻（JST の HH:MM）に当たる番組。 */
 const showOfWeekly = (stationId: string, weekday: number, hhmm: string) =>
-  showDefs.find((s) => s.enabled && s.weekly.some((w) => w.station === stationId && w.weekday === weekday && w.start === hhmm))?.name;
+  showDefs.find((s) => s.enabled && s.weekly.some((w) => w.station === stationId && w.weekday === weekday && w.start === hhmm));
 
 // 放送日 day（YYYY-MM-DD）の放送日の時刻 hhmm（HH:MM。24:00 以降も書ける）の時刻。番組表の並び（lineups）の時刻と合わせて書く。
 const jst = (day: string, hhmm: string) => {
@@ -368,7 +425,7 @@ const nextAiringOf = (name: string): string | undefined => {
     const day = new Date(today + d * 86_400_000).toISOString().slice(0, 10);
     for (const st of guideOf(day)) {
       for (const a of st.airings) {
-        if (a.showName !== name || Date.parse(a.start) <= nowMs) continue;
+        if (a.showName !== name || Date.parse(a.start) <= nowMs || a.skipBy === "title") continue;
         const job = a.jobId === undefined ? undefined : jobs.find((j) => j.id === a.jobId);
         if (job && job.state !== "waiting") continue;
         if (best === undefined || Date.parse(a.start) < Date.parse(best)) best = a.start;
