@@ -198,6 +198,7 @@ func TestWeeklyFromPastDaySkipped(t *testing.T) {
 }
 
 // 録らなかったの通知の本文は、番組名の食い違いを書く。
+// Given 番組 A の放送済みの放送回、When 番組名の食い違いで録らなかったと確定する、Then 通知に同じ案内の文が出て、「（手動で再試行）」は出ない。
 func TestNotifySkippedMessage(t *testing.T) {
 	e := newEnv(t, pastNow)
 	e.fake.setPrograms("TBS", day, flat1, news, flat2, suppin)
@@ -210,7 +211,7 @@ func TestNotifySkippedMessage(t *testing.T) {
 			msg = n.Message
 		}
 	}
-	want := "【録らなかった】すっぴん（別名）・放送日 2026-10-07 は、放送済みの回で番組名が食い違うので録りませんでした（録音期限 2026-10-15 05:00）。録る場合は「録る」（手動で再試行）を選んでください。" +
+	want := "【録らなかった】すっぴん（別名）・放送日 2026-10-07 は、放送済みの回で番組名が食い違うので録りませんでした（録音期限 2026-10-15 05:00）。録る場合は、番組表から予約するか、ジョブの詳細で「番組「すっぴん（別名）」として録る」を選んでください。" +
 		"\n番組名の食い違い: 番組表の番組名 「イモトアヤコのすっぴんしゃん」 が番組の名前で始まりません。"
 	if msg != want {
 		t.Errorf("本文 = %q\nwant %q", msg, want)

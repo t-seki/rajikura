@@ -243,12 +243,18 @@ func liveLengthLine(res saved) string {
 		fmtLength(res.probe), fmtLength(res.extinf), fmtLength((res.probe - res.extinf).Abs()))
 }
 
+// recordAsGuide は、番組名の食い違いで録らない通知に書く、録る場合の案内の文。ボタンの名前は Web UI の「番組「A」として録る」に
+// 合わせる（A はジョブの番組の名前。ADR 0047）。
+func recordAsGuide(job domain.Job) string {
+	return fmt.Sprintf("録る場合は、番組表から予約するか、ジョブの詳細で「番組「%s」として録る」を選んでください。", job.ShowName)
+}
+
 // notifySkipped は、展開が確定した録らなかった（skipped）のジョブにしたことを通知する。今日より前の放送日で作ったときと、
 // 最初の試行の時刻を過ぎた展開で録音予定のジョブを録らないにしたとき（domain.Expand）。番組表の番組名が番組の name で
 // 始まらない（domain.Show.Hit）。
 func (a *App) notifySkipped(ctx context.Context, log *slog.Logger, job domain.Job) {
-	msg := fmt.Sprintf("【録らなかった】%s は、放送済みの回で番組名が食い違うので録りませんでした（録音期限 %s）。録る場合は「録る」（手動で再試行）を選んでください。",
-		jobLabel(job), fmtTime(job.Deadline))
+	msg := fmt.Sprintf("【録らなかった】%s は、放送済みの回で番組名が食い違うので録りませんでした（録音期限 %s）。%s",
+		jobLabel(job), fmtTime(job.Deadline), recordAsGuide(job))
 	msg += titleMismatchLine(job)
 	a.addEvent(ctx, log, job, notify.KindSkipped, msg)
 }
@@ -256,8 +262,8 @@ func (a *App) notifySkipped(ctx context.Context, log *slog.Logger, job domain.Jo
 // notifySkipPlanned は、確定の前の展開が、録音予定のジョブ（新しく作ったジョブを含む）を録らない予定（確定の前の skipped）に
 // したことを通知する。番組表の番組名が番組の name で始まらない（domain.Show.Hit）。
 func (a *App) notifySkipPlanned(ctx context.Context, log *slog.Logger, job domain.Job) {
-	msg := fmt.Sprintf("【録らない予定にした】%s は、番組名が食い違うので録らない予定にしました（録りにいく時刻 %s）。録る場合は「録る」を選んでください。",
-		jobLabel(job), fmtTime(job.NextAttemptAt))
+	msg := fmt.Sprintf("【録らない予定にした】%s は、番組名が食い違うので録らない予定にしました（録りにいく時刻 %s）。%s",
+		jobLabel(job), fmtTime(job.NextAttemptAt), recordAsGuide(job))
 	msg += titleMismatchLine(job)
 	a.addEvent(ctx, log, job, notify.KindSkipPlanned, msg)
 }
