@@ -176,13 +176,11 @@ func JobsByAiring(jobs []Job) map[string]Job {
 //
 //   - 放送回に、番組名の食い違いで録らないジョブ（人が決めたのではない skipped）のほかのジョブがあれば、
 //     そのジョブの番組で決める（self なら RefuseAlready、ほかの番組なら RefuseOtherShow）
-//   - ほかの有効な番組の 1 回の予約があれば RefuseOtherShow、self の 1 回の予約があれば RefuseAlready
-//   - self の確定した録らなかったのジョブがあれば足せる（足したら再試行する。RetriedByOnce・CheckOnceRetry）
-//   - ほかの有効な番組の毎週の予約で録る（Show.Hit が HitRecord）とき RefuseOtherShow。毎週の予約が当たる番組が
-//     2 つ以上なら、番組名によらず RefuseOtherShow（足すと展開で矛盾が残るため）。番組名の食い違う放送回と、
-//     今日より前の放送日で開始日を持たない毎週の予約だけに当たる放送回は、足せる。確定した録らなかったの
-//     ジョブを持つ番組の毎週の予約は数えない
-//   - self の予約で録る（HitRecord）とき RefuseAlready
+//   - それ以外は AiringRecorders の順で決め、ほかの番組が録るなら RefuseOtherShow、self が録るなら RefuseAlready。
+//     録る番組が無ければ足せる（番組名の食い違う放送回、今日より前の放送日で開始日を持たない毎週の予約だけに当たる
+//     放送回）。毎週の予約が重なって矛盾する放送回は、ほかの番組の毎週の予約が当たる限り、今までどおり断る
+//   - 確定した録らなかったのジョブを持つ番組の毎週の予約は数えない。self のジョブなら、ほかの番組の毎週の予約も
+//     数えずに足せる（足したら再試行する。RetriedByOnce・CheckOnceRetry）
 //
 // タイムフリーの対象外の放送回（Airing.TimeFreeExcluded）も足せる（ライブで録る）。録音期限を過ぎたかは見ない（1 回の予約の API が見る。キーワードはまだ始まっていない放送回にだけ当たる）。
 // 無効な番組にも足せる（当たらないだけ）。無効なほかの番組の予約は「当てている」とみなさない。
@@ -199,31 +197,26 @@ func CheckOnce(a Airing, self *Show, shows []Show, jobs map[string]Job, now time
 		}
 		return RefuseOtherShow, j.ShowName
 	}
+	// ジョブで決まらなければ、AiringRecorders の順（1 回の予約、毎週の予約）で決める。放送回を新しく録ることの無い番組は
+	// 数えない。
+	_, retried := RetriedByOnce(a, self, jobs)
+	var candidates []Show
 	for _, s := range shows {
-		if !isSelf(s.Name) && !s.Disabled && s.HasOnce(a) {
-			return RefuseOtherShow, s.Name
-		}
-	}
-	if self != nil && self.HasOnce(a) {
-		return RefuseAlready, selfName
-	}
-	if _, retried := RetriedByOnce(a, self, jobs); retried {
-		return "", ""
-	}
-	var weekly []Show
-	for _, s := range shows {
-		// 確定した録らなかったのジョブは履歴で、その番組は放送回を録らない。
+		// 確定した録らなかったのジョブは履歴で、その番組の毎週の予約は放送回を録らない。再試行する足し方は、1 回の予約
+		// どうしだけを比べる。
 		history := ok && j.Settled && j.ShowName == s.Name
-		if !s.Disabled && !history && s.matchesWeekly(a) {
-			weekly = append(weekly, s)
+		if s.HasOnce(a) || !retried && !history && s.Hit(a, now, m) != HitNone {
+			candidates = append(candidates, s)
 		}
 	}
-	for _, s := range weekly {
-		if !isSelf(s.Name) && (len(weekly) > 1 || s.Hit(a, now, m) == HitRecord) {
-			return RefuseOtherShow, s.Name
+	names := AiringRecorders(a, candidates, nil)
+	for _, name := range names {
+		if !isSelf(name) {
+			return RefuseOtherShow, name
 		}
 	}
-	if self != nil && self.Hit(a, now, m) == HitRecord {
+	// 無効な番組の 1 回の予約は AiringRecorders に出ないので、別に見る。
+	if len(names) > 0 || self != nil && self.HasOnce(a) {
 		return RefuseAlready, selfName
 	}
 	return "", ""

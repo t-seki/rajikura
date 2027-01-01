@@ -286,8 +286,9 @@ func (r shows) view(a domain.Airing, stationName string) guideAiringJSON {
 	// 番組名の食い違いで録らないジョブと、ジョブの無い放送回は、1 回の予約を持つ番組が録る（domain.AiringRecorders）。
 	// 展開の前でも、その番組の録音予定として返す。
 	if !ok || j.State == domain.StateSkipped && !j.ByPerson {
-		if i := slices.IndexFunc(r.shows, func(s domain.Show) bool { return !s.Disabled && s.HasOnce(a) }); i >= 0 {
-			out.State, out.ShowName = statePlanned, r.shows[i].Name
+		names := domain.AiringRecorders(a, r.shows, nil)
+		if len(names) == 1 && slices.ContainsFunc(r.shows, func(s domain.Show) bool { return s.Name == names[0] && s.HasOnce(a) }) {
+			out.State, out.ShowName = statePlanned, names[0]
 			if ok && j.ShowName == out.ShowName {
 				out.JobID = j.ID
 			}

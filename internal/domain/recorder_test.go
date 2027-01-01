@@ -298,3 +298,13 @@ func TestPlanKeywordsAddsOnMismatchedAiring(t *testing.T) {
 		t.Errorf("確定した録らなかった: %+v", p.Additions)
 	}
 }
+
+// 今日より前の放送日の、開始日の無い毎週の予約だけに当たる放送回は、その予約を持つ番組が 2 つあっても、ほかの番組の
+// 1 回の予約を足せる。
+func TestCheckOncePastOverlappingWeeklyWithoutFrom(t *testing.T) {
+	shows := []Show{joinedShow("ふらっと", flatWeekly()...), joinedShow("別の番組", flatWeekly()...), NewShow("特番")}
+	reason, by := CheckOnce(flat1, &shows[2], shows, nil, day.AddDays(1).Start(), MembershipFree)
+	if reason != "" {
+		t.Errorf("%q %q", reason, by)
+	}
+}
