@@ -42,6 +42,7 @@ func (e *env) notificationOf(kind string) string {
 }
 
 // 番組名が食い違えば、放送の前でも録らない予定にし、直れば録音予定に戻す。そのたびに通知する。
+// Given 番組 A の録音予定のジョブ、When 番組名の食い違いで録らない予定になる、Then 通知に番組表からの予約か「番組「A」として録る」の案内が出る。
 func TestSkipPlannedBeforeAiring(t *testing.T) {
 	e := newEnv(t, beforeBroadcast)
 	e.fake.setPrograms("TBS", day, flat1, news, flat2, special)
@@ -51,7 +52,7 @@ func TestSkipPlannedBeforeAiring(t *testing.T) {
 	if j.State != domain.StateSkipped || j.Settled || j.ByPerson {
 		t.Fatalf("食い違う: %+v", j)
 	}
-	if got := e.notificationOf(notify.KindSkipPlanned); got != "【録らない予定にした】イモトアヤコのすっぴんしゃん・放送日 2026-10-07 は、番組名が食い違うので録らない予定にしました（録りにいく時刻 2026-10-07 11:05）。録る場合は「録る」を選んでください。"+
+	if got := e.notificationOf(notify.KindSkipPlanned); got != "【録らない予定にした】イモトアヤコのすっぴんしゃん・放送日 2026-10-07 は、番組名が食い違うので録らない予定にしました（録りにいく時刻 2026-10-07 11:05）。録る場合は、番組表から予約するか、ジョブの詳細で「番組「イモトアヤコのすっぴんしゃん」として録る」を選んでください。"+
 		"\n番組名の食い違い: 番組表の番組名 「特番」 が番組の名前で始まりません。" {
 		t.Errorf("録らない予定の通知 = %q", got)
 	}
