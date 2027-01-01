@@ -19,7 +19,7 @@ func (e *env) sync() {
 
 func (e *env) setEnabled(name string, enabled bool) {
 	e.t.Helper()
-	if err := e.store.SetShowEnabled(e.ctx, name, enabled); err != nil {
+	if err := e.store.SetShowEnabled(e.ctx, name, enabled, domain.BroadcastDayOf(time.Now())); err != nil {
 		e.t.Fatal(err)
 	}
 }
@@ -108,7 +108,7 @@ func TestSyncRenamedShow(t *testing.T) {
 	renamed := suppinShow
 	renamed.Name = "すっぴんしゃん（新）"
 	renamed.CheckTitle = false // 番組表の番組名と食い違っても録らない予定にしない（名前の付け替えだけを見る）
-	if err := e.store.ReplaceShow(e.ctx, suppinShow.Name, renamed); err != nil {
+	if err := e.store.ReplaceShow(e.ctx, suppinShow.Name, renamed, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	e.sync()

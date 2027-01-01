@@ -118,7 +118,7 @@ func TestNotificationLinkFollowsShowRename(t *testing.T) {
 		t.Fatalf("名前を変える前の link = %+v", got)
 	}
 	renamed := domain.NewShow("新しい 番組", domain.NewWeekly("LFR", time.Monday, domain.Clock{Hour: 8, Minute: 30}))
-	if err := st.ReplaceShow(ctx, "古い/番組", renamed); err != nil {
+	if err := st.ReplaceShow(ctx, "古い/番組", renamed, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	if got := linksOf(t, do(h, "GET", "/api/notifications", "", cookie).Body.Bytes())["当たらない日"]; got.link != "/shows/"+url.PathEscape("新しい 番組") {

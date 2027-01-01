@@ -90,14 +90,52 @@ func (s *Store) DeleteShow(ctx context.Context, name string) error {
 // ErrExists は、同じ名前の番組がもうあること。
 var ErrExists = errors.New("もうある")
 
+// WeeklyOverlapError は、保存する番組の毎週の予約が、ほかの有効な番組の毎週の予約と重なること（ADR 0047）。
+type WeeklyOverlapError struct {
+	// ShowName は重なる番組の名前。
+	ShowName string
+	// Weekly は重なる毎週の予約の、保存しようとした番組の側（局・曜日・開始時刻は両方で同じ）。
+	Weekly domain.Weekly
+}
+
+func (e *WeeklyOverlapError) Error() string {
+	return fmt.Sprintf("番組 %s の毎週の予約（%s %s %s）と期間が重なる", e.ShowName, e.Weekly.StationID, e.Weekly.Weekday, e.Weekly.Start)
+}
+
+// weeklyOverlap は、有効な番組 show の毎週の予約が、名前の違うほかの有効な番組の毎週の予約と重ならないかを確かめる。
+// 重なれば、show の毎週の予約の順、番組の名前の順で最初の 1 つを *WeeklyOverlapError で返す。無効な番組は確かめない。
+func weeklyOverlap(ctx context.Context, tx *sql.Tx, show domain.Show, today domain.BroadcastDay) error {
+	if show.Disabled {
+		return nil
+	}
+	others, err := listShows(ctx, tx, `WHERE enabled = 1 AND name != ?`, show.Name)
+	if err != nil {
+		return err
+	}
+	for _, r := range show.Weekly {
+		for _, other := range others {
+			for _, o := range other.Weekly {
+				if r.Overlaps(o, today) {
+					return &WeeklyOverlapError{ShowName: other.Name, Weekly: r}
+				}
+			}
+		}
+	}
+	return nil
+}
+
 // CreateShow は番組とその毎週の予約を新しく作る。同じ名前の番組があれば ErrExists（置き換えない）。
+// 毎週の予約がほかの有効な番組と重なれば *WeeklyOverlapError（today は今日の放送日）。
 // Web UI の作成に使う。show.Onces は見ない（1 回の予約は CreateOnce で足す）。
-func (s *Store) CreateShow(ctx context.Context, show domain.Show) error {
+func (s *Store) CreateShow(ctx context.Context, show domain.Show, today domain.BroadcastDay) error {
 	if err := show.Validate(); err != nil {
 		return err
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		if err := showAbsent(ctx, tx, show.Name); err != nil {
+			return err
+		}
+		if err := weeklyOverlap(ctx, tx, show, today); err != nil {
 			return err
 		}
 		_, err := putShow(ctx, tx, show)
@@ -106,7 +144,7 @@ func (s *Store) CreateShow(ctx context.Context, show domain.Show) error {
 }
 
 // ReplaceShow は、名前が oldName の番組を show で丸ごと置き換える。Web UI の編集に使う。
-// oldName の番組が無ければ ErrNotFound。
+// oldName の番組が無ければ ErrNotFound。毎週の予約がほかの有効な番組と重なれば *WeeklyOverlapError（today は今日の放送日）。
 //
 // 名前を変えたとき（show.Name が oldName と違う）は、古い名前の番組を消して新しい名前の番組を作る。新しい名前の
 // 番組がもうあれば ErrExists。1 回の予約は show.Onces を見ずに、古い番組のものを新しい番組に引き継ぐ。
@@ -116,7 +154,7 @@ func (s *Store) CreateShow(ctx context.Context, show domain.Show) error {
 // （docs/adr/0039-saved-files-follow-show-rename.md）。録音中のジョブは拾ったときの写しの古い名前で保存するので、保存した後に移す。
 // 保存したファイルは録音のループが今の名前のフォルダ・ファイル名へ移す（internal/app の moveOutputs）。人の操作なので通知しない。当たらない日の記録（unmatched.go）と、
 // 番組を指す通知（Notification.Show）も新しい名前に付け替える。
-func (s *Store) ReplaceShow(ctx context.Context, oldName string, show domain.Show) error {
+func (s *Store) ReplaceShow(ctx context.Context, oldName string, show domain.Show, today domain.BroadcastDay) error {
 	if err := show.Validate(); err != nil {
 		return err
 	}
@@ -143,6 +181,9 @@ func (s *Store) ReplaceShow(ctx context.Context, oldName string, show domain.Sho
 		}
 		// 古い名前の番組を消した後に確かめる（エラーならトランザクションごと巻き戻す）。
 		if err := showAbsent(ctx, tx, show.Name); err != nil {
+			return err
+		}
+		if err := weeklyOverlap(ctx, tx, show, today); err != nil {
 			return err
 		}
 		id, err := putShow(ctx, tx, show)
@@ -188,19 +229,25 @@ func showAbsent(ctx context.Context, tx *sql.Tx, name string) error {
 }
 
 // SetShowEnabled は番組の有効／無効を切り替える。毎週の予約とジョブは触らない。無ければ ErrNotFound。
-func (s *Store) SetShowEnabled(ctx context.Context, name string, enabled bool) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE shows SET enabled = ? WHERE name = ?`, boolInt(enabled), name)
-	if err != nil {
+// 無効な番組を有効に戻すときに、毎週の予約がほかの有効な番組と重なれば *WeeklyOverlapError（today は今日の放送日）。
+func (s *Store) SetShowEnabled(ctx context.Context, name string, enabled bool, today domain.BroadcastDay) error {
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		shows, err := listShows(ctx, tx, `WHERE name = ?`, name)
+		if err != nil {
+			return err
+		}
+		if len(shows) == 0 {
+			return fmt.Errorf("番組 %s: %w", name, ErrNotFound)
+		}
+		if show := shows[0]; enabled && show.Disabled {
+			show.Disabled = false
+			if err := weeklyOverlap(ctx, tx, show, today); err != nil {
+				return err
+			}
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE shows SET enabled = ? WHERE name = ?`, boolInt(enabled), name)
 		return err
-	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return fmt.Errorf("番組 %s: %w", name, ErrNotFound)
-	}
-	return nil
+	})
 }
 
 // NextAirings は、番組の名前ごとに、その番組の waiting のジョブの放送回のうち、開始時刻が after より後の

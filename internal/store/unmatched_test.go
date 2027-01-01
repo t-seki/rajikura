@@ -85,7 +85,7 @@ func TestUnmatchedDays(t *testing.T) {
 	// 名前を変えたら付け替え、通知した印も残る。
 	renamed := chari
 	renamed.Name = "チャリ"
-	if err := s.ReplaceShow(ctx, chari.Name, renamed); err != nil {
+	if err := s.ReplaceShow(ctx, chari.Name, renamed, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	if m, _ := s.UnmatchedDays(ctx, now); len(m["チャリ"]) != 1 || len(m[chari.Name]) != 0 {
