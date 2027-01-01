@@ -14,6 +14,8 @@
 //   - 「パートを 1 つのファイルにつなぐ」で分割番組でない既存の番組の split を "join" に変えたときは、足した分を外した後に
 //     split を "none" に戻す（毎週の予約は、足す前の形に戻すので一緒に戻る）。その間に番組が別に変えられていたら、
 //     戻さずに知らせる
+//   - 足す先の番組自身の、番組名の食い違いで確定した録らなかったの放送回を足すと、サーバーはそのジョブを再試行する
+//     （domain.RetriedByOnce）。試行は止められないので、取り消しは出さない
 
 import {
   createShow,
@@ -27,7 +29,7 @@ import {
   type SplitMode,
 } from "../shows/api";
 import { recordJob, skipJob } from "../jobs/jobsApi";
-import { addOnces, OnceConflict, OnceRefused, type GuideAiring } from "./api";
+import { addOnces, isTitleSkipped, OnceConflict, OnceRefused, type GuideAiring } from "./api";
 import { broadcastClock, broadcastDayOf, clock, hasTrailingMark, reserveExpired, titleKey, trimTrailingMark, weekdayOf } from "./format";
 
 const message = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
@@ -134,7 +136,7 @@ export function defaultDest(shows: Show[], targets: GuideAiring[]): Dest {
 
 /**
  * 足す先の番組 dest が、放送回 targets を足した後に、その放送日に当てる放送回の数（targets と、番組表 dayAirings のうち dest の番組が
- * もう当てている放送回（番組表の放送回の showName で数える）を合わせて、重ねずに数える）。放送日は targets の先頭の放送日。
+ * もう当てている放送回（番組表の放送回の showName で数える。番組名の食い違いで録らないものは、番組が持たないので数えない）を合わせて、重ねずに数える）。放送日は targets の先頭の放送日。
  * 新しく作る番組は、もう当てている放送回が無い。
  */
 export function countOnDay(dest: Dest, targets: GuideAiring[], dayAirings: GuideAiring[]): number {
@@ -143,7 +145,7 @@ export function countOnDay(dest: Dest, targets: GuideAiring[], dayAirings: Guide
   if (dest.kind === "existing") {
     const day = broadcastDayOf(targets[0].start);
     for (const a of dayAirings) {
-      if (a.showName === dest.show.name && broadcastDayOf(a.start) === day) keys.add(`${a.stationId}|${a.start}`);
+      if (a.showName === dest.show.name && !isTitleSkipped(a) && broadcastDayOf(a.start) === day) keys.add(`${a.stationId}|${a.start}`);
     }
   }
   return keys.size;
@@ -195,6 +197,10 @@ async function unjoin(name: string, changed: { before: Show; after: Show }) {
   await replaceShow(name, changed.before);
 }
 
+/** targets を番組 show の 1 回の予約にすると、サーバーがジョブを再試行するか（domain.RetriedByOnce と同じ決め方）。 */
+const retriesJob = (show: Show, targets: GuideAiring[]) =>
+  show.enabled && targets.some((a) => a.state === "skipped" && a.skipBy === "title" && a.jobId !== undefined && a.showName === show.name);
+
 /**
  * 「この回を録音」。targets（選んだ放送回）を足す先の番組の 1 回の予約にする。失敗したら文を投げる。
  * join は「パートを 1 つのファイルにつなぐ」がオンか。足す先の番組が分割番組でない既存の番組で join なら、足す前に split を "join" に
@@ -230,7 +236,7 @@ export async function recordOnce(dest: Dest, targets: GuideAiring[], join = fals
     return {
       message: `${what}を録音します。番組「${name}」に追加しました${changed ? joinedNote : ""}`,
       showName: name,
-      undo: async () => {
+      undo: retriesJob(dest.show, targets) ? undefined : async () => {
         // 応答に足した 1 回の予約が無ければ、どれを消せばよいか分からない。推測で消さない
         if (added.length === 0) throw new Error("追加した 1 回の予約が分からないため、取り消せませんでした。番組の画面で削除してください。");
         // 読み直して、まだ残っているものだけを消す（前の取り消しが途中で失敗していても、残りだけを消せる）

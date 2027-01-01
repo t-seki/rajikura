@@ -28,6 +28,8 @@ export type GuideAiring = {
   showName?: string;
   /** 放送回のジョブの ID（ジョブがあるときだけ）。番組表の詳細の「録らない」「録る」が使う。 */
   jobId?: number;
+  /** 毎週の予約が当たる有効な番組の名前（無ければ付かない）。state が none の放送回にも付く。 */
+  weeklyShowName?: string;
   /** state が skip_planned・skipped のとき、誰が録らないと決めたか（title = rajikura が番組名の食い違いで、person = 人が）。 */
   skipBy?: "title" | "person";
   /** 「録らない」を受け付けるか（ジョブが、試行がまだ無い録音予定）。API は必ず付ける（検索の結果も同じ形）。 */
@@ -41,6 +43,13 @@ export type GuideAiring = {
   /** stationAreaName と同じ条件で付く、局のエリアの ID。全国の検索の結果から開いた詳細が、ほかのパートを探す番組表のエリアに使う。 */
   stationAreaId?: string;
 };
+
+/**
+ * rajikura が番組名の食い違いで録らないと決めた放送回（録らない予定・録らなかった）か。予約なしの放送回と同じく、
+ * 番組表で選んで予約できる（ADR 0047）。人が「録らない」を選んだものは含めない。
+ */
+export const isTitleSkipped = (a: Pick<GuideAiring, "state" | "skipBy">) =>
+  (a.state === "skip_planned" || a.state === "skipped") && a.skipBy === "title";
 
 export type GuideStation = { id: string; name: string; airings: GuideAiring[] };
 

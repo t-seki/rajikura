@@ -172,6 +172,9 @@ export function trimTrailingMark(title: string): string {
   return title.trim().replace(trailingMarkRe, "").trim();
 }
 
+/** 番組名の末尾の印そのもの（例: `Part1`・`（1）`）。無ければ空。 */
+export const trailingMark = (title: string) => trailingMarkRe.exec(title.trim())?.[0].trim() ?? "";
+
 /** 番組名の末尾に印があるか（domain.HasTrailingMark と同じ）。 */
 export const hasTrailingMark = (title: string) => trailingMarkRe.test(title.trim());
 

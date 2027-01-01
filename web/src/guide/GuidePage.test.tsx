@@ -2214,7 +2214,7 @@ describe("GuidePage の録らなかったの放送回", () => {
     state: "skipped",
     showName: "朝の番組",
     jobId: 42,
-    skipBy: "title",
+    skipBy: "person",
   });
   const route: Record<string, Handler> = {
     [guideKey(today)]: () => ({ status: 200, body: { day: today, stations: [{ id: "TBS", name: "TBSラジオ", airings: [skippedA] }] } }),
@@ -2225,7 +2225,7 @@ describe("GuidePage の録らなかったの放送回", () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /特番/);
-    expect(within(dialog).getByText(/番組表の番組名「特番」が番組「朝の番組」の名前で始まらないため、録らなかった放送回です/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/人が録らないと決めたため、録らなかった放送回です/)).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "この回を録音" })).toBeNull();
     await press(user, dialog, "録る");
     expect(await band()).toHaveTextContent("この回を録音します。番組「朝の番組」の録らなかった回を再試行にしました");
@@ -2254,35 +2254,27 @@ describe("GuidePage の録らない予定の放送回", () => {
       state: "skip_planned",
       showName: "朝の番組",
       jobId: 43,
-      skipBy: "title",
+      skipBy: "person",
       ...over,
     });
   const routeOf = (a: GuideAiring): Record<string, Handler> => ({
     [guideKey(today)]: () => ({ status: 200, body: { day: today, stations: [{ id: "TBS", name: "TBSラジオ", airings: [a] }] } }),
   });
 
-  it("録らない予定と、番組名で止めたことを出し、「録る」で録音予定に戻す", async () => {
+  it("録らない予定と、人が決めたことを出し、「録る」で録音予定に戻す", async () => {
     const calls = mockApi({ ...routeOf(planned()), "POST /api/jobs/43/record": () => ({ status: 200, body: { id: 43, state: "waiting" } }) });
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /特番/);
     expect(within(dialog).getByText("録らない予定")).toBeInTheDocument();
-    expect(within(dialog).getByText(/番組表の番組名「特番」が番組「朝の番組」の名前で始まらないため、録らない予定です/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/人が録らないと決めたため、録らない予定です/)).toBeInTheDocument();
     await press(user, dialog, "録る");
     expect(await band()).toHaveTextContent("この回を録音します。番組「朝の番組」の録らない予定の回を録音予定に戻しました");
     expect(calls.map((c) => c.key)).toContain("POST /api/jobs/43/record");
   });
 
-  it("人が止めた回は、人が決めたことを出す", async () => {
-    mockApi(routeOf(planned({ skipBy: "person" })));
-    const user = userEvent.setup();
-    renderPage();
-    const dialog = await openDetail(user, /特番/);
-    expect(within(dialog).getByText(/人が録らないと決めたため、録らない予定です/)).toBeInTheDocument();
-  });
-
   it("ジョブが無ければ、予約なしと同じく「この回を録音」を出す", async () => {
-    mockApi({ ...routeOf(planned({ jobId: undefined })), "GET /api/shows": () => ({ status: 200, body: [] }) });
+    mockApi({ ...routeOf(planned({ jobId: undefined, skipBy: "title" })), "GET /api/shows": () => ({ status: 200, body: [] }) });
     const user = userEvent.setup();
     renderPage();
     const dialog = await openDetail(user, /特番/);
