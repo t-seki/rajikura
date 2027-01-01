@@ -181,7 +181,10 @@ func TestRecordAcceptedWhenOtherShowDoesNotRecord(t *testing.T) {
 					t.Errorf("recordable=%v recordedByShowName=%q", s.Recordable, s.RecordedByShowName)
 				}
 			}
-			if rec := do(e.h, "POST", fmt.Sprintf("/api/jobs/%d/record", a), "", e.ck); rec.Code != 200 {
+			rec := do(e.h, "POST", fmt.Sprintf("/api/jobs/%d/record", a), "", e.ck)
+			var s jobSummary
+			decode(t, rec.Body.Bytes(), &s)
+			if rec.Code != 200 || s.State != "retrying" {
 				t.Errorf("record = %d %s", rec.Code, rec.Body)
 			}
 		})

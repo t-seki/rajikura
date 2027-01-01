@@ -958,7 +958,7 @@ describe("JobsPage の読み直し", () => {
         const key = `${init?.method ?? "GET"} ${url}`;
         calls.push(key);
         if (key === "POST /api/jobs/1/retry") await gate;
-        const body = key === "GET /api/jobs" ? { jobs: [base] } : key === "GET /api/jobs/1" ? detail() : {};
+        const body = key === "GET /api/jobs" ? { jobs: [base] } : key === "GET /api/jobs/1" ? detail() : key === "GET /api/stations" ? [] : {};
         return new Response(JSON.stringify(body), { status: 200 });
       }),
     );

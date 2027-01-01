@@ -410,6 +410,34 @@ export const jobs: JobSummary[] = [
     recordable: true,
     stations: [slotOf("MINATO", "2026-04-16", "14:00", 180)],
   },
+  // 番組名の食い違いで録らなかった放送回（前の土曜の差し替えの 1 つ目のパート）を、ほかの番組が録り終えている。
+  // 番組表は放送回の最初のジョブを使うので、録り終えた番組を先に置く
+  {
+    ...baseJob,
+    id: 102,
+    showName: "ほしぞら春まつり",
+    day: "2026-04-11",
+    part: 1,
+    finishedAt: jst("2026-04-11", "17:20"),
+    deadline: jst("2026-04-18", "29:00"),
+    state: "done",
+    attempts: 1,
+    outputPath: "ほしぞら春まつり/2026-04-11 ほしぞら春まつり.m4a",
+    stations: [slotOf("HOSHIZORA", "2026-04-11", "16:00", 60)],
+  },
+  {
+    ...baseJob,
+    id: 101,
+    showName: "夕やけトラベラーズ",
+    day: "2026-04-11",
+    part: 1,
+    finishedAt: jst("2026-04-11", "17:05"),
+    deadline: jst("2026-04-18", "29:00"),
+    state: "skipped",
+    settled: true,
+    recordedByShowName: "ほしぞら春まつり",
+    stations: [slotOf("HOSHIZORA", "2026-04-11", "16:00", 60)],
+  },
   // 番組名の食い違いで録らない予定（土曜の差し替えの 1 つ目のパート）。詳細に「番組表で開く」が出る
   {
     ...baseJob,
@@ -421,21 +449,6 @@ export const jobs: JobSummary[] = [
     state: "skipped",
     recordable: true,
     stations: [slotOf("HOSHIZORA", "2026-04-18", "16:00", 60)],
-  },
-  // 録らなかった放送回を、ほかの番組が録っている
-  {
-    ...baseJob,
-    id: 102,
-    showName: "月曜の小さな図書館",
-    day: "2026-04-08",
-    part: 1,
-    finishedAt: jst("2026-04-08", "11:05"),
-    deadline: jst("2026-04-15", "29:00"),
-    state: "skipped",
-    settled: true,
-    byPerson: true,
-    recordedByShowName: "朝のどんぐりカフェ",
-    stations: [slotOf("HOSHIZORA", "2026-04-08", "09:00", 120)],
   },
 ];
 
@@ -493,6 +506,7 @@ const fetchFailed = { stage: "fetch", error: "音声の取得に失敗した（�
  * 本物のサーバーは試行が終わったときにだけ履歴を書くので、録音中のジョブ（107）の履歴は空にする（終わっていない試行は入れない）。
  */
 const attemptLogs: Record<number, JobAttempt[]> = {
+  102: [attempt(jst("2026-04-11", "17:05"), jst("2026-04-11", "17:20"), undefined, 3600)],
   108: [attempt(jst("2026-04-15", "07:05"), jst("2026-04-15", "07:20"), undefined, 2 * 3600)],
   106: [
     attempt(jst("2026-04-14", "22:05"), jst("2026-04-14", "22:09"), fetchFailed),

@@ -253,7 +253,7 @@ func (c *Client) GetJobDetail(ctx context.Context, id int64) (JobDetail, error) 
 }
 
 // RetryJob はジョブを手動再試行にする（POST /api/jobs/{id}/retry）。無いジョブは 404、受け付けない状態・録音期限を
-// 過ぎたジョブは 409 の APIError。
+// 過ぎたジョブ、録らなかったのジョブの放送回をほかの番組が録るときは 409 の APIError。
 func (c *Client) RetryJob(ctx context.Context, id int64) error {
 	return c.do(ctx, http.MethodPost, "/api/jobs/"+strconv.FormatInt(id, 10)+"/retry", nil, nil)
 }
@@ -299,7 +299,7 @@ func (c *Client) RedoAllChapters(ctx context.Context) (int, error) {
 }
 
 // RecordJob は skipped のジョブを「録る」に戻す（POST /api/jobs/{id}/record。ADR 0019）。無いジョブは 404、受け付けない状態
-// （skipped でない）・録音期限を過ぎた録らなかったのジョブは 409 の APIError。
+// （skipped でない）・録音期限を過ぎた録らなかったのジョブ・放送回をほかの番組が録るジョブは 409 の APIError。
 func (c *Client) RecordJob(ctx context.Context, id int64) error {
 	return c.do(ctx, http.MethodPost, "/api/jobs/"+strconv.FormatInt(id, 10)+"/record", nil, nil)
 }

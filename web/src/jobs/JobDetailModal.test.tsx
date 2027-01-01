@@ -301,6 +301,21 @@ describe("JobDetailModal の「番組「…」として録る」（ADR 0047）",
     expect(screen.queryByRole("button", { name: "再試行" })).toBeNull();
   });
 
+  it("Given 録音期限の前の録らなかったのジョブ、When 「番組「A」として録る」を押す、Then record を呼ぶ（retry は呼ばない）", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push(`${init?.method ?? "GET"} ${url}`);
+        return new Response(JSON.stringify(url === "/api/jobs/1" ? skipped : { ...skipped, state: "retrying" }), { status: 200 });
+      }),
+    );
+    renderModal();
+    await userEvent.click(await screen.findByRole("button", recordAs));
+    await vi.waitFor(() => expect(calls).toContain("POST /api/jobs/1/record"));
+    expect(calls).not.toContain("POST /api/jobs/1/retry");
+  });
+
   it("Given 期限切れや再試行待ちのジョブ、When 詳細を開く、Then 「再試行」は今までどおり使える", async () => {
     for (const state of ["expired", "retrying"] as const) {
       mockJob({ ...job, state, retryable: true });

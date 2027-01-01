@@ -16,7 +16,7 @@ export function RecordAsButton({
       onClick={onClick}
       styles={{
         root: { height: "auto", minHeight: "var(--button-height)", maxWidth: "100%", paddingBlock: 6 },
-        label: { whiteSpace: "normal", overflowWrap: "anywhere", textAlign: "left" },
+        label: { whiteSpace: "normal", overflowWrap: "anywhere", textAlign: "left", lineHeight: 1.4 },
       }}
     >
       番組「{showName}」として録る

@@ -585,7 +585,8 @@ func jobAction(ctx context.Context, connect func() (*client.Client, error), args
 // retryRefusal は、手動再試行を拒まれた（409）わけを、ジョブの今の状態から作る。
 // retrying・expired・確定した skipped は状態としては受け付けるので、拒まれたのは録音期限を過ぎているため（store.ManualRetry と同じ）。
 // retrying・expired のライブで録るジョブは、保存か検証の段階の失敗から 30 日の間（録れた分を残している間）は録音期限を過ぎても
-// 受け付けるので、拒まれたのはそれにも当たらないため。
+// 受け付けるので、拒まれたのはそれにも当たらないため。放送回をほかの番組が録るときの拒みは、ここではなく
+// otherShowRefusalByMessage が serve の文を出す。
 // 足したら直す: ジョブの状態の移り方
 func retryRefusal(ctx context.Context, c *client.Client, id int64) string {
 	j, err := c.GetJob(ctx, id)

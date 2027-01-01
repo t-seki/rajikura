@@ -143,7 +143,7 @@ export function JobsPage({
   useEffect(() => {
     let live = true;
     listStations()
-      .then((list) => live && Array.isArray(list) && setStations(list))
+      .then((list) => live && setStations(list))
       .catch(() => {});
     return () => {
       live = false;

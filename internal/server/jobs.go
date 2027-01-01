@@ -85,7 +85,7 @@ type jobSummary struct {
 	// Skippable は、いま「録らない」（POST /api/jobs/{id}/skip）を受け付けるか（試行がまだ 1 度も無い waiting。store.SkipByPerson と同じ）。
 	Skippable bool `json:"skippable"`
 	// Recordable は、いま「録る」（POST /api/jobs/{id}/record）を受け付けるか（録らない予定、または録音期限を過ぎていない
-	// 録らなかった。store.RecordByPerson と同じ）。
+	// 録らなかった。store.RecordByPerson と同じ）。放送回をほかの番組が録るときは false（RecordedByShowName）。
 	Recordable bool `json:"recordable"`
 	// RecordedByShowName は、skipped のジョブの放送回をほかの番組が録るとき（domain.RecordedByOther）の、その番組の名前。
 	// このとき Recordable と Retryable は false。ほかのときは出さない。
@@ -100,7 +100,8 @@ type jobSummary struct {
 	FinishedAt string `json:"finishedAt"`
 	// Retryable は、いま手動再試行を受け付けるか（retrying・expired・確定した skipped で、録音期限を過ぎていないこと。
 	// ただし、録れた分を残している（KeepUntil の前の）ライブで録るジョブは、録音期限を過ぎていても受け付ける。
-	// store.ManualRetry と同じく domain.ManualRetryInTime で決める。録らない予定は受け付けない）。
+	// store.ManualRetry と同じく domain.ManualRetryInTime で決める。録らない予定は受け付けない）。録らなかったのジョブの放送回を
+	// ほかの番組が録るときも false（RecordedByShowName）。
 	// 足したら直す: ジョブの状態の移り方
 	Retryable bool `json:"retryable"`
 	// Rerecordable は、いま録り直し（POST /api/jobs/{id}/rerecord）を受け付けるか（done のタイムフリーから録るジョブで、録音期限を
