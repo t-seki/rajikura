@@ -37,6 +37,8 @@ package server
 //     番組名の食い違いで録らないジョブがある放送回と、ジョブの無い放送回に、有効な番組の 1 回の予約があれば、展開の前でも
 //     その番組の planned
 //   - showName: ジョブか、当たっている番組の名前。state が none なら付けない
+//   - weeklyShowName: 毎週の予約が当たる有効な番組の名前（domain.WeeklyShow）。無ければ付けない。state や showName とは別に決め、
+//     番組名の食い違いや、今日より前の放送日で開始日の無い毎週の予約だけが当たる放送回（state は none）にも付ける
 //   - jobId: 放送回のジョブの ID。ジョブがあるときだけ付ける（番組表の詳細の「録らない」「録る」が使う。ADR 0019）
 //   - skipBy: state が skip_planned・skipped のとき、誰が録らないと決めたか（title: rajikura が番組名の食い違いで、person: 人が）
 //   - skippable: 「録らない」（POST /api/jobs/{id}/skip）を受け付けるか（ジョブが、試行がまだ 1 度も無い waiting）
@@ -222,9 +224,11 @@ type guideAiringJSON struct {
 	State            string                `json:"state"`
 	ShowName         string                `json:"showName,omitempty"`
 	JobID            int64                 `json:"jobId,omitempty"`
-	SkipBy           string                `json:"skipBy,omitempty"`
-	Skippable        bool                  `json:"skippable"`
-	NotAvailable     bool                  `json:"notAvailable"`
+	// WeeklyShowName は、毎週の予約が当たる有効な番組の名前（domain.WeeklyShow）。
+	WeeklyShowName string `json:"weeklyShowName,omitempty"`
+	SkipBy         string `json:"skipBy,omitempty"`
+	Skippable      bool   `json:"skippable"`
+	NotAvailable   bool   `json:"notAvailable"`
 	// TimeFree30Excluded は、タイムフリー30 の対象外で録音期限が 7 日になる放送回か（会員種別がタイムフリー30・ダブルプランのときだけ）。
 	TimeFree30Excluded bool `json:"timeFree30Excluded"`
 	// StationAreaName は、全国の検索の結果で、局が自分のエリアの局一覧に無いときの、局のエリアの名前（都道府県名。radiko.AreaName）。
@@ -277,6 +281,7 @@ func (r shows) view(a domain.Airing, stationName string) guideAiringJSON {
 		Performer: a.Performer, Description: a.Description, ImageURL: a.ImageURL,
 		State: stateNone, NotAvailable: a.TimeFreeExcluded(),
 		TimeFree30Excluded: r.membership.HasTimeFree30() && domain.ExcludedFromTimeFree30(a),
+		WeeklyShowName:     domain.WeeklyShow(a, r.shows),
 	}
 	out.DescriptionParts = make([]descriptionPartJSON, 0, len(a.DescriptionParts))
 	for _, p := range a.DescriptionParts {

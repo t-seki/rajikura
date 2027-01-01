@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -184,5 +185,35 @@ func TestGuideShowsOnceHolderBeforeExpand(t *testing.T) {
 		if got.State != statePlanned || got.ShowName != "特番" || got.JobID != 0 || got.SkipBy != "" || got.Skippable {
 			t.Errorf("%s: %+v", name, got)
 		}
+	}
+}
+
+// Given 毎週の予約が当たる放送回と当たらない放送回、When 番組表の API を読む、Then 当たるものだけに weeklyShowName が付く。
+// 番組名が食い違う放送回、ほかの番組の 1 回の予約が録る放送回、今日より前の放送日で開始日の無い毎週の予約だけが当たる放送回にも付く。
+// 無効な番組の毎週の予約は数えない。
+func TestGuideWeeklyShowName(t *testing.T) {
+	// 昨日（火曜）の 13:00 の、開始日の無い毎週の予約。
+	const noFrom = `{"station":"TBS","weekday":2,"start":"13:00"}`
+	e, _ := recorderUI(t, "別の番組", weeklyToday+","+noFrom)
+	e.call("POST", "/api/shows", `{"name":"無効","enabled":false,"weekly":[{"station":"TBS","weekday":3,"start":"14:00"}]}`, 201, nil)
+	airings := func(day string) []guideAiringJSON {
+		var res struct {
+			Stations []struct {
+				Airings []guideAiringJSON `json:"airings"`
+			} `json:"stations"`
+		}
+		e.call("GET", "/api/guide?day="+day, "", 200, &res)
+		return res.Stations[0].Airings
+	}
+	today := airings("2026-10-07")
+	if got := []string{today[0].WeeklyShowName, today[1].WeeklyShowName, today[2].WeeklyShowName}; !slices.Equal(got, []string{"別の番組", "", ""}) {
+		t.Errorf("今日の放送日: %q", got)
+	}
+	if got := airings("2026-10-06")[0]; got.State != stateNone || got.WeeklyShowName != "別の番組" {
+		t.Errorf("昨日の放送日: %+v", got)
+	}
+	e.call("POST", osPath("特番"), airingsBody(13), 201, nil)
+	if got := airings("2026-10-07")[0]; got.ShowName != "特番" || got.WeeklyShowName != "別の番組" {
+		t.Errorf("ほかの番組の 1 回の予約: %+v", got)
 	}
 }
