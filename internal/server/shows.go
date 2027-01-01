@@ -15,10 +15,6 @@ package server
 //     ジョブと録音中のジョブに保存先の移しの頼みを付けて（store.ReplaceShow。docs/adr/0039-saved-files-follow-show-rename.md）、録音のループを起こす
 //     （保存したファイルを録音のループが今の名前へ移す）。新しい名前の番組がもうあれば 409。
 //     1 回の予約は body に書かず、今の番組のものを残す（名前の変更なら引き継ぐ）
-//
-// POST・PUT /api/shows・PUT …/enabled は、有効な番組の毎週の予約がほかの有効な番組と重なれば、何も保存せず 409
-// （weeklyOverlapJSON。ADR 0047）。
-//
 //   - DELETE /api/shows/{name}: 番組を 1 回の予約ごと消す。ジョブは消さない
 //   - PUT /api/shows/{name}/enabled: 有効／無効を切り替える（{"enabled": bool}）
 //   - GET /api/stations: radiko の局の一覧（full.xml の全局）。局ごとに {id, name, areaName, areaId, outOfArea}。areaName は局のエリアの
@@ -40,6 +36,8 @@ package server
 // 3 つの文字列のどれでもない（bool を含む）、使わなくなった join のキーがあるなど）、
 // /enabled の body に enabled が無い、/api/show-name の station・weekday（0〜6）・start が無い・正しくないときは
 // 400。{name} の番組が無ければ 404。同じ名前の番組がもうあれば 409。radiko から局の一覧・番組表を取れなければ 502。
+// POST・PUT /api/shows と PUT …/enabled は、有効な番組の毎週の予約がほかの有効な番組と重なれば、何も保存せず 409
+// （weeklyOverlapJSON。ADR 0047）。
 
 import (
 	"context"
