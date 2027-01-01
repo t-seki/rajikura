@@ -64,7 +64,7 @@ func (e *env) renameShow(old domain.Show, name string) domain.Show {
 	e.t.Helper()
 	s := old
 	s.Name = name
-	if err := e.store.ReplaceShow(e.ctx, old.Name, s); err != nil {
+	if err := e.store.ReplaceShow(e.ctx, old.Name, s, domain.BroadcastDayOf(time.Now())); err != nil {
 		e.t.Fatal(err)
 	}
 	return s
@@ -427,7 +427,7 @@ func (e *env) renameWhileFetching(old domain.Show, name string) {
 			once.Do(func() {
 				s := old
 				s.Name = name
-				if err := e.store.ReplaceShow(e.ctx, old.Name, s); err != nil {
+				if err := e.store.ReplaceShow(e.ctx, old.Name, s, domain.BroadcastDayOf(time.Now())); err != nil {
 					e.t.Errorf("ReplaceShow: %v", err)
 				}
 			})

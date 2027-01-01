@@ -14,7 +14,7 @@ func TestCreateOncesRetryingRollsBack(t *testing.T) {
 	ctx := context.Background()
 	s, _ := openTemp(t)
 	now := jst(2026, 10, 5, 12, 0)
-	if err := s.CreateShow(ctx, domain.NewShow("A")); err != nil {
+	if err := s.CreateShow(ctx, domain.NewShow("A"), domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	a := domain.Airing{StationID: "TBS", Start: jst(2026, 10, 5, 8, 0), End: jst(2026, 10, 5, 9, 0)}

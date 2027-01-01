@@ -381,7 +381,7 @@ func TestDoneJobDeletesOncesAfterRenameWhileRunning(t *testing.T) {
 		if j := e.job(flatShow.Name); j.State != domain.StateRunning {
 			t.Errorf("名前を変えるときのジョブ = %+v", j)
 		}
-		if err := e.store.ReplaceShow(e.ctx, flatShow.Name, renamed); err != nil {
+		if err := e.store.ReplaceShow(e.ctx, flatShow.Name, renamed, domain.BroadcastDayOf(time.Now())); err != nil {
 			t.Error(err)
 		}
 	}

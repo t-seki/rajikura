@@ -1292,6 +1292,33 @@ describe("GuidePage の「毎週録音」", () => {
     });
   });
 
+  it("ほかの番組の毎週の予約と期間が重なって断られたら、局名の入った文だけを出す", async () => {
+    const calls = mockApi({
+      ...dayRoute,
+      ...showsRoute,
+      "GET /api/stations": () => ({ status: 200, body: [{ id: "TBS", name: "TBSラジオ" }] }),
+      "POST /api/shows": () => ({
+        status: 409,
+        body: {
+          error: "番組「A」の毎週の予約（TBS 木 11:00）と期間が重なるため、保存できませんでした。どちらかの開始日か終了日を直してください。",
+          reason: "weekly_overlap",
+          showName: "A",
+          station: "TBS",
+          weekday: 4,
+          start: "11:00",
+        },
+      }),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const dialog = await openDetail(user, /^番組D/);
+    await press(user, dialog, "毎週録音");
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      "番組「A」の毎週の予約（TBSラジオ 木 11:00）と期間が重なるため、保存できませんでした。どちらかの開始日か終了日を直してください。",
+    );
+    expect(calls.some((c) => c.key.includes("/onces"))).toBe(false);
+  });
+
   it("パートが 2 つ以上なら、全パートの毎週の予約を持つ、分割番組でつなぐ番組を新しく作る", async () => {
     const calls = mockApi({
       ...dayRoute,

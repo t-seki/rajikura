@@ -36,11 +36,14 @@ package server
 // 3 つの文字列のどれでもない（bool を含む）、使わなくなった join のキーがあるなど）、
 // /enabled の body に enabled が無い、/api/show-name の station・weekday（0〜6）・start が無い・正しくないときは
 // 400。{name} の番組が無ければ 404。同じ名前の番組がもうあれば 409。radiko から局の一覧・番組表を取れなければ 502。
+// POST・PUT /api/shows と PUT …/enabled は、有効な番組の毎週の予約がほかの有効な番組と重なれば、何も保存せず 409
+// （weeklyOverlapJSON。ADR 0047）。
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -56,10 +59,10 @@ import (
 type Shows interface {
 	ListShows(ctx context.Context) ([]domain.Show, error)
 	GetShow(ctx context.Context, name string) (domain.Show, error)
-	CreateShow(ctx context.Context, show domain.Show) error
-	ReplaceShow(ctx context.Context, oldName string, show domain.Show) error
+	CreateShow(ctx context.Context, show domain.Show, today domain.BroadcastDay) error
+	ReplaceShow(ctx context.Context, oldName string, show domain.Show, today domain.BroadcastDay) error
 	DeleteShow(ctx context.Context, name string) error
-	SetShowEnabled(ctx context.Context, name string, enabled bool) error
+	SetShowEnabled(ctx context.Context, name string, enabled bool, today domain.BroadcastDay) error
 	NextAirings(ctx context.Context, after time.Time) (map[string]time.Time, error)
 	UnmatchedDays(ctx context.Context, after time.Time) (map[string][]domain.UnmatchedDay, error)
 }
@@ -235,9 +238,41 @@ func (sj showJSON) toShow() (domain.Show, error) {
 	return show, nil
 }
 
-// storeError は store のエラーを HTTP の状態にする。
+// weeklyOverlapJSON は、毎週の予約の重なりで保存を断るときの 409 の本文。weekday と start は weeklyJSON と同じ形。
+type weeklyOverlapJSON struct {
+	Error    string `json:"error"`
+	Reason   string `json:"reason"`
+	ShowName string `json:"showName"`
+	Station  string `json:"station"`
+	Weekday  int    `json:"weekday"`
+	Start    string `json:"start"`
+}
+
+// weekdayNames は曜日の名前。添字は 0 = 日曜。
+var weekdayNames = [...]string{"日", "月", "火", "水", "木", "金", "土"}
+
+// writeWeeklyOverlap は、毎週の予約の重なりの 409 を書く。failed は「保存できませんでした」などの、できなかった操作。
+// 文の時刻は放送日の時刻（00:00〜04:59 は 24:00〜28:59）。局は ID で書き、画面が局名に置き換える。
+func writeWeeklyOverlap(w http.ResponseWriter, e *store.WeeklyOverlapError, failed string) {
+	r := e.Weekly
+	hour := r.Start.Hour
+	if hour < 5 {
+		hour += 24
+	}
+	writeJSON(w, http.StatusConflict, weeklyOverlapJSON{
+		Error: fmt.Sprintf("番組「%s」の毎週の予約（%s %s %02d:%02d）と期間が重なるため、%s。どちらかの開始日か終了日を直してください。",
+			e.ShowName, r.StationID, weekdayNames[r.Weekday], hour, r.Start.Minute, failed),
+		Reason: "weekly_overlap", ShowName: e.ShowName, Station: r.StationID, Weekday: int(r.Weekday), Start: r.Start.String(),
+	})
+}
+
+// storeError は store のエラーを HTTP の状態にする。毎週の予約の重なりの文は「保存できませんでした」（有効に戻すときは
+// setShowEnabled が先に書く）。
 func (u *UI) storeError(w http.ResponseWriter, msg string, err error) {
+	var overlap *store.WeeklyOverlapError
 	switch {
+	case errors.As(err, &overlap):
+		writeWeeklyOverlap(w, overlap, "保存できませんでした")
 	case errors.Is(err, store.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "番組が見つかりません。"})
 	case errors.Is(err, store.ErrExists):
@@ -334,7 +369,7 @@ func (u *UI) createShow(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := u.Shows.CreateShow(r.Context(), show); err != nil {
+	if err := u.Shows.CreateShow(r.Context(), show, domain.BroadcastDayOf(u.now())); err != nil {
 		u.storeError(w, "番組を作れない", err)
 		return
 	}
@@ -351,7 +386,7 @@ func (u *UI) replaceShow(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := u.Shows.ReplaceShow(r.Context(), r.PathValue("name"), show); err != nil {
+	if err := u.Shows.ReplaceShow(r.Context(), r.PathValue("name"), show, domain.BroadcastDayOf(u.now())); err != nil {
 		u.storeError(w, "番組を保存できない", err)
 		return
 	}
@@ -391,7 +426,12 @@ func (u *UI) setShowEnabled(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := u.Shows.SetShowEnabled(r.Context(), r.PathValue("name"), *req.Enabled); err != nil {
+	if err := u.Shows.SetShowEnabled(r.Context(), r.PathValue("name"), *req.Enabled, domain.BroadcastDayOf(u.now())); err != nil {
+		var overlap *store.WeeklyOverlapError
+		if errors.As(err, &overlap) {
+			writeWeeklyOverlap(w, overlap, "有効にできませんでした")
+			return
+		}
 		u.storeError(w, "番組の有効／無効を変えられない", err)
 		return
 	}

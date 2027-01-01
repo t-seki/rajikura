@@ -122,7 +122,7 @@ func newGuideUI(t *testing.T) *guideEnv {
 		return domain.NewWeekly("TBS", time.Wednesday, domain.Clock{Hour: h})
 	}
 	mustShow := func(s domain.Show) {
-		if err := e.store.CreateShow(ctx, s); err != nil {
+		if err := e.store.CreateShow(ctx, s, domain.BroadcastDayOf(time.Now())); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -360,7 +360,7 @@ func TestGuideDayPastWithoutJob(t *testing.T) {
 	}
 	monday := domain.NewShow("月曜の番組", mon(8), mon(9))
 	monday.CheckTitle = false // 番組表の番組名が番組の名前と食い違っても録らない予定にしない
-	if err := e.store.CreateShow(ctx, monday); err != nil {
+	if err := e.store.CreateShow(ctx, monday, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.store.CreateOnce(ctx, "単発の番組", domain.Once{StationID: "TBS", Start: jst(2026, 10, 5, 9, 0)}); err != nil {
@@ -401,7 +401,7 @@ func TestGuideDayPastWeeklyFrom(t *testing.T) {
 	tue := func(h int) domain.Weekly {
 		return domain.NewWeekly("TBS", time.Tuesday, domain.Clock{Hour: h}).WithFrom(domain.NewBroadcastDay(2026, 10, 6))
 	}
-	if err := e.store.CreateShow(ctx, domain.NewShow("火曜の番組", tue(8), tue(9))); err != nil {
+	if err := e.store.CreateShow(ctx, domain.NewShow("火曜の番組", tue(8), tue(9)), domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	air := func(h int, title string) domain.Airing {
@@ -551,7 +551,7 @@ func TestGuideDaySkipWithoutJobChapters(t *testing.T) {
 		e := newGuideUI(t)
 		e.ui.Settings = tt.settings
 		// 今は 2026-10-07（水）の 12:00。
-		if err := e.store.CreateShow(context.Background(), domain.NewShow("QRRの番組", domain.NewWeekly("QRR", time.Wednesday, domain.Clock{Hour: 10}))); err != nil {
+		if err := e.store.CreateShow(context.Background(), domain.NewShow("QRRの番組", domain.NewWeekly("QRR", time.Wednesday, domain.Clock{Hour: 10})), domain.BroadcastDayOf(time.Now())); err != nil {
 			t.Fatal(err)
 		}
 		st := &e.area.stations["2026-10-07"][1]
@@ -579,7 +579,7 @@ func TestGuideDaySkipWithoutJobLive(t *testing.T) {
 	e := newGuideUI(t)
 	// 今は 2026-10-07（水）の 12:00。
 	qrr := func(h int) domain.Weekly { return domain.NewWeekly("QRR", time.Wednesday, domain.Clock{Hour: h}) }
-	if err := e.store.CreateShow(context.Background(), domain.NewShow("QRRの番組", qrr(11), qrr(12), qrr(13))); err != nil {
+	if err := e.store.CreateShow(context.Background(), domain.NewShow("QRRの番組", qrr(11), qrr(12), qrr(13)), domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	air := func(h int, title string, inNG int) domain.Airing {

@@ -101,7 +101,7 @@ func TestGuideSkipStates(t *testing.T) {
 	ctx := context.Background()
 	now := e.ui.now() // 2026-10-07（水）の 12 時
 	thu := func(h int) domain.Weekly { return domain.NewWeekly("TBS", time.Thursday, domain.Clock{Hour: h}) }
-	if err := e.store.CreateShow(ctx, domain.NewShow("木曜の番組", thu(8), thu(9), thu(10), thu(11))); err != nil {
+	if err := e.store.CreateShow(ctx, domain.NewShow("木曜の番組", thu(8), thu(9), thu(10), thu(11)), domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	air := func(d, h int, title string) domain.Airing {
@@ -137,7 +137,7 @@ func TestGuideSkipStates(t *testing.T) {
 	// 確定したジョブと、ジョブが無く放送の後で番組名の食い違う放送回は録らなかった。録音予定のジョブ（試行が無い waiting）は
 	// 「録らない」を受け付ける。
 	early := domain.NewShow("水曜の早朝", domain.NewWeekly("TBS", time.Wednesday, domain.Clock{Hour: 5, Minute: 30}))
-	if err := e.store.CreateShow(ctx, early); err != nil {
+	if err := e.store.CreateShow(ctx, early, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	e.area.stations["2026-10-07"][0].Airings = append(e.area.stations["2026-10-07"][0].Airings, air(7, 13, "確定したジョブ"),

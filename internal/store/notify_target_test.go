@@ -61,7 +61,7 @@ func TestReplaceShowRenamesNotificationTarget(t *testing.T) {
 		}
 	}
 	renamed := domain.NewShow("新しい", domain.NewWeekly("LFR", time.Monday, domain.Clock{Hour: 8, Minute: 30}))
-	if err := s.ReplaceShow(ctx, "古い", renamed); err != nil {
+	if err := s.ReplaceShow(ctx, "古い", renamed, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	ns, err := s.Notifications(ctx)

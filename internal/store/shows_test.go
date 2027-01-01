@@ -20,7 +20,7 @@ func TestShowEnabled(t *testing.T) {
 	if got, _ := s.GetShow(ctx, "ふらっと"); got.Disabled {
 		t.Errorf("既定は有効: %+v", got)
 	}
-	if err := s.SetShowEnabled(ctx, "ふらっと", false); err != nil {
+	if err := s.SetShowEnabled(ctx, "ふらっと", false, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := s.GetShow(ctx, "ふらっと")
@@ -41,7 +41,7 @@ func TestShowEnabled(t *testing.T) {
 	if got, _ := s.GetShow(ctx, "ふらっと"); !got.Disabled {
 		t.Errorf("PutShow で無効にする: %+v", got)
 	}
-	if err := s.SetShowEnabled(ctx, "無い", true); !errors.Is(err, ErrNotFound) {
+	if err := s.SetShowEnabled(ctx, "無い", true, domain.BroadcastDayOf(time.Now())); !errors.Is(err, ErrNotFound) {
 		t.Errorf("無い番組: %v", err)
 	}
 }
@@ -50,17 +50,17 @@ func TestCreateShow(t *testing.T) {
 	ctx := context.Background()
 	s, _ := openTemp(t)
 	show := domain.NewShow("ふらっと", domain.NewWeekly("LFR", time.Monday, domain.Clock{Hour: 8, Minute: 30}))
-	if err := s.CreateShow(ctx, show); err != nil {
+	if err := s.CreateShow(ctx, show, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	other := domain.NewShow("ふらっと", domain.NewWeekly("TBS", time.Friday, domain.Clock{Hour: 22}))
-	if err := s.CreateShow(ctx, other); !errors.Is(err, ErrExists) {
+	if err := s.CreateShow(ctx, other, domain.BroadcastDayOf(time.Now())); !errors.Is(err, ErrExists) {
 		t.Errorf("同じ名前: %v", err)
 	}
 	if got, _ := s.GetShow(ctx, "ふらっと"); got.Weekly[0].StationID != "LFR" {
 		t.Errorf("置き換えていない: %+v", got)
 	}
-	if err := s.CreateShow(ctx, domain.Show{}); err == nil {
+	if err := s.CreateShow(ctx, domain.Show{}, domain.BroadcastDayOf(time.Now())); err == nil {
 		t.Error("名前が空ならエラー")
 	}
 }
@@ -98,7 +98,7 @@ func TestReplaceShowRename(t *testing.T) {
 
 	renamed := domain.NewShow("新しい", domain.NewWeekly("LFR", time.Monday, domain.Clock{Hour: 8, Minute: 30}), domain.NewWeekly("LFR", time.Tuesday, domain.Clock{Hour: 8, Minute: 30}))
 	renamed.Split = domain.SplitSeparate
-	if err := s.ReplaceShow(ctx, "古い", renamed); err != nil {
+	if err := s.ReplaceShow(ctx, "古い", renamed, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.GetShow(ctx, "古い"); !errors.Is(err, ErrNotFound) {
@@ -138,7 +138,7 @@ func TestReplaceShowRename(t *testing.T) {
 
 	// 新しい名前の番組がもうあれば ErrExists で、何も変えない。
 	clash := domain.NewShow("別の番組", domain.NewWeekly("LFR", time.Sunday, domain.Clock{Hour: 1}))
-	if err := s.ReplaceShow(ctx, "新しい", clash); !errors.Is(err, ErrExists) {
+	if err := s.ReplaceShow(ctx, "新しい", clash, domain.BroadcastDayOf(time.Now())); !errors.Is(err, ErrExists) {
 		t.Errorf("名前が重なる: %v", err)
 	}
 	if _, err := s.GetShow(ctx, "新しい"); err != nil {
@@ -153,13 +153,13 @@ func TestReplaceShowRename(t *testing.T) {
 	// 名前を変えない置き換え。
 	same := domain.NewShow("新しい", domain.NewWeekly("LFR", time.Saturday, domain.Clock{Hour: 6}))
 	same.Disabled = true
-	if err := s.ReplaceShow(ctx, "新しい", same); err != nil {
+	if err := s.ReplaceShow(ctx, "新しい", same, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := s.GetShow(ctx, "新しい"); !got.Disabled || len(got.Weekly) != 1 || got.Weekly[0].Weekday != time.Saturday {
 		t.Errorf("名前を変えない置き換え: %+v", got)
 	}
-	if err := s.ReplaceShow(ctx, "無い", domain.NewShow("無い2")); !errors.Is(err, ErrNotFound) {
+	if err := s.ReplaceShow(ctx, "無い", domain.NewShow("無い2"), domain.BroadcastDayOf(time.Now())); !errors.Is(err, ErrNotFound) {
 		t.Errorf("無い番組: %v", err)
 	}
 	if _, err := s.GetShow(ctx, "無い2"); !errors.Is(err, ErrNotFound) {

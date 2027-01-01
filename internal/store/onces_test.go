@@ -17,7 +17,7 @@ func TestOnces(t *testing.T) {
 	ctx := context.Background()
 	s, _ := openTemp(t)
 	// 毎週の予約の無い番組も保存できる。
-	if err := s.CreateShow(ctx, domain.NewShow("単発")); err != nil {
+	if err := s.CreateShow(ctx, domain.NewShow("単発"), domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	late := domain.Once{StationID: "LFR", Start: jstTime(2026, 10, 6, 1, 0)}
@@ -70,7 +70,7 @@ func TestOnces(t *testing.T) {
 func TestCreateOncesAllOrNothing(t *testing.T) {
 	ctx := context.Background()
 	s, _ := openTemp(t)
-	if err := s.CreateShow(ctx, domain.NewShow("単発")); err != nil {
+	if err := s.CreateShow(ctx, domain.NewShow("単発"), domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	a := domain.Once{StationID: "TBS", Start: jstTime(2026, 10, 5, 8, 0)}
@@ -141,7 +141,7 @@ func TestOncesFollowShow(t *testing.T) {
 	}
 
 	// Web UI の置き換え（同じ名前）でも残る。
-	if err := s.ReplaceShow(ctx, "ふらっと", show); err != nil {
+	if err := s.ReplaceShow(ctx, "ふらっと", show, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	if ks := keys("ふらっと"); len(ks) != 1 {
@@ -149,7 +149,7 @@ func TestOncesFollowShow(t *testing.T) {
 	}
 	// 名前の変更では新しい名前の番組に引き継ぐ。
 	show.Name = "ふらっと2"
-	if err := s.ReplaceShow(ctx, "ふらっと", show); err != nil {
+	if err := s.ReplaceShow(ctx, "ふらっと", show, domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	if ks := keys("ふらっと2"); len(ks) != 1 || ks[0] != o.Key() {
@@ -160,7 +160,7 @@ func TestOncesFollowShow(t *testing.T) {
 		t.Fatal(err)
 	}
 	show.Name = "ほか"
-	if err := s.ReplaceShow(ctx, "ふらっと2", show); !errors.Is(err, ErrExists) {
+	if err := s.ReplaceShow(ctx, "ふらっと2", show, domain.BroadcastDayOf(time.Now())); !errors.Is(err, ErrExists) {
 		t.Fatalf("ReplaceShow = %v", err)
 	}
 	if ks := keys("ふらっと2"); len(ks) != 1 {
@@ -213,7 +213,7 @@ func TestDeleteOncesOfAirings(t *testing.T) {
 	ctx := context.Background()
 	s, _ := openTemp(t)
 	for _, name := range []string{"単発", "ほか"} {
-		if err := s.CreateShow(ctx, domain.NewShow(name)); err != nil {
+		if err := s.CreateShow(ctx, domain.NewShow(name), domain.BroadcastDayOf(time.Now())); err != nil {
 			t.Fatal(err)
 		}
 	}

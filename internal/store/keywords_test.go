@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/t-seki/rajikura/internal/domain"
 	"github.com/t-seki/rajikura/internal/notify"
@@ -142,7 +143,7 @@ func TestApplyKeywords(t *testing.T) {
 	}
 
 	// 番組の名前を変えても、キーワードの印は 1 回の予約と一緒に引き継ぐ。
-	if err := s.ReplaceShow(ctx, "番組", domain.NewShow("新しい名前")); err != nil {
+	if err := s.ReplaceShow(ctx, "番組", domain.NewShow("新しい名前"), domain.BroadcastDayOf(time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	if r, err := s.GetShow(ctx, "新しい名前"); err != nil || len(r.Onces) != 2 || r.Onces[0].KeywordID != id {
