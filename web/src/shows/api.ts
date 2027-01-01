@@ -1,6 +1,6 @@
 // 番組の管理の API（internal/server/shows.go）を呼ぶ。
 
-import { apiErrorOf, apiFetch } from "../api";
+import { ApiError, apiErrorOf, apiFetch } from "../api";
 
 /**
  * 毎週の予約。weekday は放送日の曜日（0 = 日曜）、start は HH:MM、from は開始日、until は終了日（どちらも放送日の YYYY-MM-DD で、
@@ -48,6 +48,27 @@ async function fail(res: Response, what: string): Promise<never> {
   throw await apiErrorOf(res, what);
 }
 
+/**
+ * 毎週の予約の重なりの 409（reason: weekly_overlap。ADR 0047）なら、画面に出す ApiError にする。それ以外は null。
+ * サーバーの文は「〜できませんでした。」まで言うので、操作の名前は付けない。文の局 ID は局名に置き換える（局の一覧を読めなければ ID のまま）。
+ */
+async function weeklyOverlapOf(res: Response): Promise<ApiError | null> {
+  const body = (await res.json().catch(() => ({}))) as { error?: unknown; reason?: unknown; station?: unknown };
+  if (body.reason !== "weekly_overlap" || typeof body.error !== "string") return null;
+  let text = body.error;
+  if (typeof body.station === "string") {
+    const id = body.station;
+    const name = await listStations().then(
+      (ss) => ss.find((s) => s.id === id)?.name,
+      () => undefined,
+    );
+    // 番組の名前に同じ並びがあっても置き換えないように、いちばん後ろの「（局 ID 」だけを置き換える。
+    const at = text.lastIndexOf(`（${id} `);
+    if (name && at >= 0) text = `${text.slice(0, at)}（${name} ${text.slice(at + id.length + 2)}`;
+  }
+  return new ApiError(text, `HTTP ${res.status}`);
+}
+
 async function call<T>(method: string, path: string, what: string, body?: unknown): Promise<T> {
   const res = await apiFetch(path, {
     method,
@@ -55,6 +76,10 @@ async function call<T>(method: string, path: string, what: string, body?: unknow
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  if (res.status === 409) {
+    const overlap = await weeklyOverlapOf(res.clone());
+    if (overlap) throw overlap;
+  }
   if (!res.ok) return fail(res, what);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
